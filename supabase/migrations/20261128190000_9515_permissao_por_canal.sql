@@ -379,7 +379,9 @@ create policy channel_session_access_select on public.channel_session_access
   );
 -- Sem política de escrita para authenticated: a escrita é só pela função.
 
-revoke all on table public.channel_session_access from anon;
+-- Escrita só pela fn_definir_acesso_ao_canal: nada de INSERT, UPDATE ou
+-- DELETE direto, nem para quem está logado (a tabela nova nasce com tudo).
+revoke all on table public.channel_session_access from anon, authenticated;
 grant select on table public.channel_session_access to authenticated;
 grant all on table public.channel_session_access to service_role;
 
