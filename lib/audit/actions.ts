@@ -392,6 +392,10 @@ export const AUDIT_ACTIONS = [
   // (#2863): não arquiva a linha nem cria canal — só reconcilia o endereço.
   "channel.social_webhook_ressincronizado",
   "channel.ai_access_updated",
+  // Permissão por canal (docs/specs/permissao-por-canal.md): quem acessa a
+  // conexão mudou, e o admin abriu conversa de conexão privada sem convite.
+  "channel.access_updated",
+  "channel.private_admin_access",
   "channel.acervo_updated",
   // #4670: o interruptor "conversas novas criam negócio" do cartão da conexão.
   // Por CONEXÃO — nunca da organização inteira.

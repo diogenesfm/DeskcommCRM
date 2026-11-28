@@ -34,6 +34,7 @@ import { decidirPreGoLiveDoCanalViaSupabase } from "@/lib/ai/elegibilidade/consu
 import { lerModoIaComDono } from "@/lib/ai/elegibilidade/ia-com-dono";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
+import { assertPodeResponderPeloCanal } from "@/lib/channels/acesso-ao-canal";
 import { metadataDoModulo } from "@/lib/audit/ator-modulo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { podeVerPessoal } from "@/lib/inbox/pessoal";
@@ -726,6 +727,11 @@ export async function sendMessageHandler(
       traduzir("Contato bloqueou o atendimento.", ctx.idioma ?? "pt-BR"),
     );
   }
+
+  // Permissão por canal (docs/specs/permissao-por-canal.md): quem não pode
+  // responder por esta conexão para aqui, antes de tocar o canal. A política
+  // restritiva de `messages` é a segunda trava (recusaria a linha de saída).
+  await assertPodeResponderPeloCanal(supabase, ctx, c.channel_session_id);
 
   // ── CONTATO PESSOAL: fora da OPERAÇÃO, dentro do ALCANCE do dono ──────────
   //
