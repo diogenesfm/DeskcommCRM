@@ -92,7 +92,13 @@ import { recebidasQueARespostaLe } from "@/lib/messaging/recebidas-a-ler";
 import { canalMarcaLidasPorMensagem } from "@/lib/channels/capabilities";
 import { mascararTextoRetido, perfisDoTextoRetido } from "@/lib/messaging/texto-retido";
 import { pedirReenvioDoDesacelerado, reenvioDesaceleradoAtende } from "@/lib/messaging/reenvio-desacelerado";
+import { MOTIVO_CONEXAO_FORA } from "@/lib/messaging/fila-ao-reconectar";
 import { esperaPedidaPeloCanal } from "@/lib/channels/erro-da-plataforma";
+import {
+  envioNaoChegouAoCanal,
+  esperaParaCanalInalcancavel,
+  MOTIVO_CANAL_INALCANCAVEL,
+} from "@/lib/channels/envio-nao-chegou";
 import {
   CHAVE_DA_FALHA_DE_ENVIO,
   registroDaFalhaDeEnvio,
@@ -1483,7 +1489,8 @@ export async function sendMessageHandler(
       .update({
         metadata: {
           ...(message.metadata ?? {}),
-          queued_reason: "channel_session_not_working",
+          // Sai sozinha quando a conexão voltar: `lib/messaging/fila-ao-reconectar.ts`.
+          queued_reason: MOTIVO_CONEXAO_FORA,
         },
       })
       .eq("id", message.id)
@@ -1930,6 +1937,34 @@ export async function sendMessageHandler(
           messageId: message.id,
           queuedReason: adapter.codes.throttled,
           esperaMs: esperaPedidaPeloCanal(msg),
+        });
+        return message;
+      }
+
+      // O pedido não chegou ao transporte (conexão recusada, endereço que não
+      // resolve, rede inalcançável): nenhum byte saiu, então tentar de novo não
+      // duplica — `lib/channels/envio-nao-chegou.ts`. A mensagem volta para a
+      // fila pelo mesmo reenvio desacelerado de cima, com espera crescente, e só
+      // vira `failed` quando as tentativas automáticas acabam. Qualquer falha em
+      // que o pedido PODE ter chegado segue a regra de sempre, logo abaixo.
+      if (envioNaoChegouAoCanal(err) && reenvioDesaceleradoAtende(message.sent_via ?? origemDaMensagem(ctx.actor))) {
+        const tentativas =
+          typeof message.metadata?.reenvios_automaticos === "number" ? message.metadata.reenvios_automaticos : 0;
+        const { data: emFila } = await supabase
+          .from("messages")
+          .update({
+            status: "queued",
+            metadata: { ...(message.metadata ?? {}), queued_reason: MOTIVO_CANAL_INALCANCAVEL },
+          })
+          .eq("id", message.id)
+          .select(MSG_COLS)
+          .maybeSingle();
+        if (emFila) message = emFila as unknown as Message;
+        await pedirReenvioDoDesacelerado(supabase, {
+          organizationId: ctx.organization_id,
+          messageId: message.id,
+          queuedReason: MOTIVO_CANAL_INALCANCAVEL,
+          esperaMs: esperaParaCanalInalcancavel(tentativas),
         });
         return message;
       }
