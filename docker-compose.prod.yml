@@ -77,6 +77,7 @@ services:
       # fila de todas as organizações dentro da requisição
       # (lib/dev/kick-local-pipeline.ts).
       EVENT_LOG_WORKER_DRAINS: ${EVENT_LOG_WORKER_DRAINS:-true}
+      CLAMAV_URL: ${CLAMAV_URL:-tcp://clamav:3310}
     depends_on:
       srh:
         condition: service_started
@@ -219,6 +220,7 @@ services:
       # dentro da rede do compose, o WAHA é o serviço 'waha' na porta interna 3000
       WAHA_API_BASE_URL: http://waha:3000
       SUPABASE_DB_ADMIN_URL: ""
+      CLAMAV_URL: ${CLAMAV_URL:-tcp://clamav:3310}
     networks:
       - internal
     healthcheck:
@@ -302,6 +304,33 @@ services:
     volumes:
       - waha-data:/app/.sessions          # sessões pareadas (QR) — perder = re-parear
       - waha-media:/app/.media
+    logging: *default-logging
+    networks: [internal]
+
+  clamav:
+    # Antivírus da mídia (docs/specs/antivirus-na-midia.md). Examina todo
+    # arquivo que entra (o que o cliente manda e o que a equipe sobe) antes de
+    # ele ir para o Storage. É o serviço mais pesado depois do banco: ~1,2 GB com
+    # as assinaturas carregadas. No primeiro boot ele baixa as assinaturas
+    # (alguns minutos); até lá a mídia recebida espera na fila — falha fechada.
+    # Para não subir o ClamAV, ponha CLAMAV_URL=off no .env e remova este bloco.
+    image: ${CLAMAV_IMAGE:-clamav/clamav:1.5.4-debian13-slim}
+    restart: unless-stopped
+    mem_limit: ${CLAMAV_MEM_LIMIT:-1536m}
+    environment:
+      # O WhatsApp manda documento de até 100 MB; o padrão do clamd é 25 MB, e
+      # acima dele a resposta é erro (o arquivo ficaria sem exame).
+      CLAMD_CONF_StreamMaxLength: 110M
+      CLAMD_CONF_MaxFileSize: 110M
+      CLAMD_CONF_MaxScanSize: 220M
+    volumes:
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 10s
+      start_period: 300s
+      retries: 3
     logging: *default-logging
     networks: [internal]
 
@@ -614,6 +643,7 @@ services:
     networks: [internal, caddy-sites]
 
 volumes:
+  clamav-db:
   waha-data:
   waha-media:
   wacalls-data:

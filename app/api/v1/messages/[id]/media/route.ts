@@ -12,6 +12,7 @@
  * memória: nada é guardado no Storage nem no aparelho.
  */
 import { randomUUID } from "node:crypto";
+import { AntivirusIndisponivel, textoDoBloqueio, verificarArquivo } from "@/lib/seguranca/antivirus";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -74,6 +75,8 @@ type Linha = {
   media_url: string | null;
   media_mime: string | null;
   channel_session_id: string | null;
+  /** O nome original do arquivo, quando o canal o mandou (barra `.exe` pela extensão). */
+  nome?: string | null;
 };
 
 type ResponderDeps = {
@@ -92,6 +95,21 @@ type ResponderDeps = {
  * estado normal e não defeito.
  */
 async function buscarNoCanal(orgId: string, msg: Linha) {
+  const media = await buscarBytesNoCanal(orgId, msg);
+  if (!media) return null;
+  // ANTIVÍRUS (docs/specs/antivirus-na-midia.md): enquanto o worker não
+  // persistiu, os bytes saem daqui direto para o navegador — e o worker é que
+  // examina. Sem esta varredura, a janela até a persistência entregaria o
+  // arquivo sem exame. Bloqueado → `MidiaBloqueada`; antivírus fora do ar →
+  // `AntivirusIndisponivel` (quem chama responde 503: falha fechada).
+  const verificacao = await verificarArquivo(media.buffer, { nome: msg.nome ?? null });
+  if (verificacao.situacao === "bloqueado") throw new MidiaBloqueada(textoDoBloqueio(verificacao));
+  return media;
+}
+
+class MidiaBloqueada extends Error {}
+
+async function buscarBytesNoCanal(orgId: string, msg: Linha) {
   const admin = createAdminClient();
   const { data: sessao } = await admin
     .from("channel_sessions")
@@ -196,6 +214,13 @@ async function responder(
         },
         nomeOriginal ? "UTC" : await fusoDaOrganizacao(db, organizationId),
       );
+  // Bloqueada pelo antivírus (docs/specs/antivirus-na-midia.md): nada é servido,
+  // nem por um endereço que tenha sobrado na linha. Antes da conferência de "sem
+  // mídia": a linha bloqueada já não tem caminho nem endereço, e 410 diz a verdade.
+  if ((msg.metadata as Record<string, unknown> | null)?.media_status === "blocked") {
+    return fail("media_blocked", t("Arquivo bloqueado pelo antivírus."), 410, { requestId });
+  }
+
   if (!msg.media_storage_path && !msg.media_url) {
     // A mídia foi podada pela retenção (o marcador `expired` da migration 0557 é
     // a prova escrita). 404 seria "não há o que servir" e deixaria a tela cair
@@ -267,7 +292,7 @@ async function responder(
   // contêiner do canal por QR — 404, e a tela dizia "mídia indisponível".
   if (msg.media_url) {
     try {
-      const media = await buscarNoCanal(organizationId, msg);
+      const media = await buscarNoCanal(organizationId, { ...msg, nome: nomeOriginalDaMensagem(msg.metadata) });
       if (!media) {
         // Canal sem mídia de entrada não é defeito: é estado normal. 404 diz a
         // verdade ("não há o que servir"); 502 acusaria uma falha inexistente.
@@ -286,7 +311,14 @@ async function responder(
           "X-Request-Id": requestId,
         },
       }), requestId);
-    } catch {
+    } catch (err) {
+      if (err instanceof MidiaBloqueada) return fail("media_blocked", err.message, 410, { requestId });
+      if (err instanceof AntivirusIndisponivel) {
+        return fail("antivirus_indisponivel", t("O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes."), 503, {
+          requestId,
+          headers: { "Retry-After": "30" },
+        });
+      }
       return fail("bad_gateway", t("Mídia indisponível no momento."), 502, { requestId });
     }
   }
@@ -327,7 +359,11 @@ async function converterParaTocar(
       if (!media) return fail("not_found", t("Mensagem sem mídia."), 404, { requestId });
       bytes = Buffer.from(media.buffer);
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof MidiaBloqueada) return fail("media_blocked", err.message, 410, { requestId });
+    if (err instanceof AntivirusIndisponivel) {
+      return fail("antivirus_indisponivel", t("O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes."), 503, { requestId });
+    }
     return fail("bad_gateway", t("Mídia indisponível no momento."), 502, { requestId });
   }
   if (bytes.length > TETO_REPRODUCAO_BYTES) return grandeDemais();

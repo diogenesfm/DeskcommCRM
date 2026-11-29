@@ -18,6 +18,7 @@ import { validateOutboundMedia } from "@/lib/messaging/media/upload-validation";
 import { transcodificarNotaDeVoz } from "@/lib/messaging/media/voice-transcode";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { recusaDoAntivirus } from "@/lib/seguranca/recusa-de-arquivo";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,10 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const audio = await transcodificarNotaDeVoz({ buffer: bruto, mime, notaDeVoz });
   const mimeFinal = audio.mime;
   const buffer = audio.buffer;
+
+  // Antivírus (docs/specs/antivirus-na-midia.md): o que a equipe manda ao cliente também é examinado.
+  const recusa = await recusaDoAntivirus(buffer, { nome: file.name, requestId, origem: "conversations.media", organizationId: activeOrg.orgId });
+  if (recusa) return recusa;
 
   const storagePath = `${activeOrg.orgId}/${conversationId}/out-${randomUUID()}.${extFromMime(mimeFinal)}`;
   const admin = createAdminClient();

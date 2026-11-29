@@ -326,3 +326,25 @@ describe("o nome atravessa o SDK instalado sem codificação duplicada", () => {
     expect(new URL(res.headers.get("location")!).searchParams.get("download")).toBe("arquivo-555555.xlsx");
   });
 });
+
+describe("antivírus (docs/specs/antivirus-na-midia.md)", () => {
+  it("⭐ mídia bloqueada responde 410 media_blocked e não assina nada", async () => {
+    MENSAGENS = [
+      linha({
+        media_storage_path: null,
+        media_url: null,
+        metadata: { media_status: "blocked", media_bloqueio: { motivo: "virus", detalhe: "Eicar-Test-Signature" } },
+      }),
+    ];
+    const res = await GET(new NextRequest(url()), PARAMS);
+    expect(res.status).toBe(410);
+    expect(JSON.stringify(await res.json())).toContain("media_blocked");
+    expect(ASSINATURAS).toHaveLength(0);
+  });
+
+  it("bloqueada mesmo com um endereço que tenha sobrado na linha: 410, sem buscar no canal", async () => {
+    MENSAGENS = [linha({ media_storage_path: null, media_url: "http://canal.test/f", metadata: { media_status: "blocked" } })];
+    const res = await GET(new NextRequest(url()), PARAMS);
+    expect(res.status).toBe(410);
+  });
+});

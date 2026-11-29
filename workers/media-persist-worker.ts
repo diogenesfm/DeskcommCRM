@@ -28,6 +28,8 @@ import {
   MOTIVO_SEM_LEITOR,
 } from "@/lib/messaging/media/leitura-adiada";
 import { storagePathFor } from "@/lib/messaging/media/types";
+import { nomeOriginalDaMensagem } from "@/lib/messaging/media/nome-de-arquivo";
+import { AntivirusIndisponivel, textoDoBloqueio, verificarArquivo } from "@/lib/seguranca/antivirus";
 import { MENSAGEM_REDIGIDA } from "@/lib/lgpd/cascata";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -96,12 +98,14 @@ export async function persistMessageMedia(row: EventRow): Promise<HandlerResult>
   // media-derive-worker (#1991), no próprio UPDATE — checar antes deixaria a
   // janela aberta. `isdistinct`, nunca `neq`: mídia sem legenda tem body NULL.
   const markStatus = async (
-    media_status: "stored" | "failed",
+    media_status: "stored" | "failed" | "blocked",
     patch: Record<string, unknown> = {},
     derivacao: { status: "failed" | "skipped"; motivo: string; adiada?: true } | null = null,
+    extraMeta: Record<string, unknown> = {},
   ): Promise<boolean> => {
     const metadata = {
       ...(msg.metadata ?? {}),
+      ...extraMeta,
       media_status,
       ...(derivacao ? { media_derived_motivo: derivacao.motivo } : {}),
       ...(derivacao?.adiada ? { [CHAVE_ADIADA]: "sem_leitor" } : {}),
@@ -190,6 +194,45 @@ export async function persistMessageMedia(row: EventRow): Promise<HandlerResult>
       });
     }
     return { consumer_key, status: "error", detail };
+  }
+
+  // ANTIVÍRUS (docs/specs/antivirus-na-midia.md): o arquivo do cliente é
+  // examinado ANTES de ir para o Storage. Bloqueado, nunca é gravado, e o
+  // endereço no provedor sai da linha — a rota de mídia deixaria de repassar os
+  // bytes de qualquer jeito, mas sem endereço não há o que repassar. Antivírus
+  // fora do ar: tenta de novo no próximo tique (falha FECHADA); na última
+  // tentativa, a mídia fica como falha, com o endereço, para alguém reprocessar.
+  let verificacao: Awaited<ReturnType<typeof verificarArquivo>>;
+  try {
+    verificacao = await verificarArquivo(media.buffer, { nome: nomeOriginalDaMensagem(msg.metadata) });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    if (!(err instanceof AntivirusIndisponivel)) throw err;
+    if (isLastAttempt) {
+      logger.error("[media-persist] antivírus indisponível em todas as tentativas", { message_id: msg.id, detail });
+      await markStatus("failed", {}, {
+        status: "failed",
+        motivo: `o antivírus não respondeu em todas as tentativas, e a mídia não foi liberada: ${detail}`,
+      });
+    }
+    return { consumer_key, status: "error", detail };
+  }
+  if (verificacao.situacao === "bloqueado") {
+    logger.warn("[media-persist] mídia bloqueada pelo antivírus", {
+      message_id: msg.id,
+      organization_id: msg.organization_id,
+      motivo: verificacao.motivo,
+      detalhe: verificacao.detalhe,
+    });
+    const gravou = await markStatus(
+      "blocked",
+      { media_url: null },
+      { status: "skipped", motivo: textoDoBloqueio(verificacao) },
+      { media_bloqueio: { motivo: verificacao.motivo, detalhe: verificacao.detalhe } },
+    );
+    return gravou
+      ? { consumer_key, status: "ok", detail: `bloqueada_${verificacao.motivo}` }
+      : { consumer_key, status: "skipped", detail: "message_redacted" };
   }
 
   const path = storagePathFor(msg.organization_id, msg.conversation_id, msg.id, media.mime);

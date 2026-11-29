@@ -23775,6 +23775,10 @@ export const DICIONARIO: Traducoes = {
   // gatilho do fluxo e com as etapas do funil; a caixa diz isso.
   "Buscar por nome ou gatilho…": { es: "Buscar por nombre o disparador…" },
   "Buscar por nome ou etapa…": { es: "Buscar por nombre o etapa…" },
+  // Antivírus da mídia (docs/specs/antivirus-na-midia.md)
+  "Arquivo bloqueado: programas executáveis não são aceitos.": { es: "Archivo bloqueado: no se aceptan programas ejecutables." },
+  "Arquivo bloqueado pelo antivírus.": { es: "Archivo bloqueado por el antivirus." },
+  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": { es: "El archivo todavía está siendo verificado por el antivirus. Inténtelo en unos instantes." },
   // Permissão por canal (docs/specs/permissao-por-canal.md)
   "Conexão privada · acesso registrado": { es: "Conexión privada · acceso registrado" },
   "Conexão privada: você não foi convidado, e este acesso fica registrado na auditoria.": { es: "Conexión privada: usted no fue invitado, y este acceso queda registrado en la auditoría." },
