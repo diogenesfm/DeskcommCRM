@@ -1,6 +1,6 @@
 # Número interno: equipe, parceiros e cobrança do time
 
-Estado: **desenho** (29/11/2026). Implementação depois da instalação no servidor e do teste de 24 horas.
+Estado: **desenho, com as respostas do dono de 29/11/2026**. Implementação depois da instalação no servidor e do teste de 24 horas. Duas perguntas seguem em aberto (fim do documento).
 
 ## O que se quer
 
@@ -33,21 +33,27 @@ Estado: **desenho** (29/11/2026). Implementação depois da instalação no serv
 - **Dois tipos novos de contato:** `parceiro` e `equipe`, ao lado de `cliente` e `fornecedor`.
   - Assim relatórios de vendas, campanhas de clientes e o Radar comercial não misturam essas conversas.
   - O tipo também separa as listas na tela de contatos.
-- **Sugestão: número da API oficial da Meta**, não por QR code. Disparos para muitos parceiros por um número de QR code correm risco de bloqueio, e a API oficial tem modelos aprovados e entrega garantida.
-  - O Deskcomm já tem as duas formas de conexão, então dá para começar por QR code e migrar depois.
+- **Decidido: número da API oficial da Meta** (o dono está configurando a conta da Meta em outro projeto). Disparos para muitos parceiros por um número de QR code correriam risco de bloqueio, e a API oficial tem modelos aprovados e entrega garantida.
+  - Fora da janela de 24 horas, toda mensagem iniciada pela empresa sai por **modelo aprovado**. Os modelos necessários estão na seção 5.
 
 ### 2. Cobrança do time
 
-O que já existe (tarefa com prazo, lembrete e aviso de atraso no app) ganha o **WhatsApp pelo número interno**:
+**O que o dono pediu (29/11/2026):** enviar as atividades a executar no dia, cobrar todo dia as atividades repetitivas e receber as respostas da equipe sobre relatórios e outras funções.
 
-- **Lembrete antes do prazo e aviso de atraso**, no celular do responsável, pelo número interno.
+As tarefas do Deskcomm já têm responsável, prazo, recorrência e lembrete no app. Elas ganham o **WhatsApp pelo número interno**:
+
+- **Agenda do dia**, de manhã (hora configurável), para cada pessoa: as atividades do dia, as **atividades repetitivas** (tarefas recorrentes, que o Deskcomm já gera sozinho) e o que está atrasado.
+- **Cobrança ao longo do dia:** lembrete antes do prazo e aviso de atraso, no celular do responsável.
   - Mesmo padrão do aviso de caso: a organização escolhe o número e liga ou desliga.
   - Cada pessoa escolhe a antecedência, que o Deskcomm já guarda.
-- **Escalonamento:** tarefa atrasada há mais de X horas (configurável) avisa também o gestor do setor.
-- **Resumo do dia** às 8h para cada pessoa: o que vence hoje e o que está atrasado.
-- **Resposta pelo WhatsApp** (fase 2): o funcionário responde "feito" ou "adiar 1 dia", e a tarefa muda no CRM.
-  - Só para quem tem o número cadastrado no perfil, e só na conexão interna.
-- **Painel do gestor:** tarefas abertas, atrasadas e concluídas no prazo por pessoa e por setor, a partir de "Desempenho" e "Operação", que já existem.
+- **Respostas pelo WhatsApp** (parte central, não mais fase 2): a pessoa responde pela própria conversa, e a resposta fica registrada na tarefa.
+  - Comandos curtos: "feito", "adiar 1 dia", "não consigo, motivo: …".
+  - **Relatórios e outras funções:** quando a tarefa pede um relatório (por exemplo, "fechamento do caixa", "fotos da limpeza", "relatório do dia"), a pessoa manda o texto, a foto ou o arquivo como resposta, e isso fica anexado à tarefa e visível para o gestor.
+  - A tarefa fica "aguardando resposta" até chegar a resposta. Sem resposta no prazo, a cobrança segue a regra de escalonamento.
+  - Só para quem tem o número cadastrado, e só na conexão interna. O antivírus (correção 3) examina todo anexo recebido.
+- **Escalonamento:** tarefa atrasada ou sem resposta há mais de X horas (configurável) avisa também o gestor do setor.
+- **Painel do gestor:** por pessoa e por setor, tarefas do dia, concluídas no prazo, atrasadas, sem resposta e os relatórios recebidos. Parte de "Desempenho" e "Operação", que já existem.
+- **Modelos da Meta para a cobrança** (categoria utilidade): agenda do dia, lembrete de prazo, aviso de atraso e pedido de relatório. A janela de 24 horas se renova a cada resposta da pessoa, mas a primeira mensagem do dia quase sempre precisa de modelo.
 
 **Quem recebe:** funcionário com login no CRM, com o celular no perfil. Quem não usa o CRM (por exemplo, recepção sem acesso) pode receber como contato do tipo `equipe`, mas aí a tarefa precisa de um "responsável externo". Isso fica para depois, se for necessário.
 
@@ -57,8 +63,8 @@ O que já existe (tarefa com prazo, lembrete e aviso de atraso no app) ganha o *
   - Cada parceria é um negócio ligado ao contato (tipo `parceiro`) e, se for o caso, à empresa parceira.
 - **Campos da parceria:** tipo, comissão (%), data de início, contrato (anexo), responsável interno e código de indicação.
 - **Indicações:** o cliente que chega por um parceiro vira negócio no funil de vendas com a **origem** daquele parceiro. Isso permite contar indicações, vendas e valor por parceiro.
-- **Painel por parceiro:** indicações no mês, quantas viraram venda, valor e comissão devida.
-  - Se a comissão já é calculada no sistema de parceiros, o CRM só mostra; não calcula duas vezes.
+- **Painel por parceiro:** indicações no mês, quantas viraram venda e valor.
+  - **Comissão:** calculada no **sistema de parceiros** (decidido em 29/11/2026). O CRM não calcula. Ele recebe o aviso de pagamento para disparar a mensagem e pode mostrar o valor informado.
 - **Follow-up automático por etapa:** por exemplo, parceria "Ativa" sem indicação há 30 dias gera uma tarefa para o responsável e uma mensagem pelo número interno.
 
 ### 4. Integração com o sistema de parceiros
@@ -67,7 +73,11 @@ O que já existe (tarefa com prazo, lembrete e aviso de atraso no app) ganha o *
 
 - **Disparar mensagem** pelo número interno: `POST /api/v1/messages` com `phone_number` e `channel_session_id` do número interno.
   - Isso já existe.
-  - Fora da janela de 24 horas, só com modelo aprovado, no caso de API oficial.
+  - Fora da janela de 24 horas, só com modelo aprovado (API oficial).
+- **O que ele vai disparar** (decidido em 29/11/2026):
+  - **avisos de campanha nova** e **promoções** (modelos de marketing da Meta);
+  - **pagamento de comissão** (modelo de utilidade, com valor e período).
+  - Para avisos a muitos parceiros de uma vez, o caminho certo é a **campanha** do Deskcomm, que já respeita o ritmo do canal e o descadastro. O sistema de parceiros cria a campanha ou manda a lista, em vez de chamar o envio um a um.
 - **Criar ou atualizar** o contato do parceiro e o negócio da parceria.
 - **Registrar uma indicação**, que cria o negócio no funil de vendas com a origem do parceiro.
 
@@ -88,16 +98,19 @@ Isso exige acesso à VPS e ao DNS do domínio.
 
 1. Instalar o CRM no KVM 2 em `crm.clinicaelementus.com` e fazer o teste de 24 horas com o número de atendimento.
 2. Conectar o número interno como conexão restrita, com os tipos de contato `parceiro` e `equipe`.
-3. Lembrete e aviso de atraso pelo WhatsApp, escalonamento ao gestor e resumo do dia.
+3. Cobrança do time: agenda do dia, atividades repetitivas, lembrete e atraso, respostas e relatórios pelo WhatsApp, escalonamento e painel do gestor.
 4. Funil de Parcerias, campos, origem das indicações e painel por parceiro.
-5. Integração com o sistema de parceiros: token, envio pelo número interno e automações que chamam o sistema de parceiros.
-6. Fase 2: resposta "feito/adiar" pelo WhatsApp e responsável externo.
+5. Integração com o sistema de parceiros: token, disparos (campanhas, promoções, comissão) pelo número interno e automações que chamam o sistema de parceiros.
+6. Se for preciso: "responsável externo" para quem não tem login no CRM.
+
+## Respostas do dono (29/11/2026)
+
+- **Cobrança do time:** mandar as atividades a executar no dia, cobrar diariamente as atividades repetitivas e receber as respostas da equipe sobre relatórios e outras funções.
+- **O que o sistema de parceiros dispara:** avisos de campanhas novas, promoções e pagamentos de comissão.
+- **Comissão:** calculada no sistema de parceiros.
+- **Número interno:** API oficial da Meta (configuração em andamento em outro projeto).
 
 ## Perguntas em aberto
 
-1. O programa de parceiros é só da Elementus, só da Kobogó ou das duas (um número interno por empresa)?
-2. Todos os funcionários terão login no CRM, ou alguns só recebem pelo WhatsApp?
-3. "Cobrança do time" é cobrar **prazos e tarefas**, ou também **metas** (de vendas, de atendimento)?
-4. O que o sistema de parceiros precisa disparar? Avisos de comissão, campanhas, lembretes, material de divulgação?
-5. A comissão dos parceiros é calculada no sistema de parceiros ou deve passar a ser no CRM?
-6. O número interno será por QR code ou pela API oficial da Meta?
+1. O programa de parceiros e o número interno são só da Elementus, só da Kobogó ou das duas (um número interno por empresa)?
+2. Todos os funcionários terão login no CRM, ou alguns só recebem e respondem pelo WhatsApp?
