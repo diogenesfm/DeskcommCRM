@@ -78,9 +78,12 @@ const ESPERA_ESQUECIDA_MS = 15 * 60 * 1000;
  * desacelerado faz até 5 pedidos (o inicial + `MAX_REENVIOS`), e cada um espera
  * até 5 min — ou até `TETO_DA_ESPERA_DA_FILA_MS` atrás de outra mensagem da
  * mesma conversa, porque esse teto conta do pedido, não da mensagem. Antes
- * disso o aviso diria "parada" de uma mensagem que ainda vai sair. Só a linha
+ * disso o aviso diria "parada" de uma mensagem que ainda vai sair. A linha
  * que esperava a conexão (`channel_session_not_working`) fica com os 15 min:
- * ela não tem tentativa nenhuma agendada.
+ * a tentativa dela só nasce quando a conexão VOLTA (`fila-ao-reconectar.handler`,
+ * segundos depois da volta), e este aviso só olha conexão que já voltou — 15 min
+ * depois de criada, ela já devia ter saído. O aviso não muda o status: se o
+ * reenvio ainda estiver em curso, a bolha sai e o aviso fica só como rastro.
  */
 const ESPERA_COM_TENTATIVA_MS = (MAX_REENVIOS + 1) * TETO_DA_ESPERA_DA_FILA_MS;
 

@@ -22,6 +22,13 @@ import { normalizarTermoDeBusca, termoSemAcento, termoSeguroParaOr } from "@/lib
 import { ORDEM_DA_ESPERA, ehAFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
 import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
+import {
+  atorDeServico,
+  atorSemAcessoAoPrivado,
+  conexaoEhPrivada,
+  filtroSemConexoesPrivadas,
+  idsDeConexoesPrivadas,
+} from "@/lib/channels/acesso-ao-canal";
 import { TETO_DE_PESSOAIS, podeVerPessoal } from "@/lib/inbox/pessoal";
 
 // O escape da gramática do `or=` mora na régua única (`lib/inbox/termo-de-busca`);
@@ -287,6 +294,13 @@ export async function listConversationsHandler(
     if (pessoais.length > 0) {
       query = query.not("contact_id", "in", `(${pessoais.join(",")})`);
     }
+  }
+
+  // Permissão por canal (docs/specs/permissao-por-canal.md): integração não
+  // lista conversa de conexão PRIVADA. Para a pessoa, quem decide é a RLS.
+  if (atorDeServico(ctx.actor)) {
+    const filtro = filtroSemConexoesPrivadas(await idsDeConexoesPrivadas(supabase, ctx.organization_id));
+    if (filtro) query = query.or(filtro);
   }
 
   // `.in` e não `.eq`: o filtro agora chega como LISTA (um valor vira lista de um,
@@ -661,6 +675,19 @@ export async function getConversationHandler(
       traduzir("Conversa não encontrada.", ctx.idioma ?? "pt-BR"),
     );
   }
+  // Conexão privada: a integração recebe o mesmo 404 de "não existe".
+  if (
+    atorSemAcessoAoPrivado(ctx.actor) &&
+    (await conexaoEhPrivada(supabase, ctx.organization_id, (data as { channel_session_id?: string | null }).channel_session_id))
+  ) {
+    throw new ApiError(
+      404,
+      "not_found",
+      undefined,
+      ctx.requestId,
+      traduzir("Conversa não encontrada.", ctx.idioma ?? "pt-BR"),
+    );
+  }
   return data as unknown as Conversation;
 }
 
@@ -868,6 +895,10 @@ export async function countConversationsHandler(
     idsDeContatosPessoais(supabase, ctx.organization_id),
     idsDosCanaisDesativados(supabase, ctx.organization_id),
   ]);
+  // Integração não conta conversa de conexão PRIVADA (a mesma régua da lista).
+  const filtroPrivadas = atorDeServico(ctx.actor)
+    ? filtroSemConexoesPrivadas(await idsDeConexoesPrivadas(supabase, ctx.organization_id))
+    : null;
 
   const contar = async (status?: StatusDeConversa): Promise<number> => {
     let query = supabase
@@ -882,6 +913,7 @@ export async function countConversationsHandler(
     if (desativados.length > 0) {
       query = query.not("channel_session_id", "in", `(${desativados.join(",")})`);
     }
+    if (filtroPrivadas) query = query.or(filtroPrivadas);
     const { count, error } = await query;
     if (error) {
       throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);

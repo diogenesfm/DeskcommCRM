@@ -1,4 +1,5 @@
 import * as webpush from "web-push";
+import { pessoasQueVeemOCanalDaConversa } from "./destinatarios-da-mensagem";
 
 import { roleAtLeast, type Role } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -200,7 +201,18 @@ export async function enviarPushAQuemVeAConversa(
   }
   // O admin client não é tipado pelo schema: a forma vem de `lib/database.types.ts`.
   const visiveis: Inscricao[] = data ?? [];
-  const linhas = visiveis.filter((l) => !soUsuarios || soUsuarios.includes(l.user_id));
+  // Permissão por canal (docs/specs/permissao-por-canal.md): conexão restrita
+  // ou privada só avisa quem pode ver. Falha FECHADA: sem saber, não avisa.
+  let podemVer: string[] | null;
+  try {
+    podemVer = await pessoasQueVeemOCanalDaConversa(admin, organizationId, conversationId);
+  } catch (err) {
+    logger.warn("push_permissao_do_canal_falhou", { detail: err instanceof Error ? err.message : String(err) });
+    return NADA;
+  }
+  const linhas = visiveis.filter(
+    (l) => (!soUsuarios || soUsuarios.includes(l.user_id)) && (podemVer === null || podemVer.includes(l.user_id)),
+  );
   return enviarAsInscricoes(admin, organizationId, linhas, payload);
 }
 

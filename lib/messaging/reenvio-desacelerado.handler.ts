@@ -41,6 +41,8 @@
  */
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { ApiError } from "@/lib/api/types";
+import { MOTIVO_CANAL_INALCANCAVEL } from "@/lib/channels/envio-nao-chegou";
+import { MOTIVO_CONEXAO_FORA } from "@/lib/messaging/fila-ao-reconectar";
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { logger } from "@/lib/logger";
 import { emitirFalhaDeEntrega } from "@/lib/messaging/falha-de-entrega";
@@ -58,6 +60,22 @@ import {
 } from "./reenvio-desacelerado";
 
 export { MAX_REENVIOS, TETO_DA_ESPERA_DA_FILA_MS };
+
+/**
+ * O texto que a pessoa lê na bolha quando as tentativas automáticas acabam.
+ * Cada motivo de espera diz o que aconteceu de verdade: "o canal limitou o
+ * ritmo" numa mensagem que esperou a conexão voltar mandaria procurar o
+ * problema no lugar errado.
+ */
+export function mensagemDaDesistencia(motivo: string): string {
+  if (motivo === MOTIVO_CANAL_INALCANCAVEL) {
+    return "O WhatsApp ficou fora do ar e a mensagem não saiu nas novas tentativas automáticas. Confira a conexão e reenvie.";
+  }
+  if (motivo === MOTIVO_CONEXAO_FORA) {
+    return "A conexão do WhatsApp voltou, mas a mensagem não saiu nas novas tentativas automáticas. Reenvie pela bolha.";
+  }
+  return "O canal limitou o ritmo de envio e a mensagem não saiu nas novas tentativas automáticas.";
+}
 
 const CONSUMER_KEY = "messages.reenvio_desacelerado";
 export const ESPERA_PADRAO_MS = 60_000;
@@ -286,7 +304,7 @@ export async function tratarReenvioDesacelerado(
       m,
       {
         codigo: motivo,
-        mensagem: "O canal limitou o ritmo de envio e a mensagem não saiu nas novas tentativas automáticas.",
+        mensagem: mensagemDaDesistencia(motivo),
       },
       null,
     );

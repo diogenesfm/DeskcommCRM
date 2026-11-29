@@ -58,6 +58,10 @@ function adminFalso(opts: {
   inscricoes?: Inscricao[];
   membros?: Membro[];
   erroRpc?: { message: string } | null;
+  /** Permissão por canal: a conexão da conversa e quem pode vê-la (`null` = aberta). */
+  canal?: string | null;
+  podemVer?: string[] | null;
+  erroPodemVer?: { message: string } | null;
   erroMembros?: { message: string } | null;
   org?: { data: unknown; error: { message: string } | null };
 }) {
@@ -77,6 +81,9 @@ function adminFalso(opts: {
   const admin = {
     rpc: async (fn: string, args: unknown) => {
       chamadas.push([fn, args]);
+      if (fn === "fn_pessoas_que_veem_o_canal") {
+        return opts.erroPodemVer ? { data: null, error: opts.erroPodemVer } : { data: opts.podemVer ?? null, error: null };
+      }
       return opts.erroRpc
         ? { data: null, error: opts.erroRpc }
         : { data: (opts.visiveis ?? []).map((l) => ({ ...l, p256dh: "k", auth: "a" })), error: null };
@@ -85,6 +92,10 @@ function adminFalso(opts: {
       tabelasLidas.push(tabela);
       if (tabela === "organizations") {
         const o = { select: () => o, eq: () => o, maybeSingle: async () => opts.org ?? ORG_PADRAO };
+        return o;
+      }
+      if (tabela === "conversations") {
+        const o = { select: () => o, eq: () => o, maybeSingle: async () => ({ data: { channel_session_id: opts.canal ?? null }, error: null }) };
         return o;
       }
       const filtros: Array<[string, unknown]> = [];
@@ -270,6 +281,32 @@ describe("enviarPushAQuemVeAConversa", () => {
     expect(chamadas).toEqual([
       ["fn_push_inscricoes_que_veem_a_conversa", { p_org: "org-1", p_conversation: "conv-1" }],
     ]);
+  });
+
+  it("⭐ conexão privada: só quem pode ver a conexão recebe, mesmo que o banco devolva outros", async () => {
+    const { admin, chamadas } = adminFalso({
+      canal: "canal-1",
+      podemVer: ["u-ana"],
+      visiveis: [
+        { id: "s1", user_id: "u-ana", endpoint: "https://fcm.googleapis.com/fcm/send/ana" },
+        { id: "s2", user_id: "u-admin", endpoint: "https://fcm.googleapis.com/fcm/send/admin" },
+      ],
+    });
+    const r = await enviarPushAQuemVeAConversa("org-1", "conv-1", payload, undefined, admin as never);
+    expect(r).toEqual({ sent: 1, gone: 0 });
+    expect(enviados()).toEqual(["https://fcm.googleapis.com/fcm/send/ana"]);
+    expect(chamadas).toContainEqual(["fn_pessoas_que_veem_o_canal", { p_org: "org-1", p_canal: "canal-1" }]);
+  });
+
+  it("⭐ sem saber quem pode ver a conexão, ninguém recebe (falha fechada)", async () => {
+    const { admin } = adminFalso({
+      canal: "canal-1",
+      erroPodemVer: { message: "rede" },
+      visiveis: [{ id: "s1", user_id: "u-ana", endpoint: "https://fcm.googleapis.com/fcm/send/ana" }],
+    });
+    const r = await enviarPushAQuemVeAConversa("org-1", "conv-1", payload, undefined, admin as never);
+    expect(r).toEqual({ sent: 0, gone: 0 });
+    expect(enviados()).toEqual([]);
   });
 
   it("a lista de quem deve ser avisado só estreita: quem não pode ver não entra por ela", async () => {

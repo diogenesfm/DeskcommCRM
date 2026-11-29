@@ -108,6 +108,7 @@ DeskcommCRM é um sistema operacional de vendas open source com agentes de IA na
 - STOP detection: uma regra só, em `lib/opt-out/deteccao.ts`, usada pela ingestão e pelo runtime. O Jev nunca bloqueia
 - Mídia: Storage primeiro, URL ao WAHA. Multi-device: assinar `message.any`. Grupos: só os ligados em Conexões › Grupos
 - Cron `recover-stuck-messages`: `sending` >5min vira `failed` + aviso na Central; **não toca `queued`** e não reenvia (envio em dobro é pior que não-envio)
+- A `queued` da pessoa com a conexão caída sai quando a conexão volta a WORKING (`lib/messaging/fila-ao-reconectar.handler.ts`); o pedido que nem chegou ao WAHA (`lib/channels/envio-nao-chegou.ts`) volta para a fila em vez de virar `failed`. Conexão cortada no meio segue `failed`
 - Detalhe, motivos e medições: [`docs/doctrine/waha.md`](docs/doctrine/waha.md)
 
 ### Marca própria (white-label)

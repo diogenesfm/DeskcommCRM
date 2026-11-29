@@ -31,6 +31,7 @@ import { PairingOptions } from "./PairingOptions";
 import { ChannelAcervo } from "./ChannelAcervo";
 import { ChannelHistorico } from "./ChannelHistorico";
 import { ChannelAiAccess } from "./ChannelAiAccess";
+import { ChannelAccess } from "./ChannelAccess";
 import { NegocioDaConversa } from "./NegocioDaConversa";
 import { FunilDeEntradaDoCartao } from "./FunilDeEntradaDoNumero";
 import { ParaIntegrar } from "./ParaIntegrar";
@@ -687,6 +688,7 @@ export function ConnectionsClient({
                     : t("Ainda não verificado")}
                 </p>
                 <ChannelAiAccess channelId={c.id} />
+                <ChannelAccess channelId={c.id} />
                 {/* #4670: a chave é POR CONEXÃO — o cartão de cada número tem o
                     interruptor, e não há nada disso em Configurações da
                     organização, onde só caberia desligar para todo mundo. */}

@@ -41,6 +41,7 @@ import {
   type ConversaParaPdf,
   type MensagemParaPdf,
 } from "@/lib/conversas/exporta-pdf";
+import { acessoAoCanal, SEM_PERMISSAO_DE_EXPORTAR } from "@/lib/channels/acesso-ao-canal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
@@ -99,7 +100,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   const { data: conversa, error: erroDaConversa } = await supabase
     .from("conversations")
-    .select("id, contact_id, channel, status, created_at")
+    .select("id, contact_id, channel, channel_session_id, status, created_at")
     .eq("organization_id", authz.org.orgId)
     .eq("id", id)
     .maybeSingle();
@@ -107,6 +108,20 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
   }
   if (!conversa) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+
+  // Permissão por canal (docs/specs/permissao-por-canal.md): ver a conversa não
+  // basta para exportá-la numa conexão restrita ou privada.
+  if (conversa.channel_session_id) {
+    const acesso = await acessoAoCanal(supabase, authz.org.orgId, conversa.channel_session_id).catch(() => null);
+    if (!acesso || !acesso.can_export) {
+      return fail(
+        SEM_PERMISSAO_DE_EXPORTAR,
+        t("Você não tem permissão para exportar conversas desta conexão. Peça ao administrador."),
+        403,
+        { requestId },
+      );
+    }
+  }
 
   // Mensagem importada pode ter sido gravada muito depois do envio. Cada
   // região oferece até limite + 1 candidatos pelo instante que o PDF exibe.

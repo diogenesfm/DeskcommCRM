@@ -5399,6 +5399,48 @@ export type Database = {
           },
         ];
       };
+      channel_session_access: {
+        Row: {
+          can_export: boolean;
+          can_reply: boolean;
+          can_view: boolean;
+          channel_session_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          organization_id: string;
+          sector_id: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          can_export?: boolean;
+          can_reply?: boolean;
+          can_view?: boolean;
+          channel_session_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          organization_id: string;
+          sector_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          can_export?: boolean;
+          can_reply?: boolean;
+          can_view?: boolean;
+          channel_session_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          organization_id?: string;
+          sector_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       channel_session_groups: {
         Row: {
           channel_session_id: string;
@@ -5597,6 +5639,7 @@ export type Database = {
           entry_pipeline_id: string | null;
           entry_stage_id: string | null;
           id: string;
+          is_private: boolean;
           is_warmup_complete: boolean | null;
           last_health_check_at: string | null;
           last_status_change_at: string;
@@ -5643,6 +5686,7 @@ export type Database = {
           entry_pipeline_id?: string | null;
           entry_stage_id?: string | null;
           id?: string;
+          is_private?: boolean;
           is_warmup_complete?: never;
           last_health_check_at?: string | null;
           last_status_change_at?: string;
@@ -5688,6 +5732,7 @@ export type Database = {
           entry_pipeline_id?: string | null;
           entry_stage_id?: string | null;
           id?: string;
+          is_private?: boolean;
           is_warmup_complete?: never;
           last_health_check_at?: string | null;
           last_status_change_at?: string;
@@ -15682,11 +15727,35 @@ export type Database = {
       };
     };
     Functions: {
+      fn_acesso_ao_canal: {
+        Args: { p_canal: string; p_org: string };
+        Returns: {
+          can_export: boolean;
+          can_reply: boolean;
+          can_view: boolean;
+          estado: string;
+          via_admin: boolean;
+        }[];
+      };
+      fn_canais_sem_resposta: {
+        Args: Record<PropertyKey, never>;
+        Returns: { channel_session_id: string; organization_id: string }[];
+      };
+      fn_canais_vedados: {
+        Args: Record<PropertyKey, never>;
+        Returns: { channel_session_id: string; organization_id: string }[];
+      };
+      fn_conversas_sem_resposta: { Args: Record<PropertyKey, never>; Returns: string[] };
+      fn_conversas_vedadas: { Args: Record<PropertyKey, never>; Returns: string[] };
       fn_create_contact_for_lead: {
         Args: { p_organization_id: string; p_lead_id: string; p_contact: Json };
         Returns: Json;
       };
 
+      fn_definir_acesso_ao_canal: {
+        Args: { p_canal: string; p_org: string; p_privado: boolean; p_regras: Json };
+        Returns: Json;
+      };
       fn_enqueue_historico_analise: {
         Args: { p_importacao: string; p_limite: number; p_org: string };
         Returns: number;
@@ -15716,6 +15785,7 @@ export type Database = {
         };
         Returns: number;
       };
+      fn_pessoas_que_veem_o_canal: { Args: { p_canal: string; p_org: string }; Returns: string[] };
       fn_previa_historico_analise: {
         Args: { p_importacao: string; p_limite: number; p_org: string };
         Returns: Json;

@@ -23779,6 +23779,24 @@ export const DICIONARIO: Traducoes = {
   "Arquivo bloqueado: programas executáveis não são aceitos.": { es: "Archivo bloqueado: no se aceptan programas ejecutables." },
   "Arquivo bloqueado pelo antivírus.": { es: "Archivo bloqueado por el antivirus." },
   "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": { es: "El archivo todavía está siendo verificado por el antivirus. Inténtelo en unos instantes." },
+  // Permissão por canal (docs/specs/permissao-por-canal.md)
+  "Conexão privada · acesso registrado": { es: "Conexión privada · acceso registrado" },
+  "Conexão privada: você não foi convidado, e este acesso fica registrado na auditoria.": { es: "Conexión privada: usted no fue invitado, y este acceso queda registrado en la auditoría." },
+  "Você não tem permissão para exportar conversas desta conexão. Peça ao administrador.": { es: "No tiene permiso para exportar conversaciones de esta conexión. Pídaselo al administrador." },
+  "Conexão privada": { es: "Conexión privada" },
+  "Acesso restrito": { es: "Acceso restringido" },
+  "Toda a equipe acessa": { es: "Todo el equipo accede" },
+  "Quem acessa esta conexão": { es: "Quién accede a esta conexión" },
+  "Defina quem vê as conversas desta conexão, quem responde e quem exporta.": { es: "Defina quién ve las conversaciones de esta conexión, quién responde y quién exporta." },
+  "Não foi possível carregar quem acessa esta conexão.": { es: "No fue posible cargar quién accede a esta conexión." },
+  "Acesso à conexão atualizado.": { es: "Acceso a la conexión actualizado." },
+  "Não foi possível salvar. Reabra este painel para conferir quem acessa a conexão.": { es: "No fue posible guardar. Vuelva a abrir este panel para revisar quién accede a la conexión." },
+  "Só as pessoas marcadas abaixo enxergam esta conexão e as conversas dela. Os administradores também veem, e cada acesso deles fica registrado na auditoria.": { es: "Solo las personas marcadas abajo ven esta conexión y sus conversaciones. Los administradores también las ven, y cada acceso de ellos queda registrado en la auditoría." },
+  "Sem ninguém marcado, toda a equipe acessa esta conexão, como hoje.": { es: "Sin nadie marcado, todo el equipo accede a esta conexión, como hoy." },
+  "Com alguém marcado, gestores e leitores continuam vendo; os atendentes só veem com a marcação.": { es: "Con alguien marcado, los gestores y lectores siguen viendo; los agentes solo ven si están marcados." },
+  "Conexão privada: nem gestores nem leitores veem sem a marcação.": { es: "Conexión privada: ni gestores ni lectores ven sin estar marcados." },
+  "Nenhuma pessoa na equipe além dos administradores.": { es: "Ninguna persona en el equipo además de los administradores." },
+  "Salvar acesso": { es: "Guardar acceso" },
 };
 
 /**

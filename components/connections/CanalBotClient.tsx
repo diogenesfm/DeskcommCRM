@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
+import { ChannelAccess } from "./ChannelAccess";
 
 /**
  * Conectar o robô de mensagens (#3486, proposta #3440). Só aparece quando a
@@ -115,6 +116,7 @@ export function CanalBotClient() {
         )}
 
         {estado?.channel_session_id && conectado && <ChannelAiAccess channelId={estado.channel_session_id} phoneTesting={false} />}
+        {estado?.channel_session_id && conectado && <ChannelAccess channelId={estado.channel_session_id} />}
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="canal-bot-token">{t("Token do robô")}</Label>
