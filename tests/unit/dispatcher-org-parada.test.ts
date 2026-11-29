@@ -26,6 +26,7 @@ import { drainEventLog } from "@/lib/event-log/drain";
 import { ensureHandlersRegistered } from "@/lib/event-log/register-handlers";
 import { pinoReintentoHandler } from "@/lib/channels/zernio/pino-reintento.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
+import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
 import { automationRulesHandler } from "@/lib/automation/engine.handler";
 import { campanhaRespostaHandler } from "@/lib/campanhas/resposta.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
@@ -104,6 +105,8 @@ const PULA: EventHandler[] = [
   pinoReintentoHandler,
   // Reenviar a mensagem que o canal mandou desacelerar é falar com o cliente.
   reenvioDesaceleradoHandler,
+  // A conexão voltou: pedir o reenvio da fila da pessoa é falar com o cliente.
+  filaAoReconectarHandler,
   // Retomar ao devolver: o desfecho é um turno que fala com o cliente.
   retomadaAoDevolverHandler,
 ];

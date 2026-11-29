@@ -25177,8 +25177,7 @@ as $$
     'ai_agent.run_started',
     -- agente (harness) — o motor registra quando não há negócio para pendurar
     'agent.activity_unrouted',
-    -- canal e conversa
-    'channel_session.status_changed',
+    -- canal e conversa ('channel_session.status_changed' saiu na 9514: ganhou consumidor)
     'conversation.claimed',
     'conversation.closed',
     'conversation.transferred',

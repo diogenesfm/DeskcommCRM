@@ -40,6 +40,7 @@ import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whats
 import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agendamento.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
+import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
 import { registerHandler } from "@/lib/event-log/dispatcher";
 
 let _registered = false;
@@ -119,6 +120,10 @@ export function ensureHandlersRegistered(): void {
   // A mensagem que o canal mandou desacelerar sai de novo, na mesma linha: rede
   // de terceiro, e consome um evento só dela.
   registerHandler(reenvioDesaceleradoHandler);
+  // A conexão voltou: pede o reenvio do que a pessoa escreveu com ela caída. Só
+  // escreve pedidos no event_log (quem fala para fora é o de cima), mas consome
+  // um evento só dele — a posição não atrasa ninguém.
+  registerHandler(filaAoReconectarHandler);
   // Por último: reportar a venda ao anúncio é o consumidor mais externo do
   // fechamento — depende de rede de terceiro e não pode atrasar quem escreve
   // no banco. Falha dele nunca segura os handlers acima.
