@@ -20,6 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import { identidadeIndisponivel } from "@/lib/supabase/falha-de-identidade";
 import { conferirOrgNaLeitura } from "@/lib/inbox/autorizacao-da-leitura";
 import { comNomeDoAtendente } from "@/lib/users/com-nome-do-atendente";
+import { registrarAcessoDoAdminAoPrivado } from "@/lib/channels/acesso-ao-canal";
 
 import { getConversationHandler, patchConversationHandler } from "../_handler";
 
@@ -144,7 +145,18 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     // Mesma razão da listagem: o nome entra na borda HTTP, não no handler que o
     // MCP compartilha. Aqui é UM lookup, não N.
     const [comNome] = await comNomeDoAtendente(activeOrg.orgId, [conv]);
-    return ok(comNome ?? conv, { requestId });
+    // Permissão por canal: o admin abrindo conversa de conexão privada sem
+    // convite fica na auditoria, e a tela recebe o aviso. Falha da conferência
+    // não derruba a leitura (a RLS já decidiu o que ele vê).
+    const administrativo = await registrarAcessoDoAdminAoPrivado(supabase, {
+      organizationId: activeOrg.orgId,
+      userId: user.id,
+      canalId: (conv as { channel_session_id?: string | null }).channel_session_id,
+      conversaId: id,
+      requestId,
+    }).catch(() => false);
+    const corpo = comNome ?? conv;
+    return ok(administrativo ? { ...corpo, acesso_administrativo: true } : corpo, { requestId });
   } catch (err) {
     if (err instanceof ApiError) {
       return fail(err.code, err.message, err.status, { requestId });

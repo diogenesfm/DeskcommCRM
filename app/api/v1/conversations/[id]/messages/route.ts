@@ -22,6 +22,7 @@ import { comNomeDeQuemEnviou } from "@/lib/users/nome-de-quem-enviou";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { listMessagesHandler } from "@/app/api/v1/messages/_handler";
+import { registrarAcessoDoAdminAoPrivado } from "@/lib/channels/acesso-ao-canal";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,25 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   }
   const orgDivergente = conferirOrgNaLeitura(req, activeOrg.orgId, requestId);
   if (orgDivergente) return orgDivergente;
+
+  // Permissão por canal: abrir a conversa pela lista da caixa de entrada lê só
+  // as mensagens (não o detalhe), então o registro do admin que lê conversa de
+  // conexão privada sem convite também mora aqui. Uma vez por hora por conversa.
+  await (async () => {
+    const { data: conversa } = await supabase
+      .from("conversations")
+      .select("channel_session_id")
+      .eq("id", conversationId)
+      .eq("organization_id", activeOrg.orgId)
+      .maybeSingle();
+    await registrarAcessoDoAdminAoPrivado(supabase, {
+      organizationId: activeOrg.orgId,
+      userId: user.id,
+      canalId: (conversa as { channel_session_id?: string | null } | null)?.channel_session_id,
+      conversaId: conversationId,
+      requestId,
+    });
+  })().catch(() => undefined);
 
   return responderMensagens(
     supabase,

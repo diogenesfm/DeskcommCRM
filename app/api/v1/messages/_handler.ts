@@ -34,6 +34,7 @@ import { decidirPreGoLiveDoCanalViaSupabase } from "@/lib/ai/elegibilidade/consu
 import { lerModoIaComDono } from "@/lib/ai/elegibilidade/ia-com-dono";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
+import { assertIntegracaoForaDoPrivado, assertPodeResponderPeloCanal, atorSemAcessoAoPrivado, conexaoEhPrivada } from "@/lib/channels/acesso-ao-canal";
 import { metadataDoModulo } from "@/lib/audit/ator-modulo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { podeVerPessoal } from "@/lib/inbox/pessoal";
@@ -453,6 +454,22 @@ async function conferirConversaDoHistorico(
   if (!podeVerPessoal(ctx.actor, contatoDaConversa)) {
     throw conversaNaoEncontrada(ctx);
   }
+  // Conexão privada (docs/specs/permissao-por-canal.md): a integração não lê o
+  // histórico, com o mesmo 404 mudo. Só o motor do agente que atende passa.
+  // Consulta à parte, e só para quem não é pessoa: para a sessão quem decide
+  // é a RLS, e a consulta plana de cima fica como estava.
+  if (atorSemAcessoAoPrivado(ctx.actor)) {
+    const { data: daConexao } = await supabase
+      .from("conversations")
+      .select("channel_session_id")
+      .eq("id", conversationId)
+      .eq("organization_id", ctx.organization_id)
+      .limit(1);
+    const canalId = ((daConexao ?? []) as Array<{ channel_session_id?: string | null }>)[0]?.channel_session_id ?? null;
+    if (await conexaoEhPrivada(supabase, ctx.organization_id, canalId)) {
+      throw conversaNaoEncontrada(ctx);
+    }
+  }
 }
 
 export async function listMessagesHandler(
@@ -642,7 +659,7 @@ export async function sendMessageHandler(
   // envio com 42703. Sem a coluna, nada está arquivado — e a consulta sem ela é a
   // consulta certa (ver lib/channels/archived).
   const convSelect = (comArchived: boolean) =>
-    `id, organization_id, status, contact_id, channel_session_id, is_group, group_chat_id, bot_silenced_until, assigned_to_user_id, assignee_kind, metadata, provider_conversation_id, last_inbound_at, contacts:contact_id(phone_number, wa_identity, wa_lid, social_identity, is_blocked, is_personal, personal_owner_user_id), channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status, metadata${comArchived ? `, ${ARCHIVED_AT}` : ""})`;
+    `id, organization_id, status, contact_id, channel_session_id, is_group, group_chat_id, bot_silenced_until, assigned_to_user_id, assignee_kind, metadata, provider_conversation_id, last_inbound_at, contacts:contact_id(phone_number, wa_identity, wa_lid, social_identity, is_blocked, is_personal, personal_owner_user_id), channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status, metadata, is_private${comArchived ? `, ${ARCHIVED_AT}` : ""})`;
   //
   // O filtro por `organization_id` NÃO é redundância com a RLS — é a única
   // proteção que existe na metade dos chamadores. Este handler é a porta de
@@ -719,7 +736,7 @@ export async function sendMessageHandler(
        */
       personal_owner_user_id?: string | null;
     } | null;
-    channel_sessions: (ChannelSessionRef & { status: string; metadata?: Record<string, unknown> | null; archived_at?: string | null }) | null;
+    channel_sessions: (ChannelSessionRef & { status: string; metadata?: Record<string, unknown> | null; archived_at?: string | null; is_private?: boolean | null }) | null;
   };
   const c = conv as unknown as Joined;
 
@@ -732,6 +749,12 @@ export async function sendMessageHandler(
       traduzir("Contato bloqueou o atendimento.", ctx.idioma ?? "pt-BR"),
     );
   }
+
+  // Permissão por canal (docs/specs/permissao-por-canal.md): quem não pode
+  // responder por esta conexão para aqui, antes de tocar o canal. A política
+  // restritiva de `messages` é a segunda trava (recusaria a linha de saída).
+  await assertPodeResponderPeloCanal(supabase, ctx, c.channel_session_id);
+  assertIntegracaoForaDoPrivado(ctx, c.channel_sessions?.is_private === true);
 
   // ── CONTATO PESSOAL: fora da OPERAÇÃO, dentro do ALCANCE do dono ──────────
   //
