@@ -1,6 +1,6 @@
 # Número interno: equipe, parceiros e cobrança do time
 
-Estado: **desenho, com as respostas do dono de 29/11/2026**. Implementação depois da instalação no servidor e do teste de 24 horas. Duas perguntas seguem em aberto (fim do documento).
+Estado: **desenho, com as respostas do dono de 29/11/2026**. Implementação depois da instalação no servidor e do teste de 24 horas. Todas as perguntas foram respondidas.
 
 ## O que se quer
 
@@ -26,8 +26,7 @@ Estado: **desenho, com as respostas do dono de 29/11/2026**. Implementação dep
 
 ### 1. O número interno
 
-- Uma **conexão própria** por empresa, chamada "Interno — equipe e parceiros".
-  - Se o programa de parceiros for só da Elementus, só ela tem a conexão.
+- Uma **conexão própria** da **Clínica Elementus**, chamada "Interno — equipe e parceiros". O programa de parceiros é só da Elementus por enquanto (decidido em 29/11/2026). Se a Kobogó entrar depois, ganha a conexão dela.
 - Conexão **restrita**: só admin e gestores veem as conversas; cada parceiro ou funcionário fala com quem cuida dele (correção 2).
 - **IA pausada** nessa conexão, e "conversas novas criam negócio" **desligado**: conversa interna não vira negócio de cliente.
 - **Dois tipos novos de contato:** `parceiro` e `equipe`, ao lado de `cliente` e `fornecedor`.
@@ -55,7 +54,7 @@ As tarefas do Deskcomm já têm responsável, prazo, recorrência e lembrete no 
 - **Painel do gestor:** por pessoa e por setor, tarefas do dia, concluídas no prazo, atrasadas, sem resposta e os relatórios recebidos. Parte de "Desempenho" e "Operação", que já existem.
 - **Modelos da Meta para a cobrança** (categoria utilidade): agenda do dia, lembrete de prazo, aviso de atraso e pedido de relatório. A janela de 24 horas se renova a cada resposta da pessoa, mas a primeira mensagem do dia quase sempre precisa de modelo.
 
-**Quem recebe:** funcionário com login no CRM, com o celular no perfil. Quem não usa o CRM (por exemplo, recepção sem acesso) pode receber como contato do tipo `equipe`, mas aí a tarefa precisa de um "responsável externo". Isso fica para depois, se for necessário.
+**Quem recebe:** todo funcionário tem login próprio no CRM (decidido em 29/11/2026), com o celular no perfil. A tarefa é sempre de um usuário, e o "responsável externo" deixa de ser necessário.
 
 ### 3. Parcerias
 
@@ -101,7 +100,6 @@ Isso exige acesso à VPS e ao DNS do domínio.
 3. Cobrança do time: agenda do dia, atividades repetitivas, lembrete e atraso, respostas e relatórios pelo WhatsApp, escalonamento e painel do gestor.
 4. Funil de Parcerias, campos, origem das indicações e painel por parceiro.
 5. Integração com o sistema de parceiros: token, disparos (campanhas, promoções, comissão) pelo número interno e automações que chamam o sistema de parceiros.
-6. Se for preciso: "responsável externo" para quem não tem login no CRM.
 
 ## Respostas do dono (29/11/2026)
 
@@ -110,7 +108,7 @@ Isso exige acesso à VPS e ao DNS do domínio.
 - **Comissão:** calculada no sistema de parceiros.
 - **Número interno:** API oficial da Meta (configuração em andamento em outro projeto).
 
-## Perguntas em aberto
+- **Empresa:** o programa de parceiros e o número interno são só da Clínica Elementus, por enquanto.
+- **Funcionários:** todos terão login próprio no CRM.
 
-1. O programa de parceiros e o número interno são só da Elementus, só da Kobogó ou das duas (um número interno por empresa)?
-2. Todos os funcionários terão login no CRM, ou alguns só recebem e respondem pelo WhatsApp?
+Nenhuma pergunta em aberto.
