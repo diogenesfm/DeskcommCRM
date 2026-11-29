@@ -9,6 +9,11 @@ import {
   __limparRegistrosDaAuditoria,
   acessoAoCanal,
   assertPodeResponderPeloCanal,
+  atorDeIntegracao,
+  atorDeServico,
+  atorSemAcessoAoPrivado,
+  conexaoEhPrivada,
+  filtroSemConexoesPrivadas,
   registrarAcessoDoAdminAoPrivado,
   SEM_PERMISSAO_DE_RESPOSTA,
 } from "./acesso-ao-canal";
@@ -95,5 +100,44 @@ describe("registrarAcessoDoAdminAoPrivado", () => {
     const { supabase, rpc } = banco([]);
     expect(await registrarAcessoDoAdminAoPrivado(supabase, { ...args, canalId: null })).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("integrações e a conexão privada", () => {
+  it("só a pessoa não é ator de serviço", () => {
+    expect(atorDeServico({ type: "user", id: PESSOA })).toBe(false);
+    expect(atorDeServico({ type: "ai_agent", id: "run", role: "agent" })).toBe(true);
+    expect(atorDeServico({ type: "api_token", id: "t" })).toBe(true);
+  });
+
+  it("⭐ abrir pelo id: só a pessoa e o motor do agente; o token não", () => {
+    expect(atorSemAcessoAoPrivado({ type: "user", id: PESSOA })).toBe(false);
+    expect(atorSemAcessoAoPrivado({ type: "ai_agent", id: "run", role: "agent" })).toBe(false);
+    expect(atorSemAcessoAoPrivado({ type: "ai_agent", id: "run", role: "agent", api_token_id: "tok" })).toBe(true);
+    expect(atorSemAcessoAoPrivado({ type: "api_token", id: "t" })).toBe(true);
+  });
+
+  it("⭐ enviar: o token e o módulo são integração; o motor do agente e a automação não", () => {
+    expect(atorDeIntegracao({ type: "ai_agent", id: "run", role: "agent", api_token_id: "tok" })).toBe(true);
+    expect(atorDeIntegracao({ type: "api_token", id: "t" })).toBe(true);
+    expect(atorDeIntegracao({ type: "ai_agent", id: "run", role: "agent" })).toBe(false);
+    expect(atorDeIntegracao({ type: "webhook_source", id: "automation:1" })).toBe(false);
+    expect(atorDeIntegracao({ type: "user", id: PESSOA })).toBe(false);
+  });
+
+  it("o filtro guarda a conversa sem conexão", () => {
+    expect(filtroSemConexoesPrivadas([])).toBeNull();
+    expect(filtroSemConexoesPrivadas(["a", "b"])).toBe("channel_session_id.is.null,channel_session_id.not.in.(a,b)");
+  });
+
+  it("conexão privada? erro de leitura conta como privada (falha fechada)", async () => {
+    const consulta = (resposta: unknown) => {
+      const q = { select: () => q, eq: () => q, limit: async () => resposta };
+      return { from: () => q } as never;
+    };
+    expect(await conexaoEhPrivada(consulta({ data: [{ is_private: true }], error: null }), ORG, CANAL)).toBe(true);
+    expect(await conexaoEhPrivada(consulta({ data: [{ is_private: false }], error: null }), ORG, CANAL)).toBe(false);
+    expect(await conexaoEhPrivada(consulta({ data: null, error: { message: "x" } }), ORG, CANAL)).toBe(true);
+    expect(await conexaoEhPrivada(consulta({ data: [], error: null }), ORG, null)).toBe(false);
   });
 });

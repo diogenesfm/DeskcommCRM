@@ -86410,6 +86410,100 @@ begin
 end;
 $$;
 
+-- Contatos que quem chama não pode ver: os que SÓ conversaram por conexões
+-- vedadas a ele (o contato do WhatsApp pessoal do dono). Contato sem conversa,
+-- ou com alguma conversa numa conexão que ele vê, continua visível. Sem
+-- conexão vedada, devolve vazio sem ler conversa nenhuma.
+create or replace function public.fn_contatos_vedados()
+returns setof uuid
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.fn_canais_vedados()) then
+    return;
+  end if;
+  return query
+    with vedados as materialized (
+      select v.organization_id, v.channel_session_id from public.fn_canais_vedados() v
+    )
+    select c.contact_id
+      from public.conversations c
+      join vedados v on v.organization_id = c.organization_id and v.channel_session_id = c.channel_session_id
+     where c.contact_id is not null
+    except
+    select c2.contact_id
+      from public.conversations c2
+     where c2.contact_id is not null
+       and c2.organization_id in (select distinct v.organization_id from vedados v)
+       and not exists (
+         select 1 from vedados v
+          where v.organization_id = c2.organization_id and v.channel_session_id = c2.channel_session_id
+       );
+end;
+$$;
+
+revoke all on function public.fn_contatos_vedados() from public, anon;
+grant execute on function public.fn_contatos_vedados() to authenticated, service_role;
+
+-- Quem pode ver a conexão, para o SERVIDOR escolher a quem avisar (push, sino,
+-- aviso dentro do app). NULL = conexão aberta, sem restrição: vale a regra de
+-- sempre. Na conexão PRIVADA o aviso vai só a quem foi convidado — inclusive
+-- entre os admins: o aviso mostra um trecho da mensagem sem passar pela
+-- auditoria, e o admin não convidado continua podendo ABRIR a conversa (com
+-- registro). Só service_role: não há sessão de quem é avisado.
+create or replace function public.fn_pessoas_que_veem_o_canal(p_org uuid, p_canal uuid)
+returns uuid[]
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare
+  v_privado boolean;
+  v_tem_regra boolean;
+begin
+  select cs.is_private into v_privado
+    from public.channel_sessions cs
+   where cs.organization_id = p_org and cs.id = p_canal;
+  if not found then
+    return null;
+  end if;
+  v_tem_regra := exists (
+    select 1 from public.channel_session_access a
+     where a.organization_id = p_org and a.channel_session_id = p_canal
+  );
+  if not v_privado and not v_tem_regra then
+    return null;
+  end if;
+  return coalesce((
+    select array_agg(distinct uo.user_id)
+      from public.user_organizations uo
+     where uo.organization_id = p_org
+       and uo.revoked_at is null
+       and (
+         (not v_privado and uo.role in ('admin', 'manager', 'viewer'))
+         or exists (
+           select 1 from public.channel_session_access a
+            where a.organization_id = p_org
+              and a.channel_session_id = p_canal
+              and a.can_view
+              and (
+                a.user_id = uo.user_id
+                or exists (
+                  select 1 from public.attendant_sector_members m
+                   where m.organization_id = p_org
+                     and m.sector_id = a.sector_id
+                     and m.user_id = uo.user_id
+                )
+              )
+         )
+       )
+  ), '{}'::uuid[]);
+end;
+$$;
+
+revoke all on function public.fn_pessoas_que_veem_o_canal(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_pessoas_que_veem_o_canal(uuid, uuid) to service_role;
+
 -- A porta da tela: grava o privado e a lista inteira de uma vez (substitui).
 -- Só admin (ou platform admin full). `p_regras`: [{user_id|sector_id, can_view,
 -- can_reply, can_export}]. Quem marca a conexão como privada entra na lista com
@@ -93356,6 +93450,13 @@ do $canal_vedado$ begin
   create policy canal_vedado_exclusao on public.messages
     as restrictive for delete to authenticated
     using (conversation_id not in (select public.fn_conversas_vedadas()));
+
+  -- O contato que só conversou por conexões vedadas some da lista, da busca e
+  -- da exportação de contatos de quem não as vê.
+  drop policy if exists canal_vedado on public.contacts;
+  create policy canal_vedado on public.contacts
+    as restrictive for select to authenticated
+    using (id not in (select public.fn_contatos_vedados()));
 end $canal_vedado$;
 
 -- O conteúdo da conversa que mora em outra tabela. Lista explícita: objetos de

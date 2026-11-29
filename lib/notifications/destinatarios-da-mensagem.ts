@@ -141,6 +141,9 @@ type Resultado<T> = PromiseLike<{ data: T | null; error: { message: string } | n
 export interface LeitorDeAtribuicao {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   from: (table: string) => any;
+  /** Para a permissão por canal (`fn_pessoas_que_veem_o_canal`). Ausente = sem recorte. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rpc?: (fn: string, args: Record<string, unknown>) => any;
 }
 
 /**
@@ -156,6 +159,74 @@ export interface LeitorDeAtribuicao {
  * Erro de leitura LANÇA: quem chama escolhe entre avisar todos ou ninguém.
  */
 export async function carregarDestinatariosDaMensagem(
+  db: LeitorDeAtribuicao,
+  organizationId: string,
+  conversationId: string,
+  contactId: string | null = null,
+  agora: Date = new Date(),
+): Promise<DestinatariosDaMensagem | null> {
+  // Permissão por canal (docs/specs/permissao-por-canal.md): o aviso de conexão
+  // restrita ou privada só vai a quem pode ver. Calculado ANTES e falhando
+  // FECHADO: quem chama cai para "todos" quando a leitura lança, e numa conexão
+  // privada isso mandaria o trecho da mensagem a quem não foi convidado.
+  let podemVer: string[] | null;
+  try {
+    podemVer = await pessoasQueVeemOCanalDaConversa(db, organizationId, conversationId);
+  } catch {
+    return { tipo: "ninguem" };
+  }
+  let destino: DestinatariosDaMensagem | null;
+  try {
+    destino = await carregarDestinatariosSemOCanal(db, organizationId, conversationId, contactId, agora);
+  } catch (err) {
+    // Conexão aberta: o comportamento de sempre (quem chama decide). Restrita
+    // ou privada: só quem pode ver, nunca "todos".
+    if (podemVer === null) throw err;
+    return podemVer.length > 0 ? { tipo: "restrito", userIds: podemVer } : { tipo: "ninguem" };
+  }
+  return restringirAoCanal(destino, podemVer);
+}
+
+/** O aviso recortado por quem pode ver a conexão. `null` = conexão aberta, sem recorte. */
+export function restringirAoCanal(
+  destino: DestinatariosDaMensagem | null,
+  podemVer: readonly string[] | null,
+): DestinatariosDaMensagem | null {
+  if (podemVer === null || destino === null) return destino;
+  if (destino.tipo === "ninguem") return destino;
+  const alvo = destino.tipo === "todos" ? [...podemVer] : destino.userIds.filter((u) => podemVer.includes(u));
+  return alvo.length > 0 ? { tipo: "restrito", userIds: [...new Set(alvo)] } : { tipo: "ninguem" };
+}
+
+/**
+ * Quem pode ver a conexão da conversa (`fn_pessoas_que_veem_o_canal`), ou
+ * `null` quando ela está aberta. Leitor sem `rpc` (o dublê dos testes antigos)
+ * é tratado como conexão aberta.
+ */
+export async function pessoasQueVeemOCanalDaConversa(
+  db: LeitorDeAtribuicao,
+  organizationId: string,
+  conversationId: string,
+): Promise<string[] | null> {
+  if (typeof db.rpc !== "function") return null;
+  const conv = (await (db
+    .from("conversations")
+    .select("channel_session_id")
+    .eq("id", conversationId)
+    .eq("organization_id", organizationId)
+    .maybeSingle() as Resultado<{ channel_session_id: string | null }>));
+  if (conv.error) throw new Error(conv.error.message);
+  const canal = conv.data?.channel_session_id;
+  if (!canal) return null;
+  const r = (await db.rpc("fn_pessoas_que_veem_o_canal", { p_org: organizationId, p_canal: canal })) as {
+    data: string[] | null;
+    error: { message: string } | null;
+  };
+  if (r.error) throw new Error(r.error.message);
+  return r.data ?? null;
+}
+
+async function carregarDestinatariosSemOCanal(
   db: LeitorDeAtribuicao,
   organizationId: string,
   conversationId: string,

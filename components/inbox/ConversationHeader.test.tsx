@@ -24,6 +24,8 @@ const iaComDonoMutate = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({ user: { id: "u1", support: null } }),
 }));
+// Permissão por canal: o detalhe só é lido pelo admin, para o aviso de acesso administrativo.
+vi.mock("@/hooks/inbox/useConversation", () => ({ useConversation: () => ({ data: undefined }) }));
 vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: claimMutate, isPending: false }),
 }));

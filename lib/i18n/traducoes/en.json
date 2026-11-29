@@ -10133,5 +10133,8 @@
   "Com alguém marcado, gestores e leitores continuam vendo; os atendentes só veem com a marcação.": "With someone checked, managers and viewers can still see it; agents only see it if they are checked.",
   "Conexão privada: nem gestores nem leitores veem sem a marcação.": "Private connection: neither managers nor viewers can see it unless they are checked.",
   "Nenhuma pessoa na equipe além dos administradores.": "No one on the team besides the administrators.",
-  "Salvar acesso": "Save access"
+  "Salvar acesso": "Save access",
+  "Você não tem permissão para exportar conversas desta conexão. Peça ao administrador.": "You do not have permission to export conversations from this connection. Ask the administrator.",
+  "Conexão privada: você não foi convidado, e este acesso fica registrado na auditoria.": "Private connection: you were not invited, and this access is recorded in the audit log.",
+  "Conexão privada · acesso registrado": "Private connection · access recorded"
 }

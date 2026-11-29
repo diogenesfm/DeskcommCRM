@@ -27,6 +27,7 @@ import { Phone, MagnifyingGlass, DotsThree, Pause, Archive, EyeSlash, UserCircle
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
+import { SeloDeAcessoAdministrativo } from "@/components/inbox/SeloDeAcessoAdministrativo";
 import { useReleaseConversation } from "@/hooks/inbox/useReleaseConversation";
 import {
   useMarkPersonalContact,
@@ -213,6 +214,10 @@ export function ConversationHeader({
   // pode mudar entre renderizações); com contato ausente o id vazio nunca
   // dispara porque o botão nem é desenhado.
   const ehPessoal = c?.is_personal === true;
+  // Permissão por canal (docs/specs/permissao-por-canal.md): o admin abrindo
+  // conversa de conexão PRIVADA sem convite vê que o acesso dele fica
+  // registrado. Só o admin lê o detalhe aqui; para os outros nada muda.
+  const ehAdminDaOrg = activeOrg?.role === "admin";
   const podeMarcarPessoal =
     (user.is_platform_admin && !user.support) ||
     (activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
@@ -425,6 +430,7 @@ export function ConversationHeader({
               <span className="truncate">{rotuloCanal}</span>
             </Badge>
           )}
+          {ehAdminDaOrg && <SeloDeAcessoAdministrativo conversationId={conversation.id} />}
         </div>
 
         {/* QUEM ESTÁ NO COMANDO, com nome e por GEOMETRIA — disco cheio para

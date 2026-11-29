@@ -188,6 +188,44 @@ describe("conexão privada", () => {
   });
 });
 
+describe("contatos", () => {
+  const vêContato = async (user: string) =>
+    (await comoPessoa(user, "select count(*)::int as n from contacts where id = $1", [contato])).rows[0].n as number;
+
+  it("⭐ o contato que só conversou pela conexão privada some para quem não a vê", async () => {
+    // O contato desta conversa também está em outras do mesmo canal no seed; o
+    // que importa é que TODAS elas são da conexão vedada.
+    await definir(true, [{ user_id: agenteB, can_view: true }]);
+    expect(await vêContato(agenteA)).toBe(0);
+    expect(await vêContato(manager)).toBe(0);
+    expect(await vêContato(agenteB)).toBe(1);
+    expect(await vêContato(admin)).toBe(1);
+  });
+
+  it("conexão aberta: o contato aparece como sempre", async () => {
+    expect(await vêContato(agenteA)).toBe(1);
+  });
+
+  it("o contato que TAMBÉM conversou por uma conexão que a pessoa vê continua visível", async () => {
+    const outroCanal = "cccccccc-2222-4000-8000-0000000095c1";
+    const outraConversa = "cccccccc-4444-4000-8000-0000000095c1";
+    await query(
+      "insert into channel_sessions (id, organization_id, waha_session_name, webhook_secret_encrypted) values ($1,$2,'aberta-9515','\\x00'::bytea) on conflict (id) do nothing",
+      [outroCanal, org],
+    );
+    await query(
+      "insert into conversations (id, organization_id, contact_id, channel_session_id, status) values ($1,$2,$3,$4,'open') on conflict (id) do nothing",
+      [outraConversa, org, contato, outroCanal],
+    );
+    try {
+      await definir(true, [{ user_id: agenteB, can_view: true }]);
+      expect(await vêContato(agenteA)).toBe(1);
+    } finally {
+      await query("delete from conversations where id = $1", [outraConversa]);
+    }
+  });
+});
+
 describe("responder", () => {
   it("⭐ sem can_reply, a mensagem de saída é recusada pelo banco", async () => {
     await definir(false, [{ user_id: agenteA, can_view: true, can_reply: false }]);

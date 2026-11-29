@@ -15785,6 +15785,7 @@ export type Database = {
         };
         Returns: number;
       };
+      fn_pessoas_que_veem_o_canal: { Args: { p_canal: string; p_org: string }; Returns: string[] };
       fn_previa_historico_analise: {
         Args: { p_importacao: string; p_limite: number; p_org: string };
         Returns: Json;

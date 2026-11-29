@@ -23776,6 +23776,9 @@ export const DICIONARIO: Traducoes = {
   "Buscar por nome ou gatilho…": { es: "Buscar por nombre o disparador…" },
   "Buscar por nome ou etapa…": { es: "Buscar por nombre o etapa…" },
   // Permissão por canal (docs/specs/permissao-por-canal.md)
+  "Conexão privada · acesso registrado": { es: "Conexión privada · acceso registrado" },
+  "Conexão privada: você não foi convidado, e este acesso fica registrado na auditoria.": { es: "Conexión privada: usted no fue invitado, y este acceso queda registrado en la auditoría." },
+  "Você não tem permissão para exportar conversas desta conexão. Peça ao administrador.": { es: "No tiene permiso para exportar conversaciones de esta conexión. Pídaselo al administrador." },
   "Conexão privada": { es: "Conexión privada" },
   "Acesso restrito": { es: "Acceso restringido" },
   "Toda a equipe acessa": { es: "Todo el equipo accede" },

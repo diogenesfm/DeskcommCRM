@@ -42,6 +42,7 @@ export async function acessoAoCanal(
 }
 
 export const SEM_PERMISSAO_DE_RESPOSTA = "sem_permissao_de_resposta";
+export const SEM_PERMISSAO_DE_EXPORTAR = "sem_permissao_de_exportar";
 
 /**
  * Recusa o envio de quem não pode responder por esta conexão. Só a pessoa
@@ -104,4 +105,88 @@ export async function registrarAcessoDoAdminAoPrivado(
 /** Só para testes. */
 export function __limparRegistrosDaAuditoria(): void {
   jaRegistrado.clear();
+}
+
+// ---------------------------------------------------------------------------
+// Integrações (token `dsk_…`, MCP, módulos): nunca veem conexão PRIVADA
+// ---------------------------------------------------------------------------
+//
+// O token é da ORGANIZAÇÃO, não de uma pessoa: não tem convite, e a conexão
+// privada existe justamente para ficar fora do alcance de quem não foi
+// convidado (o WhatsApp pessoal do dono). Conexão restrita continua visível à
+// integração, como antes: restringir é sobre pessoas da equipe.
+//
+// A exceção é o MOTOR do agente (`ai_agent` SEM `api_token_id`): ele só chega a
+// uma conversa pelo turno que está atendendo nela, e precisa ler o histórico
+// para responder. Mesmo ele não ENUMERA (listar e contar escondem a privada de
+// todo ator que não é pessoa).
+
+type AtorQualquer = HandlerCtx["actor"];
+
+/** Ator que não é pessoa: as listas e contagens escondem a conexão privada dele. */
+export function atorDeServico(actor: AtorQualquer): boolean {
+  return actor.type !== "user";
+}
+
+/** Abrir pelo id: só o motor do agente (atendendo a conversa) passa. */
+export function atorSemAcessoAoPrivado(actor: AtorQualquer): boolean {
+  if (actor.type === "user") return false;
+  if (actor.type === "ai_agent" && !actor.api_token_id) return false;
+  return true;
+}
+
+/**
+ * Ids das conexões privadas da organização. Pelo cliente de service role a
+ * RLS não filtra: a organização é filtrada à mão. São poucas por construção
+ * (uma por número), e o teto só existe para a URL nunca estourar.
+ */
+export async function idsDeConexoesPrivadas(supabase: SupabaseClient, organizationId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("channel_sessions")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("is_private", true)
+    .limit(200);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ id: string }>).map((c) => c.id);
+}
+
+/** A conexão é privada? Falha fechada: erro de leitura conta como privada. */
+export async function conexaoEhPrivada(
+  supabase: SupabaseClient,
+  organizationId: string,
+  canalId: string | null | undefined,
+): Promise<boolean> {
+  if (!canalId) return false;
+  const { data, error } = await supabase
+    .from("channel_sessions")
+    .select("is_private")
+    .eq("id", canalId)
+    .eq("organization_id", organizationId)
+    .limit(1);
+  if (error) return true;
+  return Boolean(((data ?? []) as Array<{ is_private?: boolean }>)[0]?.is_private);
+}
+
+/** O filtro do PostgREST que esconde as conexões privadas sem perder conversa sem conexão. */
+export function filtroSemConexoesPrivadas(ids: readonly string[]): string | null {
+  if (ids.length === 0) return null;
+  return `channel_session_id.is.null,channel_session_id.not.in.(${ids.join(",")})`;
+}
+
+/**
+ * Integração de fora (token `dsk_…`, MCP, módulo): não ENVIA por conexão
+ * privada. Automação, campanha e o motor do agente seguem: quem os liga é o
+ * admin, na própria conexão.
+ */
+export function atorDeIntegracao(actor: AtorQualquer): boolean {
+  if (actor.type === "api_token" || actor.type === "module") return true;
+  return actor.type === "ai_agent" && Boolean(actor.api_token_id);
+}
+
+/** Recusa o envio da integração por conexão privada, com o 404 de "não existe". */
+export function assertIntegracaoForaDoPrivado(ctx: HandlerCtx, conexaoPrivada: boolean): void {
+  if (conexaoPrivada && atorDeIntegracao(ctx.actor)) {
+    throw new ApiError(404, "not_found", undefined, ctx.requestId, "Conversa não encontrada.");
+  }
 }

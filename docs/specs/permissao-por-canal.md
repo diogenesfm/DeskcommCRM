@@ -1,6 +1,6 @@
 # Permissão por canal e canal privado
 
-Estado: **fatias 1 e 2 entregues** (fork `diogenesfm/DeskcommCRM`, branch `fix/permissao-por-canal`). A fatia 3 (os caminhos que leem como serviço) é a próxima entrega.
+Estado: **fatias 1, 2 e 3 entregues** (fork `diogenesfm/DeskcommCRM`, branch `fix/permissao-por-canal`).
 
 ## O que se quer
 
@@ -56,20 +56,30 @@ Estado: **fatias 1 e 2 entregues** (fork `diogenesfm/DeskcommCRM`, branch `fix/p
 - `sendMessageHandler`: quem não pode responder recebe `403 sem_permissao_de_resposta` antes de tocar o canal (a política do banco é a segunda trava).
 - Rotas `GET/PUT /api/v1/channel-sessions/:id/access` (só admin): lê e grava o privado e as permissões, com auditoria (`channel.access_updated`).
 - Tela: um bloco **"Quem acessa esta conexão"** no painel da conexão, no mesmo estilo de "Configurar acesso da IA". Interruptor "Conexão privada" e lista de pessoas e setores com Ver, Responder e Exportar.
-- O admin abrindo conversa de canal privado sem convite: registro `channel.private_admin_access` na auditoria (uma vez por conversa por hora, para não inundar). A resposta de `GET /api/v1/conversations/:id` traz `acesso_administrativo: true`; o aviso visível na conversa entra na fatia 3.
+- O admin abrindo conversa de canal privado sem convite: registro `channel.private_admin_access` na auditoria (uma vez por conversa por hora, para não inundar). A resposta de `GET /api/v1/conversations/:id` traz `acesso_administrativo: true` (o selo da conversa é da fatia 3).
 
-### Fatia 3: os caminhos que leem como serviço (service role, sem RLS)
+### Fatia 3: os caminhos que leem como serviço (entregue)
 
-São cerca de 960 pontos. Os que mostram conteúdo a uma pessoa precisam filtrar pela regra:
+O servidor lê como serviço (service role, sem RLS) em cerca de 960 pontos. Esta fatia cobre os que levam **conteúdo** de uma conversa a alguém:
 
-- notificações (push e sino) de mensagem recebida: não avisar quem não vê a conexão;
-- tempo real: o `postgres_changes` do Supabase respeita a RLS, mas os canais `broadcast` precisam ser conferidos;
-- exportações (CSV, relatórios, pacote LGPD da equipe): exigir `can_export`;
-- busca, métricas e painéis por atendente;
-- servidor MCP e API por token: o token age como a pessoa dona dele;
-- contatos: quem só conversou por conexões vedadas some da lista de quem não as vê.
+- **Avisos de mensagem recebida (push no celular e aviso dentro do app).**
+  - `fn_pessoas_que_veem_o_canal(org, canal)` (só service_role) diz quem pode ver a conexão; `NULL` quando ela está aberta.
+  - `carregarDestinatariosDaMensagem` recorta a decisão de sempre por essa lista (`restringirAoCanal`), e `enviarPushAQuemVeAConversa` recorta de novo, cobrindo o aviso de grupo.
+  - Na conexão **privada**, o aviso vai só a quem foi convidado, **inclusive entre os admins**: o aviso mostra um trecho da mensagem sem passar pela auditoria. O admin não convidado continua podendo abrir a conversa, com registro.
+  - **Falha fechada:** sem saber quem pode ver, ninguém é avisado. Quem chama cai para "todos" quando a leitura lança, e numa conexão privada isso entregaria o trecho a quem não foi convidado.
+- **Sino e tempo real:** montados no navegador a partir do `postgres_changes`, que respeita a RLS. As políticas da fatia 1 já cobrem.
+- **Exportar conversa (PDF):** exige `can_export` (403 `sem_permissao_de_exportar`).
+- **Contatos:** `fn_contatos_vedados()` e a política restritiva `contacts.canal_vedado`. O contato que só conversou por conexões vedadas some da lista, da busca e da exportação de contatos de quem não as vê. Contato sem conversa, ou com conversa numa conexão que a pessoa vê, continua visível.
+- **Integrações (token `dsk_…`, MCP, módulos):** passam pelos mesmos handlers da tela (`listConversationsHandler`, `countConversationsHandler`, `getConversationHandler`, `listMessagesHandler`, `sendMessageHandler`).
+  - Nunca listam, contam, abrem, leem o histórico nem enviam por conexão **privada** (404 de "não existe"). Conexão restrita continua visível a elas: restringir é sobre pessoas da equipe.
+  - O motor do agente (`ai_agent` sem `api_token_id`) só chega à conversa pelo turno que atende nela, então lê o histórico e responde. Ele não enumera: listar e contar escondem a privada dele também.
+- **Auditoria do admin:** o registro `channel.private_admin_access` vale também na leitura das mensagens. Abrir pela lista da caixa de entrada lê só as mensagens, não o detalhe. O cabeçalho da conversa mostra ao admin o selo **"Conexão privada · acesso registrado"**.
 
-Cada item ganha teste. A lista completa sai de uma varredura no código e fica neste documento.
+**Avaliados e mantidos como estão:**
+
+- **Relatórios e métricas:** são somas por atendente, etapa ou período, sem o conteúdo das conversas.
+- **Base de conhecimento da IA:** só ingere conversa que alguém marcou à mão como "usar como conhecimento" (`usable_for_rag`), e para marcar é preciso ver a conversa.
+- **Avisos da Central (passagem para pessoa, caso aberto):** mostram o nome do contato a quem recebe o caso. Ficam para uma próxima entrega, se a operação pedir.
 
 ## Fora do escopo
 
