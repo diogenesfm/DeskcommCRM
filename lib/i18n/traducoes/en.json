@@ -10119,5 +10119,8 @@
   "Recarregue o saldo na conta do provedor.": "Top up the balance in the provider account.",
   "Avise quem administra o CRM.": "Let your CRM admin know.",
   "Ver provedores de IA": "View AI providers",
-  "Não foi possível consultar o saldo da IA.": "Could not check the AI balance."
+  "Não foi possível consultar o saldo da IA.": "Could not check the AI balance.",
+  "Arquivo bloqueado: programas executáveis não são aceitos.": "File blocked: executable programs are not accepted.",
+  "Arquivo bloqueado pelo antivírus.": "File blocked by the antivirus.",
+  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment."
 }

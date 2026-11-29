@@ -362,6 +362,12 @@ const schema = z.object({
   // lê é `adiarSemLeitorLigado`, em lib/messaging/media/leitura-adiada.ts.
   // `z.string()` e nunca `z.enum`, pelo motivo de AI_BUDGET_ENFORCEMENT abaixo.
   MEDIA_VISION_WITHOUT_READER: z.string().optional().default("defer"),
+  // Antivírus da mídia (docs/specs/antivirus-na-midia.md): o `clamd` que examina
+  // todo arquivo que entra, no formato tcp://host:porta. Vazio ou `off` = a
+  // instalação não sobe o ClamAV, e só a barreira de programa executável vale. Com ele
+  // configurado e fora do ar, o arquivo NÃO é liberado (falha fechada). Quem lê
+  // é lib/seguranca/antivirus.ts.
+  CLAMAV_URL: z.string().optional().default(""),
   // Endereço da API do Jev (TypeSafe AI). Vazio é ausente: vale
   // https://api.typesafe.ai. Existe para o dublê do e2e — a CHAVE nunca vem
   // daqui, é por organização (BYOK). Quem lê é `baseDaApiDoJev()`, em

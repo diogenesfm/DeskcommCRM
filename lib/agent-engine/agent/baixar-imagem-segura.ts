@@ -27,6 +27,7 @@ import { ipEhEspecial } from '@/lib/automation/outbound-ip';
 import { isMediaPathOwnedBy } from '@/lib/messaging/media/upload-validation';
 
 import { formatoDeImagemPorUrl } from './imagem-por-url';
+import { AntivirusIndisponivel, verificarArquivo } from "@/lib/seguranca/antivirus";
 
 export const TETO_DE_BYTES_DA_IMAGEM = 5 * 1024 * 1024;
 export const TIMEOUT_DO_DOWNLOAD_MS = 8000;
@@ -283,6 +284,15 @@ export async function guardarImagemNaConversa(
   const storagePath = `${entrada.tenantId}/${entrada.conversationId}/externa-${hash}.${EXTENSAO_DO_MIME[entrada.mime]}`;
   if (!isMediaPathOwnedBy(storagePath, entrada.tenantId, entrada.conversationId)) {
     return { ok: false, motivo: 'caminho_invalido' };
+  }
+  // Antivírus (docs/specs/antivirus-na-midia.md): a imagem veio da internet e
+  // vai ao cliente. Fora do ar, não manda (falha fechada).
+  try {
+    const verificacao = await verificarArquivo(entrada.bytes);
+    if (verificacao.situacao === "bloqueado") return { ok: false, motivo: "bloqueado_pelo_antivirus" };
+  } catch (err) {
+    if (err instanceof AntivirusIndisponivel) return { ok: false, motivo: "antivirus_indisponivel" };
+    throw err;
   }
   const { error } = await admin.storage
     .from(BUCKET_DA_CONVERSA)

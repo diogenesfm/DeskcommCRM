@@ -41,6 +41,7 @@ import {
   extrairTextoDoArquivo,
   resolverExtensao,
 } from "@/lib/ai/rag/ingest/documento";
+import { recusaDoAntivirus } from "@/lib/seguranca/recusa-de-arquivo";
 
 export const dynamic = "force-dynamic";
 
@@ -170,6 +171,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     txt: "text/plain",
     csv: "text/csv",
   } as const;
+
+  // Antivírus (docs/specs/antivirus-na-midia.md).
+  const recusa = await recusaDoAntivirus(fileBuffer, { nome: file.name, requestId, origem: "ai.knowledge.upload" });
+  if (recusa) return recusa;
 
   const { error: uploadErr } = await admin.storage
     .from(BUCKET_DE_CONHECIMENTO)

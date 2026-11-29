@@ -16,6 +16,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { isLeadAttachmentPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
+import { recusaDoAntivirus } from "@/lib/seguranca/recusa-de-arquivo";
 
 export const dynamic = "force-dynamic";
 
@@ -223,6 +224,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const storagePath = `${orgId}/leads/${lead.id}/${fieldKey}/${attachmentId}.${ext}`;
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Antivírus (docs/specs/antivirus-na-midia.md).
+  const recusa = await recusaDoAntivirus(bytes, { nome: file.name, requestId, origem: "leads.attachments", organizationId: orgId });
+  if (recusa) return recusa;
   const admin = createAdminClient();
 
   const { error: uploadError } = await admin.storage

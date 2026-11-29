@@ -28,6 +28,8 @@ const leitor = vi.hoisted(() => ({
   pool: { query: async () => ({ rows: [] }) },
   falhaNaTrava: false,
   redigidaNaTrava: false,
+  /** O endereço do ClamAV (docs/specs/antivirus-na-midia.md); vazio = sem ClamAV. */
+  clamav: "",
 }));
 vi.mock("@/lib/env", async (importOriginal) => {
   const real = await importOriginal<typeof ModuloDeEnv>();
@@ -36,6 +38,9 @@ vi.mock("@/lib/env", async (importOriginal) => {
       ...real.env,
       get MEDIA_VISION_WITHOUT_READER() {
         return leitor.knob;
+      },
+      get CLAMAV_URL() {
+        return leitor.clamav;
       },
     },
   };
@@ -160,6 +165,7 @@ describe("persistMessageMedia", () => {
     leitor.knob = "always";
     leitor.haLeitorMock.mockReset().mockResolvedValue(true);
     leitor.falhaNaTrava = false;
+    leitor.clamav = "";
     conversationRow.is_group = false;
     conversationReadError = null;
     sessionReadError = null;
@@ -189,6 +195,45 @@ describe("persistMessageMedia", () => {
     expect(rpcMock).toHaveBeenCalledWith(
       "emit_event",
       expect.objectContaining({ p_event_type: "media.derive_requested", p_entity_id: "msg1" }),
+    );
+  });
+
+  it("⭐ antivírus: programa executável NÃO vai ao bucket, perde o endereço e fica bloqueado", async () => {
+    vi.mocked(fetchWahaMedia).mockResolvedValue({ buffer: Buffer.from("MZ\x90\x00", "latin1"), mime: "application/pdf" });
+    const result = await persistMessageMedia(eventRow());
+    expect(result).toMatchObject({ status: "ok", detail: "bloqueada_executavel" });
+    expect(uploadMock).not.toHaveBeenCalled();
+    expect(updateEqMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        media_url: null,
+        media_derived_status: "skipped",
+        metadata: expect.objectContaining({
+          media_status: "blocked",
+          media_bloqueio: expect.objectContaining({ motivo: "executavel" }),
+        }),
+      }),
+    );
+    expect(rpcMock).not.toHaveBeenCalledWith("emit_event", expect.objectContaining({ p_event_type: "media.derive_requested" }));
+  });
+
+  it("⭐ antivírus fora do ar: não grava nada e pede nova tentativa (falha fechada)", async () => {
+    leitor.clamav = "tcp://127.0.0.1:1";
+    const result = await persistMessageMedia(eventRow());
+    expect(result.status).toBe("error");
+    expect(uploadMock).not.toHaveBeenCalled();
+    expect(updateEqMock).not.toHaveBeenCalled();
+  });
+
+  it("antivírus fora do ar na ÚLTIMA tentativa: a mídia fica como falha, sem ir ao bucket", async () => {
+    leitor.clamav = "tcp://127.0.0.1:1";
+    const result = await persistMessageMedia(eventRow(4));
+    expect(result.status).toBe("error");
+    expect(uploadMock).not.toHaveBeenCalled();
+    expect(updateEqMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        media_derived_status: "failed",
+        metadata: expect.objectContaining({ media_status: "failed" }),
+      }),
     );
   });
 

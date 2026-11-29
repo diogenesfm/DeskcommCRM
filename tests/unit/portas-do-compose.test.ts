@@ -149,6 +149,8 @@ describe("a fronteira de rede do que o cliente instala", () => {
         "app",
         "asterisk",
         "caddy",
+        // Antivírus da mídia (docs/specs/antivirus-na-midia.md): upstream, fora de `NOSSOS`.
+        "clamav",
         "redis",
         "scheduler",
         "srh",

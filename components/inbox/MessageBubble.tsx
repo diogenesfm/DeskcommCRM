@@ -292,6 +292,15 @@ export function MessageBubble({
   // poda anulou os DOIS campos — a partir daí `hasMedia` é false e esta mensagem
   // de mídia perde o render. O aviso é o do issue #1534.
   const mediaExpirada = (message.metadata as Record<string, unknown> | null)?.media_status === "expired";
+  // O antivírus bloqueou o arquivo (docs/specs/antivirus-na-midia.md): nada é
+  // servido, e a bolha diz por quê em vez de um "mídia indisponível" mudo.
+  const mediaBloqueada = (message.metadata as Record<string, unknown> | null)?.media_status === "blocked";
+  const avisoDeBloqueio = (() => {
+    const b = (message.metadata as Record<string, unknown> | null)?.media_bloqueio as { motivo?: string; detalhe?: string } | undefined;
+    return b?.motivo === "executavel"
+      ? t("Arquivo bloqueado: programas executáveis não são aceitos.")
+      : t("Arquivo bloqueado pelo antivírus.");
+  })();
   // O texto do aviso carrega os DIAS que a organização configurou — a 0557
   // guarda `media_retention_days` (já com o piso de 30) junto do marcador,
   // porque a bolha não tem acesso à configuração da organização e "por política"
@@ -807,7 +816,7 @@ export function MessageBubble({
           <>
             {anuncio && <AnuncioCard anuncio={anuncio} compacto className="mb-1.5" />}
 
-            {hasMedia && (
+            {hasMedia && !mediaBloqueada && (
               <div className={cn(message.body && "mb-1")}>
                 <MediaRenderer message={message} agora={agora} />
               </div>
@@ -816,6 +825,12 @@ export function MessageBubble({
             {!hasMedia && mediaExpirada && (
               <div className={cn(message.body && "mb-1")}>
                 <MediaUnavailable detalhe={avisoDeExpiracao} />
+              </div>
+            )}
+
+            {mediaBloqueada && (
+              <div className={cn(message.body && "mb-1")} data-testid="midia-bloqueada">
+                <MediaUnavailable detalhe={avisoDeBloqueio} />
               </div>
             )}
 

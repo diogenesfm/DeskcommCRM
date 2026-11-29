@@ -62,6 +62,7 @@ import {
   prefixoDoTemplate,
   tetoDaMidia,
 } from "@/lib/templates/midias";
+import { recusaDoAntivirus } from "@/lib/seguranca/recusa-de-arquivo";
 
 export const dynamic = "force-dynamic";
 
@@ -217,6 +218,10 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
       { requestId },
     );
   }
+
+  // Antivírus (docs/specs/antivirus-na-midia.md): esta mídia sai para todo cliente do modelo.
+  const recusa = await recusaDoAntivirus(bytes, { requestId, origem: "message-templates.midias", organizationId: orgId });
+  if (recusa) return recusa;
 
   const caminho = `${prefixoDoTemplate(orgId, id)}${randomUUID()}.${extensaoDaMidia(tipo)}`;
   const admin = createAdminClient();

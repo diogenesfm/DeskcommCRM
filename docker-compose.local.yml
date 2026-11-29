@@ -20,6 +20,7 @@ services:
     env_file: ${LOCAL_ENV_FILE:-.env.local}
     environment:
       WAHA_API_BASE_URL: http://waha:3000
+      CLAMAV_URL: ${CLAMAV_URL:-tcp://clamav:3310}
       # O `worker` abaixo drena o event_log; ver docker-compose.prod.yml.
       EVENT_LOG_WORKER_DRAINS: ${EVENT_LOG_WORKER_DRAINS:-true}
     ports:
@@ -50,6 +51,7 @@ services:
     env_file: ${LOCAL_ENV_FILE:-.env.local}
     environment:
       WAHA_API_BASE_URL: http://waha:3000
+      CLAMAV_URL: ${CLAMAV_URL:-tcp://clamav:3310}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -157,6 +159,31 @@ services:
       retries: 5
       start_period: 40s
 
+  clamav:
+    # Antivírus da mídia (docs/specs/antivirus-na-midia.md). Examina todo
+    # arquivo que entra (o que o cliente manda e o que a equipe sobe) antes de
+    # ele ir para o Storage. É o serviço mais pesado depois do banco: ~1,2 GB com
+    # as assinaturas carregadas. No primeiro boot ele baixa as assinaturas
+    # (alguns minutos); até lá a mídia recebida espera na fila — falha fechada.
+    # Para não subir o ClamAV, ponha CLAMAV_URL=off no .env e remova este bloco.
+    image: ${CLAMAV_IMAGE:-clamav/clamav:1.5.4-debian13-slim}
+    restart: unless-stopped
+    mem_limit: ${CLAMAV_MEM_LIMIT:-1536m}
+    environment:
+      # O WhatsApp manda documento de até 100 MB; o padrão do clamd é 25 MB, e
+      # acima dele a resposta é erro (o arquivo ficaria sem exame).
+      CLAMD_CONF_StreamMaxLength: 110M
+      CLAMD_CONF_MaxFileSize: 110M
+      CLAMD_CONF_MaxScanSize: 220M
+    volumes:
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 10s
+      start_period: 300s
+      retries: 3
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -179,5 +206,6 @@ services:
         condition: service_healthy
 
 volumes:
+  clamav-db:
   waha-data:
   waha-media:
