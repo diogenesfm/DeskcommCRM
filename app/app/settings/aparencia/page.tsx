@@ -17,7 +17,7 @@
  *
  * ── O CSS de prévia ─────────────────────────────────────────────────────────
  *
- * Esta tela emite o CSS dos DEZ templates — escopado pelo id, então só pinta
+ * Esta tela emite o CSS dos DOZE templates — escopado pelo id, então só pinta
  * quando o marcador de `/app` carrega aquele id (é o que o botão Visualizar
  * troca, no navegador de quem está olhando) — e o das miniaturas da galeria.
  * Fora desta tela, o layout de `/app` emite só o template escolhido.

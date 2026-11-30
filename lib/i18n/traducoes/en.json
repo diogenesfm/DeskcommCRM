@@ -5069,6 +5069,12 @@
   "Passo pulado por uma pessoa da equipe": "Step skipped by a team member",
   "Começou porque o negócio entrou numa etapa": "Started because the deal entered a stage",
   "Começou porque o negócio nasceu": "Started because the deal was created",
+  "Kobogó": "Kobogó",
+  "Marca Kobogó": "Kobogó brand",
+  "Menu preto-noite, ciano da Kobogó nos destaques, cantos retos e nenhuma sombra. A identidade da Kobogó Tecnologia no CRM.": "Night-black menu, Kobogó cyan for highlights, square corners and no shadows. The Kobogó Tecnologia identity in the CRM.",
+  "Elementus": "Elementus",
+  "Marca Elementus": "Elementus brand",
+  "Menu marinho profundo, azul petróleo nos destaques e cantos retos, como no site da clínica. A identidade da Clínica Elementus no CRM.": "Deep navy menu, petrol blue for highlights and square corners, like the clinic website. The Clínica Elementus identity in the CRM.",
   "o card acabou de ser criado": "the card was just created",
   "Começou porque o agente pediu ajuda de um humano": "Started because the agent asked a human for help",
   "Cancelado porque o caso foi resolvido": "Canceled because the case was resolved",
@@ -10139,11 +10145,5 @@
   "Conexão privada · acesso registrado": "Private connection · access recorded",
   "Arquivo bloqueado: programas executáveis não são aceitos.": "File blocked: executable programs are not accepted.",
   "Arquivo bloqueado pelo antivírus.": "File blocked by the antivirus.",
-  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment.",
-  "Kobogó": "Kobogó",
-  "Marca Kobogó": "Kobogó brand",
-  "Menu preto-noite, ciano da Kobogó nos destaques, cantos retos e nenhuma sombra. A identidade da Kobogó Tecnologia no CRM.": "Night-black menu, Kobogó cyan for highlights, square corners and no shadows. The Kobogó Tecnologia identity in the CRM.",
-  "Elementus": "Elementus",
-  "Marca Elementus": "Elementus brand",
-  "Menu marinho profundo, azul petróleo nos destaques e cantos retos, como no site da clínica. A identidade da Clínica Elementus no CRM.": "Deep navy menu, petrol blue for highlights and square corners, like the clinic website. The Clínica Elementus identity in the CRM."
+  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment."
 }
