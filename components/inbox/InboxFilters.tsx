@@ -971,7 +971,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           <TabsList
             ref={tabsListRef}
             onScroll={updateMoreTabs}
-            className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-1 rounded-none bg-transparent p-0 pb-2 [scrollbar-width:none]"
+            className="h-auto min-w-0 flex-1 flex-wrap justify-start gap-x-1 gap-y-1 rounded-none bg-transparent p-0 pb-2 [scrollbar-width:none]"
           >
             {tabs.map((tab) => {
               const meta = INBOX_TABS.find((t) => t.value === tab)!;
@@ -984,15 +984,16 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   key={tab}
                   value={tab}
                   // Ícone em cima, rótulo embaixo e o contador no canto. A base de
-                  // 54px é o que põe quatro por linha na coluna de 272px.
-                  className="relative min-w-[54px] shrink-0 grow basis-[54px] flex-col gap-0.5 rounded-md px-0 pb-1 pt-2 text-[10.5px] font-medium leading-tight text-text-muted hover:bg-surface-elevated hover:text-text data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
+                  // 54px é o que põe quatro por linha na coluna de 272px; o teto de um
+                  // quarto alinha a segunda linha com a primeira.
+                  className="relative min-w-[54px] max-w-[calc(25%-3px)] shrink-0 grow basis-[54px] flex-col gap-0.5 rounded-md px-0 pb-1 pt-2 text-[10px] font-medium leading-tight text-text-muted hover:bg-surface-elevated hover:text-text data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
                 >
                   <Icone size={18} weight={value.tab === tab ? "fill" : "regular"} aria-hidden />
                   {t(meta.label)}
                   {depoisDeMontar && typeof count === "number" && count > 0 && (
                     <span
                       className={cn(
-                        "absolute left-1/2 top-0.5 ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
+                        "absolute left-1/2 top-0.5 ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
                         // O que espera trabalho chama a atenção; o resto só informa.
                         tab === "unassigned" || tab === "mine"
                           ? "bg-accent text-accent-foreground"

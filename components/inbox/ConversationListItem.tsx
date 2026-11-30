@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Clock, Robot, Sparkle, UsersThree } from "@/lib/ui/icons";
+import { Check, Robot, Sparkle, UsersThree } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -392,8 +392,7 @@ export function ConversationListItem({
             >
               {queuePosition}º
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
-              <Clock size={12} className="shrink-0" aria-hidden />
+            <span className="text-[11px] text-text-muted">
               {waitingLabel(conversation, t, localeDaData)}
             </span>
           </div>
