@@ -993,7 +993,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   {depoisDeMontar && typeof count === "number" && count > 0 && (
                     <span
                       className={cn(
-                        "absolute left-1/2 top-0.5 ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
+                        "absolute left-1/2 top-0.5 ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
                         // O que espera trabalho chama a atenção; o resto só informa.
                         tab === "unassigned" || tab === "mine"
                           ? "bg-accent text-accent-foreground"
