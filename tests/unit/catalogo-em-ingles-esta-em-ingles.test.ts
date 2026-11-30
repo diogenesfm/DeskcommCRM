@@ -58,6 +58,7 @@ const NOMES_PROPRIOS_COM_ACENTO = new Set([
   "Bogotá",
   "Asunción", // capital do Paraguai: o inglês usa a grafia espanhola
   "María", // nome de exemplo num placeholder
+  "Kobogó", // nome da marca, no template de Aparência
 ]);
 
 /**

@@ -593,6 +593,100 @@ export const TEMPLATES: readonly Template[] = [
       },
     },
   },
+  {
+    id: "kobogo",
+    nome: "Kobogó",
+    categoria: "Marca Kobogó",
+    descricao:
+      "Menu preto-noite, ciano da Kobogó nos destaques, cantos retos e nenhuma sombra. A identidade da Kobogó Tecnologia no CRM.",
+    // A Nimbus Sans do manual não vem com o sistema; a IBM Plex Sans é a grotesca mais próxima.
+    fonteTexto: "plex",
+    fonteTitulo: "plex",
+    forma: {
+      ...SEM_RESPIRO,
+      raios: ["0px", "0px", "0px", "0px"],
+      menuRaioItem: "0px", menuDesfoque: "0px", indicadorLargura: "3px",
+      tituloPeso: "700", tituloEspaco: "-0.01em",
+    },
+    cores: {
+      claro: {
+        fundo: "#fbfbfb", superficie: "#ffffff", elevada: "#f1f2f2",
+        texto: "#111212", textoSuave: "#555757", textoSutil: "#6b6d6d", borda: "#d9dbdb", bordaForte: "#a9abab",
+        // O ciano-texto do manual: o ciano puro some como texto sobre o branco.
+        acento: "#00708c",
+        casca: "#fbfbfb", cascaSutil: "#fbfbfb",
+        conteudo: "transparent", conteudoSombra: "none", topo: "rgb(251 251 251 / 0.92)",
+        sombras: sombras("0 0 0", 0),
+        menu: {
+          fundo: "#0f1214", fundoSolido: "#0f1214", texto: "#e9eaea", textoSuave: "#b7bec2", borda: "#0f1214",
+          ativoFundo: "#1a1f22", ativoFundoSolido: "#1a1f22", ativoTexto: "#ffffff",
+          brilho: "none", indicador: sec("#0cb9e2"),
+        },
+      },
+      escuro: {
+        fundo: "#0f1214", superficie: "#1a1f22", elevada: "#22282c",
+        texto: "#f1f2f2", textoSuave: "#b7bec2", textoSutil: "#8b9499", borda: "#2c3236", bordaForte: "#3c4449",
+        acento: "#0cb9e2",
+        casca: "#0f1214", cascaSutil: "#0f1214",
+        conteudo: "transparent", conteudoSombra: "none", topo: "rgb(15 18 20 / 0.85)",
+        sombras: sombras("0 0 0", 0),
+        menu: {
+          fundo: "#0a0c0d", fundoSolido: "#0a0c0d", texto: "#e9eaea", textoSuave: "#9aa3a8", borda: "#1a1f22",
+          ativoFundo: "#1a1f22", ativoFundoSolido: "#1a1f22", ativoTexto: "#ffffff",
+          brilho: "none", indicador: sec("#0cb9e2"),
+        },
+      },
+    },
+  },
+  {
+    id: "elementus",
+    nome: "Elementus",
+    categoria: "Marca Elementus",
+    descricao:
+      "Menu marinho profundo, azul petróleo nos destaques e cantos retos, como no site da clínica. A identidade da Clínica Elementus no CRM.",
+    // A Manrope é a fonte de texto do design system da Elementus.
+    fonteTexto: "manrope",
+    fonteTitulo: "manrope",
+    forma: {
+      ...SEM_RESPIRO,
+      raios: ["0px", "2px", "4px", "4px"],
+      menuRaioItem: "0px", menuDesfoque: "0px", indicadorLargura: "3px",
+      tituloPeso: "700", tituloEspaco: "-0.02em",
+    },
+    cores: {
+      claro: {
+        fundo: "#f9fbfd", superficie: "#ffffff", elevada: "#eef2f6",
+        texto: "#16202e", textoSuave: "#4a5568", textoSutil: "#6b7a8f", borda: "#d6dee8", bordaForte: "#b9c6d6",
+        acento: "#007aa3",
+        casca: `radial-gradient(900px 420px at 85% -15%, ${tinta(sec("#2bb8f0"), 12)}, transparent 60%), #f9fbfd`,
+        cascaSutil: "#f9fbfd",
+        conteudo: "transparent", conteudoSombra: "none", topo: "rgb(249 251 253 / 0.9)",
+        sombras: sombras("7 20 47", 1),
+        menu: {
+          fundo: "linear-gradient(180deg, #0b1e44 0%, #07142f 100%)", fundoSolido: "#07142f",
+          texto: "#f9fbfd", textoSuave: "#c9d6e8", borda: "#07142f",
+          ativoFundo: "rgb(43 184 240 / 0.16)", ativoFundoSolido: "#0e2a55", ativoTexto: "#ffffff",
+          brilho: "none", indicador: sec("#2bb8f0"),
+        },
+      },
+      escuro: {
+        fundo: "#07142f", superficie: "#0b1e44", elevada: "#0e2a55",
+        texto: "#f9fbfd", textoSuave: "#c9d6e8", textoSutil: "#8fa0b5", borda: "#1e3358", bordaForte: "#2a4570",
+        // Sobre o marinho, o destaque passa do petróleo para o azul luminoso (regra do design system).
+        acento: "#2bb8f0",
+        casca: `radial-gradient(900px 460px at 85% -15%, ${tinta(sec("#2bb8f0"), 14)}, transparent 60%), #07142f`,
+        cascaSutil: "#07142f",
+        conteudo: "transparent", conteudoSombra: "none", topo: "rgb(7 20 47 / 0.8)",
+        sombras: sombras("0 0 0", 3),
+        menu: {
+          fundo: "#051230", fundoSolido: "#051230", texto: "#f9fbfd", textoSuave: "#a9b8ce",
+          borda: "rgb(255 255 255 / 0.06)",
+          ativoFundo: "rgb(43 184 240 / 0.16)", ativoFundoSolido: "#0e2a55", ativoTexto: "#ffffff",
+          brilho: "none", indicador: sec("#2bb8f0"),
+        },
+      },
+    },
+  },
 ];
 
 const POR_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));

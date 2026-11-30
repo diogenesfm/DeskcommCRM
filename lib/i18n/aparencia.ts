@@ -80,4 +80,10 @@ export const TEXTOS_APARENCIA = {
   "Vinho": { es: "Vino" },
   "Premium aveludado": { es: "Premium aterciopelado" },
   "Menu cor de vinho com textura de veludo, ouro rosé nos destaques e títulos em serifa. Para marcas que vendem exclusividade.": { es: "Menú color vino con textura de terciopelo, oro rosa en los detalles y títulos con serifa. Para marcas que venden exclusividad." },
+  "Kobogó": { es: "Kobogó" },
+  "Marca Kobogó": { es: "Marca Kobogó" },
+  "Menu preto-noite, ciano da Kobogó nos destaques, cantos retos e nenhuma sombra. A identidade da Kobogó Tecnologia no CRM.": { es: "Menú negro noche, cian de Kobogó en los detalles, esquinas rectas y ninguna sombra. La identidad de Kobogó Tecnologia en el CRM." },
+  "Elementus": { es: "Elementus" },
+  "Marca Elementus": { es: "Marca Elementus" },
+  "Menu marinho profundo, azul petróleo nos destaques e cantos retos, como no site da clínica. A identidade da Clínica Elementus no CRM.": { es: "Menú azul marino profundo, azul petróleo en los detalles y esquinas rectas, como en el sitio de la clínica. La identidad de la Clínica Elementus en el CRM." },
 };
