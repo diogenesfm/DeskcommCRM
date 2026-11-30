@@ -35,6 +35,7 @@ import {
 } from "@/lib/auth/politica-mfa";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { STATUS_OPERANTE, ehOperante } from "@/lib/organizacao/operante";
+import { fotoDoUsuario } from "@/lib/perfil/foto";
 import type { AuthUser, Role, UserOrgMembership, ActiveOrg } from "./types";
 
 const ACTIVE_ORG_COOKIE = "active_org";
@@ -479,7 +480,8 @@ export const loadAuthUser = cache(async (): Promise<AuthUser | null> => {
   if (!leituraDoSuporte.ok) throw leituraDoSuporte.erro;
   const support = leituraDoSuporte.contexto;
   const fullName = (user.user_metadata?.full_name as string | undefined) ?? null;
-  const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) ?? null;
+  // A foto enviada (`avatar_path`, no prefixo da própria pessoa) vence o link colado.
+  const avatarUrl = fotoDoUsuario(user.user_metadata, user.id);
   const locale = (user.user_metadata?.locale as string | undefined) ?? null;
   // A cadeia inteira num lugar só: pessoa → organização ativa → padrão. Quem
   // consome pede `idioma` e não precisa saber que existe uma ordem.

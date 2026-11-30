@@ -2907,6 +2907,16 @@ export const DICIONARIO: Traducoes = {
   "Upload de arquivo — em breve. Cole uma URL pública.": {
     es: "La carga de archivos llegará pronto. Pega una URL pública.",
   },
+  "Foto": { es: "Foto" },
+  "Enviar foto": { es: "Subir foto" },
+  "Remover foto": { es: "Quitar foto" },
+  "Trocar foto": { es: "Cambiar foto" },
+  "JPG ou PNG. A foto é cortada em quadrado pelo centro.": { es: "JPG o PNG. La foto se recorta en un cuadrado desde el centro." },
+  "Foto atualizada.": { es: "Foto actualizada." },
+  "Foto removida.": { es: "Foto quitada." },
+  "Erro ao enviar a foto.": { es: "Error al subir la foto." },
+  "Erro ao remover a foto.": { es: "Error al quitar la foto." },
+  "Não consegui ler esta imagem. Envie uma foto em JPG ou PNG.": { es: "No pude leer esta imagen. Sube una foto en JPG o PNG." },
   "Nome de exibição": { es: "Nombre para mostrar" },
   "Razão social": { es: "Razón social" },
   // Os rótulos da EMPRESA vêm do perfil do país (#1946, item 4): estes dois são

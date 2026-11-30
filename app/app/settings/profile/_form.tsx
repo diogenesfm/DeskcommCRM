@@ -29,23 +29,23 @@ const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
 interface Props {
   email: string;
   initialFullName: string | null;
-  initialAvatarUrl: string | null;
   initialLocale: Locale | typeof SEM_PREFERENCIA_DE_IDIOMA;
   initialTimezone: string;
+  /** O campo da foto, montado pela página (ele lê a sessão e o roteador). */
+  campoDaFoto?: React.ReactNode;
 }
 
 export function ProfileForm({
   email,
   initialFullName,
-  initialAvatarUrl,
   initialLocale,
   initialTimezone,
+  campoDaFoto,
 }: Props) {
   const t = useT();
   const [fullName, setFullName] = useState(initialFullName ?? "");
   const [locale, setLocale] = useState<Locale | typeof SEM_PREFERENCIA_DE_IDIOMA>(initialLocale);
   const [timezone, setTimezone] = useState(initialTimezone);
-  const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? "");
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(e: React.FormEvent) {
@@ -54,7 +54,6 @@ export function ProfileForm({
       full_name: fullName || null,
       locale,
       timezone,
-      avatar_url: avatarUrl || null,
     });
     if (!parsed.success) {
       toast.error(t("Dados inválidos."));
@@ -70,6 +69,8 @@ export function ProfileForm({
   return (
     <form onSubmit={handleSubmit} className="max-w-xl">
       <Card className="space-y-4 p-6">
+        {/* A foto envia e grava sozinha, fora do "Salvar": ver useFotoDoPerfil. */}
+        {campoDaFoto}
         <div className="space-y-2">
           <Label htmlFor="email">{t("Email")}</Label>
           <Input id="email" value={email} disabled />
@@ -124,19 +125,6 @@ export function ProfileForm({
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="avatar_url">{t("Avatar URL")}</Label>
-          <Input
-            id="avatar_url"
-            type="url"
-            placeholder="https://…"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Upload de arquivo — em breve. Cole uma URL pública.")}
-          </p>
         </div>
         <div className="flex sm:justify-end">
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">

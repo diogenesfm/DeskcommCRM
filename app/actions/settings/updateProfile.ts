@@ -41,7 +41,10 @@ export async function updateProfile(input: ProfileInput): Promise<UpdateProfileR
       // de idioma lê a preferência primeiro e só cai na empresa se ela faltar.
       locale: parsed.data.locale === SEM_PREFERENCIA_DE_IDIOMA ? null : parsed.data.locale,
       timezone: parsed.data.timezone,
-      avatar_url: parsed.data.avatar_url ?? null,
+      // Só quando veio no pedido. A foto é enviada por `app/api/v1/me/foto`, e
+      // o formulário do perfil não manda mais o campo: gravar `null` aqui
+      // apagaria a foto de quem só trocou o nome.
+      ...(parsed.data.avatar_url !== undefined ? { avatar_url: parsed.data.avatar_url } : {}),
     },
   });
   // #3696: o `getUser` vai para o cache curto; outra sessão da pessoa leria o metadata velho.
