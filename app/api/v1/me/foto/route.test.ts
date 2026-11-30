@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { loadAuthUser } from "@/lib/auth/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -14,9 +15,9 @@ import { recusaDoAntivirus } from "@/lib/seguranca/recusa-de-arquivo";
  */
 
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
-vi.mock("@/lib/auth/server", () => ({
-  loadAuthUser: vi.fn(),
-  resolveActiveOrg: vi.fn(async () => null),
+vi.mock("@/lib/auth/server", () => ({ loadAuthUser: vi.fn() }));
+vi.mock("@/lib/auth/require-role", () => ({
+  orgAtivaDaApi: vi.fn(async () => ({ ok: true, org: null })),
 }));
 vi.mock("@/lib/auth/cache-curto", () => ({ invalidarUsuario: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
@@ -96,6 +97,18 @@ describe("POST /api/v1/me/foto", () => {
     const r = await POST(pedido(PNG));
     expect(r.status).toBe(200);
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("empresa suspensa: a recusa volta e nada sobe", async () => {
+    montar(null);
+    vi.mocked(orgAtivaDaApi).mockResolvedValueOnce({
+      ok: false,
+      response: new Response(null, { status: 403 }),
+    } as never);
+    const { POST } = await import("./route");
+    const r = await POST(pedido(PNG));
+    expect(r.status).toBe(403);
+    expect(upload).not.toHaveBeenCalled();
   });
 
   it("SVG é recusado antes de subir", async () => {

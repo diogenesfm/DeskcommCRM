@@ -13,6 +13,7 @@
  *   o `avatar_url` gravado junto existe só para quem ainda lê o campo antigo.
  */
 import { baseDoStorage, caminhoBateComPrefixo } from "@/lib/branding/logo";
+import { randomId } from "@/lib/random-id";
 
 export const BUCKET_DE_FOTOS = "user-photos";
 
@@ -30,7 +31,7 @@ export function prefixoDoUsuario(userId: string): string {
 }
 
 export function caminhoNovoDaFoto(userId: string, extensao: "png" | "jpg"): string {
-  return `${prefixoDoUsuario(userId)}${crypto.randomUUID()}.${extensao}`;
+  return `${prefixoDoUsuario(userId)}${randomId()}.${extensao}`;
 }
 
 /** A foto é DESTA pessoa? Decide se o `service_role` pode apagar o objeto. */

@@ -22,7 +22,8 @@ import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
 import { audit } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { loadAuthUser } from "@/lib/auth/server";
 import { extensaoDe, farejarTipo, pareceSvg } from "@/lib/branding/logo-arquivo";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { logger } from "@/lib/logger";
@@ -44,15 +45,22 @@ const JANELA_SEGUNDOS = 300;
 
 const MENSAGEM_DO_TAMANHO = "A foto precisa ter até 256 KB.";
 
-type Sessao = { readonly userId: string; readonly caminhoAnterior: string | null };
+type Sessao = {
+  readonly userId: string;
+  readonly orgId: string | null;
+  readonly caminhoAnterior: string | null;
+};
 
-async function abrirSessao(): Promise<Sessao | null> {
+/** A sessão de quem pede, ou a recusa pronta (sem login, empresa suspensa, senha provisória). */
+async function abrirSessao(requestId: string): Promise<Sessao | { readonly recusa: Response }> {
   const user = await loadAuthUser();
-  if (!user) return null;
+  if (!user) return { recusa: fail("unauthenticated", "Faça login.", 401, { requestId }) };
+  const ativa = await orgAtivaDaApi(user, requestId);
+  if (!ativa.ok) return { recusa: ativa.response };
   const { data } = await (await createClient()).auth.getUser();
   const meta = (data.user?.user_metadata ?? {}) as { avatar_path?: unknown };
   const caminhoAnterior = typeof meta.avatar_path === "string" ? meta.avatar_path : null;
-  return { userId: user.id, caminhoAnterior };
+  return { userId: user.id, orgId: ativa.org?.orgId ?? null, caminhoAnterior };
 }
 
 async function limiteEstourado(userId: string): Promise<boolean> {
@@ -87,15 +95,13 @@ async function apagarAnterior(userId: string, anterior: string | null): Promise<
   if (error) logger.warn("[me/foto] foto anterior ficou órfã", { detalhe: error.message });
 }
 
-async function registrar(req: NextRequest, userId: string, requestId: string, definida: boolean) {
-  const user = await loadAuthUser();
-  const org = user ? await resolveActiveOrg(user) : null;
+async function registrar(req: NextRequest, sessao: Sessao, requestId: string, definida: boolean) {
   await audit({
     action: "profile.updated",
-    actorUserId: userId,
-    organizationId: org?.orgId ?? null,
+    actorUserId: sessao.userId,
+    organizationId: sessao.orgId,
     resourceType: "user",
-    resourceId: userId,
+    resourceId: sessao.userId,
     requestId,
     ip: ipDoCliente(req.headers),
     userAgent: req.headers.get("user-agent") ?? null,
@@ -108,8 +114,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (supportDenied) return supportDenied;
   const requestId = randomUUID();
 
-  const sessao = await abrirSessao();
-  if (!sessao) return fail("unauthenticated", "Faça login.", 401, { requestId });
+  const sessao = await abrirSessao(requestId);
+  if ("recusa" in sessao) return sessao.recusa;
 
   if (await limiteEstourado(sessao.userId)) {
     return fail("rate_limited", "Muitas trocas de foto seguidas. Tente em alguns minutos.", 429, {
@@ -162,7 +168,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   await apagarAnterior(sessao.userId, sessao.caminhoAnterior);
-  await registrar(req, sessao.userId, requestId, true);
+  await registrar(req, sessao, requestId, true);
 
   return ok({ avatar_path: caminho, avatar_url: urlPublicaDaFoto(caminho) }, { requestId });
 }
@@ -173,8 +179,8 @@ export async function DELETE(req: NextRequest): Promise<Response> {
   if (supportDenied) return supportDenied;
   const requestId = randomUUID();
 
-  const sessao = await abrirSessao();
-  if (!sessao) return fail("unauthenticated", "Faça login.", 401, { requestId });
+  const sessao = await abrirSessao(requestId);
+  if ("recusa" in sessao) return sessao.recusa;
 
   if (await limiteEstourado(sessao.userId)) {
     return fail("rate_limited", "Muitas trocas de foto seguidas. Tente em alguns minutos.", 429, {
@@ -187,7 +193,7 @@ export async function DELETE(req: NextRequest): Promise<Response> {
     return fail("internal_error", "A foto não foi removida.", 500, { requestId });
   }
   await apagarAnterior(sessao.userId, sessao.caminhoAnterior);
-  await registrar(req, sessao.userId, requestId, false);
+  await registrar(req, sessao, requestId, false);
 
   return ok({ avatar_path: null, avatar_url: null }, { requestId });
 }
