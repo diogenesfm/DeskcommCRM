@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Robot, Sparkle } from "@/lib/ui/icons";
+import { Check, Clock, Robot, Sparkle, UsersThree } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -392,7 +392,8 @@ export function ConversationListItem({
             >
               {queuePosition}º
             </span>
-            <span className="text-[11px] text-text-muted">
+            <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
+              <Clock size={12} className="shrink-0" aria-hidden />
               {waitingLabel(conversation, t, localeDaData)}
             </span>
           </div>
@@ -417,7 +418,8 @@ export function ConversationListItem({
               mandou cada mensagem dentro do grupo).
             */}
             {conversation.is_group && (
-              <Badge variant="secondary" className="h-4 shrink-0 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-4 shrink-0 gap-1 px-1.5 text-[10px]">
+                <UsersThree size={11} aria-hidden />
                 {t("Grupo")}
               </Badge>
             )}
