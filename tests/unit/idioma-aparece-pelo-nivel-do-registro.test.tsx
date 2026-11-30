@@ -146,7 +146,6 @@ describe("as telas de Configurações oferecem o que o registro deixa aparecer",
         <ProfileForm
           email="dona@empresa.com"
           initialFullName="Dona da Empresa"
-          initialAvatarUrl={null}
           initialLocale="pt-BR"
           initialTimezone="America/Sao_Paulo"
         />

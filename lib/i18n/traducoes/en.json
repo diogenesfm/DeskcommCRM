@@ -10139,5 +10139,15 @@
   "Conexão privada · acesso registrado": "Private connection · access recorded",
   "Arquivo bloqueado: programas executáveis não são aceitos.": "File blocked: executable programs are not accepted.",
   "Arquivo bloqueado pelo antivírus.": "File blocked by the antivirus.",
-  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment."
+  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment.",
+  "Foto": "Photo",
+  "Enviar foto": "Upload photo",
+  "Remover foto": "Remove photo",
+  "Trocar foto": "Change photo",
+  "JPG ou PNG. A foto é cortada em quadrado pelo centro.": "JPG or PNG. The photo is cropped to a square from the center.",
+  "Foto atualizada.": "Photo updated.",
+  "Foto removida.": "Photo removed.",
+  "Erro ao enviar a foto.": "Could not upload the photo.",
+  "Erro ao remover a foto.": "Could not remove the photo.",
+  "Não consegui ler esta imagem. Envie uma foto em JPG ou PNG.": "Could not read this image. Upload a JPG or PNG photo."
 }

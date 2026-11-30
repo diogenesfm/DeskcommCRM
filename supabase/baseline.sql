@@ -93503,4 +93503,15 @@ begin
   end loop;
 end $conteudo_da_conversa$;
 
+
+-- ---- foto do usuário (migration 9516) ----
+-- Bucket público como o `brand-logos`, sem policy em storage.objects: só o
+-- service_role escreve, pela rota app/api/v1/me/foto. Ver docs/specs/foto-do-usuario.md.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('user-photos', 'user-photos', true, 262144, array['image/png', 'image/jpeg'])
+on conflict (id) do update
+  set public             = excluded.public,
+      file_size_limit    = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
 notify pgrst, 'reload schema';

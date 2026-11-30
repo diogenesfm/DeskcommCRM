@@ -25,7 +25,6 @@ function renderForm(locale: "pt-BR" | "es", initialLocale: "pt-BR" | "es") {
       <ProfileForm
         email="dona@empresa.com"
         initialFullName="Dona da Empresa"
-        initialAvatarUrl={null}
         initialLocale={initialLocale}
         initialTimezone="America/Sao_Paulo"
       />

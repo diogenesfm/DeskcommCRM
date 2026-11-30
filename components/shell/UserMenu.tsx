@@ -16,14 +16,9 @@ import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SignOut, ShieldCheck } from "@/lib/ui/icons";
-
-function initials(name: string | null, email: string): string {
-  if (name && name.trim()) {
-    return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-  }
-  return email.slice(0, 2).toUpperCase();
-}
+import { SignOut, ShieldCheck, UserCircle } from "@/lib/ui/icons";
+import { iniciaisDoUsuario } from "@/lib/perfil/iniciais";
+import { useFotoDoPerfil } from "@/components/perfil/useFotoDoPerfil";
 
 export function UserMenu() {
   const t = useT();
@@ -31,6 +26,7 @@ export function UserMenu() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const foto = useFotoDoPerfil();
 
   return (
     <div className="flex items-center gap-2">
@@ -54,10 +50,10 @@ export function UserMenu() {
       <ThemeToggle className="max-[359px]:hidden" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
+          <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${iniciaisDoUsuario(user.full_name, user.email)}`}>
             <Avatar className="h-8 w-8">
               {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-              <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
+              <AvatarFallback>{iniciaisDoUsuario(user.full_name, user.email)}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
@@ -147,12 +143,21 @@ export function UserMenu() {
               <DropdownMenuSeparator />
             </>
           )}
+          {/* Trocar a foto direto do topo, sem ir ao perfil. A entrada de arquivo
+              fica FORA do menu (abaixo): o menu fecha ao escolher o item, e uma
+              entrada dentro dele sumiria antes de o arquivo ser escolhido. */}
+          <DropdownMenuItem disabled={foto.enviando} onClick={foto.escolher} data-testid="trocar-foto">
+            <UserCircle size={16} className="mr-2" aria-hidden />
+            {foto.enviando ? t("Enviando…") : t("Trocar foto")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
             <SignOut size={16} className="mr-2" aria-hidden />
             {t("Sair")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <input {...foto.propsDaEntrada} />
     </div>
   );
 }
