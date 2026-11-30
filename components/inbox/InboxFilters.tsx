@@ -1,7 +1,19 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CaretDown, CaretLeft, CaretRight, DotsThree, MagnifyingGlass } from "@/lib/ui/icons";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  CaretDown,
+  CaretLeft,
+  CaretRight,
+  DotsThree,
+  EnvelopeSimple,
+  MagnifyingGlass,
+  Phone,
+  Stack,
+  Tag,
+  UsersThree,
+} from "@/lib/ui/icons";
+import { ICONE_DA_ABA } from "@/components/inbox/icones-das-abas";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -187,6 +199,18 @@ export function comAba(value: InboxFiltersValue, tab: InboxTab): InboxFiltersVal
   return { ...value, tab, ...(tab === "mine" ? { assigned_to: undefined } : {}) };
 }
 
+/** O ícone à frente do rótulo, dentro de um seletor em cápsula. */
+function RotuloComIcone({ icone, children }: { icone: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="shrink-0" aria-hidden>
+        {icone}
+      </span>
+      <span className="min-w-0 truncate">{children}</span>
+    </div>
+  );
+}
+
 /** Os três estados do vocabulário de etiqueta (#1336) — ver `estadoDoVocabulario`. */
 type EstadoDoVocabularioDeTag = "carregando" | "vazio" | "com-itens";
 
@@ -213,9 +237,11 @@ interface Props {
    * = o padrão, que é a faixa de hoje.
    */
   abasIniciais?: AbaDaPessoa[];
+  /** O botão de começar conversa, ao lado da busca. Vem pronto do `InboxLayout`. */
+  acao?: ReactNode;
 }
 
-export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasIniciais }: Props) {
+export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasIniciais, acao }: Props) {
   const t = useT();
   const [abasDaPessoa, setAbasDaPessoa] = useState<AbaDaPessoa[]>(() => abasIniciais ?? abasPadrao());
   const [organizandoAbas, setOrganizandoAbas] = useState(false);
@@ -613,21 +639,25 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
               aria-label={t("Buscar conversas")}
             />
           </div>
-          {/* Botão pressionável em vez de Switch: o filtro vive na mesma linha
-              da busca, e o Switch com rótulo pedia uma linha inteira só para
-              si numa coluna de 280px. */}
+          {acao}
+        </div>
+        {/* Os filtros rápidos têm linha própria: dividindo a da busca, sobravam
+            menos de 100px para digitar numa coluna de 272px. Botão pressionável
+            em vez de Switch, com ícone e rótulo. */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyUnread
                 ? "border-accent bg-accent text-accent-foreground"
                 : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
             )}
           >
+            <EnvelopeSimple size={14} weight={value.onlyUnread ? "fill" : "regular"} aria-hidden />
             {t("Não lidos")}
           </button>
           {/* MESMO PADRÃO do botão acima: filtro auxiliar pressionável, na
@@ -638,13 +668,14 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             aria-pressed={value.onlyGroups ?? false}
             onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGroups
                 ? "border-accent bg-accent text-accent-foreground"
                 : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
             )}
           >
+            <UsersThree size={14} weight={value.onlyGroups ? "fill" : "regular"} aria-hidden />
             {t("Grupos")}
           </button>
         </div>
@@ -665,7 +696,9 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   )}
                   aria-label={t("Filtrar por número de WhatsApp")}
                 >
-                  <SelectValue placeholder={t("Todos os números")} />
+                  <RotuloComIcone icone={<Phone size={14} aria-hidden />}>
+                    <SelectValue placeholder={t("Todos os números")} />
+                  </RotuloComIcone>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t("Todos os números")}</SelectItem>
@@ -729,7 +762,11 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                         )}
                       </span>
                     ) : (
-                      t("Todas as tags")
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Tag size={14} className="shrink-0" aria-hidden />
+                        <span className="min-w-0 truncate">{t("Todas as tags")}</span>
+                        <CaretDown size={12} className="ml-auto shrink-0 opacity-50" aria-hidden />
+                      </span>
                     )}
                   </button>
                 </DropdownMenuTrigger>
@@ -866,7 +903,9 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                 )}
                 aria-label={t("Filtrar por fila")}
               >
-                <SelectValue placeholder={t("Todas as filas")} />
+                <RotuloComIcone icone={<Stack size={14} aria-hidden />}>
+                  <SelectValue placeholder={t("Todas as filas")} />
+                </RotuloComIcone>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">{t("Todas as filas")}</SelectItem>
@@ -889,7 +928,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
       </div>
 
       {/* As setas aparecem só quando há abas fora da área visível; a faixa e o
-          sublinhado continuam com a altura compacta do Inbox.
+          ícones continuam dentro da coluna da lista.
 
           `flex-wrap` + `gap-x-1` (#2745) — A FAIXA QUEBRA EM VEZ DE ESCONDER.
           Medido em browser real, com o CSS do produto compilado e a fonte
@@ -928,16 +967,15 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             >
               <CaretLeft size={13} aria-hidden />
             </button>
-          ) : (
-            <span className="w-4 shrink-0" aria-hidden />
-          )}
+          ) : null}
           <TabsList
             ref={tabsListRef}
             onScroll={updateMoreTabs}
-            className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 [scrollbar-width:none]"
+            className="h-auto min-w-0 flex-1 flex-wrap justify-start gap-x-1 gap-y-1 rounded-none bg-transparent p-0 pb-2 [scrollbar-width:none]"
           >
             {tabs.map((tab) => {
               const meta = INBOX_TABS.find((t) => t.value === tab)!;
+              const Icone = ICONE_DA_ABA[tab];
               const count = countFor[tab];
               const truncada =
                 (tab === "closed" || tab === "archived") && contagensTruncadas.includes(tab);
@@ -945,12 +983,22 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                 <TabsTrigger
                   key={tab}
                   value={tab}
-                  className="shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
+                  // Ícone em cima, rótulo embaixo e o contador no canto. A base de
+                  // 54px é o que põe quatro por linha na coluna de 272px; o teto de um
+                  // quarto alinha a segunda linha com a primeira.
+                  className="relative min-w-[54px] max-w-[calc(25%-3px)] shrink-0 grow basis-[54px] flex-col gap-0.5 rounded-md px-0 pb-1 pt-2 text-[10px] font-medium leading-tight text-text-muted hover:bg-surface-elevated hover:text-text data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
                 >
+                  <Icone size={18} weight={value.tab === tab ? "fill" : "regular"} aria-hidden />
                   {t(meta.label)}
                   {depoisDeMontar && typeof count === "number" && count > 0 && (
                     <span
-                      className="text-[11px] tabular-nums text-text-subtle"
+                      className={cn(
+                        "absolute left-1/2 top-0.5 ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
+                        // O que espera trabalho chama a atenção; o resto só informa.
+                        tab === "unassigned" || tab === "mine"
+                          ? "bg-accent text-accent-foreground"
+                          : "border border-border bg-background text-text-muted",
+                      )}
                       title={
                         truncada
                           ? t("Mais de 99: esta aba conta o histórico inteiro")
@@ -976,9 +1024,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             >
               <CaretRight size={13} aria-hidden />
             </button>
-          ) : (
-            <span className="w-4 shrink-0" aria-hidden />
-          )}
+          ) : null}
           {/* O MENU DAS ABAS (#3313): as ocultas e a porta para organizar.
               Fica FORA do `TabsList` — dentro dele seria um item a mais num
               `tablist`, que o leitor de tela anunciaria como aba.
@@ -1027,9 +1073,11 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                     onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
                   >
                     {ocultas.map((tab) => {
+                      const Icone = ICONE_DA_ABA[tab];
                       const count = countFor[tab];
                       return (
                         <DropdownMenuRadioItem key={tab} value={tab} className="text-xs">
+                          <Icone size={14} className="mr-2 shrink-0" aria-hidden />
                           <span className="flex-1">{rotuloDaAba(tab)}</span>
                           {depoisDeMontar && typeof count === "number" && count > 0 && (
                             <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>

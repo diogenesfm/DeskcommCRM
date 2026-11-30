@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
+import { UserCircle } from "@/lib/ui/icons";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import {
   Select,
@@ -50,7 +51,12 @@ function SeletorComEquipe({
         )}
         aria-label={t("Filtrar por atendente")}
       >
-        <SelectValue placeholder={t("Todos os atendentes")} />
+        <div className="flex min-w-0 items-center gap-1.5">
+          <UserCircle size={14} className="shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">
+            <SelectValue placeholder={t("Todos os atendentes")} />
+          </span>
+        </div>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="all">{t("Todos os atendentes")}</SelectItem>

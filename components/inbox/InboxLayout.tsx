@@ -45,7 +45,7 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, ClockCountdown, ClockCounterClockwise, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -1107,8 +1107,8 @@ function InboxNoEscopo({
           colunas.lista,
         )}
       >
-        <BotaoIniciarConversa />
         <InboxFilters
+          acao={<BotaoIniciarConversa />}
           value={filterValue}
           onChange={setFilterValue}
           filas={filasDaOrganizacao?.data ?? []}
@@ -1137,10 +1137,10 @@ function InboxNoEscopo({
             <span className="mr-1 text-text-muted">{t("Ordem:")}</span>
             {(
               [
-                ["recentes", t("Mais recentes")],
-                ["espera", t("Esperando há mais tempo")],
+                ["recentes", t("Mais recentes"), ClockCounterClockwise],
+                ["espera", t("Esperando há mais tempo"), ClockCountdown],
               ] as const
-            ).map(([valor, rotulo]) => (
+            ).map(([valor, rotulo, Icone]) => (
               <button
                 key={valor}
                 type="button"
@@ -1150,13 +1150,14 @@ function InboxNoEscopo({
                 className={cn(
                   // Mesma altura de toque dos chips "Não lidos"/"Grupos" (32 px);
                   // o rótulo não quebra — quem quebra é a faixa, entre os botões.
-                  "h-8 shrink-0 whitespace-nowrap rounded-full px-3 transition-colors",
+                  "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   ordemDaFila === valor
                     ? "bg-accent-soft font-medium text-accent"
                     : "text-text-muted hover:bg-surface-elevated hover:text-text",
                 )}
               >
+                <Icone size={14} aria-hidden />
                 {rotulo}
               </button>
             ))}
