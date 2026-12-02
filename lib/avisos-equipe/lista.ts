@@ -33,7 +33,7 @@ interface Linha {
   midia_tipo: string | null;
   como_voz: boolean;
   created_at: string;
-  contato: { name: string | null } | null;
+  contato: { name: string | null; display_name: string | null } | null;
 }
 
 export async function listarLotes(
@@ -43,10 +43,11 @@ export async function listarLotes(
 ): Promise<{ lotes: ResumoDoLote[]; erro: boolean }> {
   const { data, error } = await admin
     .from("mensagens_agendadas")
-    .select("id, lote_id, contact_id, body, status, scheduled_at, recorrencia, midia_tipo, como_voz, created_at, contato:contact_id(name)")
+    .select("id, lote_id, contact_id, body, status, scheduled_at, recorrencia, midia_tipo, como_voz, created_at, contato:contact_id(name, display_name)")
     .eq("organization_id", organizationId)
     .not("lote_id", "is", null)
     .order("created_at", { ascending: false })
+    .order("scheduled_at", { ascending: true })
     .limit(limiteDeLinhas);
   if (error) return { lotes: [], erro: true };
 
@@ -81,7 +82,7 @@ export async function listarLotes(
     r.destinatarios.push({
       agendamento_id: l.id,
       contact_id: l.contact_id,
-      nome: l.contato?.name ?? null,
+      nome: l.contato?.display_name || l.contato?.name || null,
       status: l.status,
       scheduled_at: l.scheduled_at,
     });
