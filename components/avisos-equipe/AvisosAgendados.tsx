@@ -5,18 +5,20 @@
  */
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import type { ResumoDoLote } from "@/lib/avisos-equipe/lista";
 import { api } from "./api";
 
 const FUSO = "America/Sao_Paulo";
 
-function quando(iso: string): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: FUSO }).format(new Date(iso));
+function quando(iso: string, tag: string): string {
+  return new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short", timeZone: FUSO }).format(new Date(iso));
 }
 
 export function AvisosAgendados({ lotes, aoMudar }: { lotes: ResumoDoLote[]; aoMudar: () => void }) {
   const t = useT();
+  const tag = useTagDeIdioma();
   const rotuloDaMidia = (l: ResumoDoLote) =>
     l.midia_tipo === "audio" ? t("Mensagem de voz") : l.midia_tipo === "image" ? t("Imagem") : l.midia_tipo === "video" ? t("Vídeo") : l.midia_tipo ? t("Documento") : null;
 
@@ -48,8 +50,8 @@ export function AvisosAgendados({ lotes, aoMudar }: { lotes: ResumoDoLote[]; aoM
               <p className="line-clamp-2 whitespace-pre-wrap text-sm">{l.texto || rotuloDaMidia(l)}</p>
               <p className="mt-1 text-xs text-text-muted">
                 {[
-                  `${t("Criado em")} ${quando(l.criado_em)}`,
-                  l.proximo_envio ? `${t("Próximo envio")} ${quando(l.proximo_envio)}` : null,
+                  `${t("Criado em")} ${quando(l.criado_em, tag)}`,
+                  l.proximo_envio ? `${t("Próximo envio")} ${quando(l.proximo_envio, tag)}` : null,
                   l.recorrencia !== "nenhuma" ? t("Repete") : null,
                   rotuloDaMidia(l),
                 ]

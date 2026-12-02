@@ -247,15 +247,16 @@ export const NAV_CATALOG = [
   {
     // Avisos à equipe (docs/specs/avisos-e-relatorios-da-equipe.md): o dono
     // manda lembretes e compromissos para a equipe, com anexo, voz e repetição.
-    // `sidebar` porque é uso diário de quem administra; `admin`, a régua das
-    // rotas e da RLS de `equipe_avisos`.
+    // Em Configurações, e não no menu lateral: o lateral tem teto de 15 itens
+    // (interface-por-empresa.test.ts), e a porta continua no hub e no ⌘K.
+    // `admin`, a régua das rotas e da RLS de `equipe_avisos`.
     href: "/app/avisos-equipe",
     label: "Avisos à equipe",
     description: "Lembretes, compromissos e avisos para a equipe pelo WhatsApp, agendados e com anexo.",
     icon: "UsersThree",
-    group: "atendimento",
+    group: "organizacao",
+    section: "Sua empresa",
     minRole: "admin",
-    sidebar: true,
   },
 
   // ---- CRM — o funil ----

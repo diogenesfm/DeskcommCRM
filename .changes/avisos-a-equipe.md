@@ -4,7 +4,7 @@ secao: adicionado
 titulo: Avisos à equipe, com anexo, voz e agendamento para várias pessoas
 ---
 
-A nova tela **Avisos à equipe** (no menu Atendimento, só para administradores) tem quatro abas:
+A nova tela **Avisos à equipe** (em Configurações › Sua empresa e na busca ⌘K, só para administradores) tem quatro abas:
 
 - **Equipe:** você cadastra quem recebe avisos, com nome, WhatsApp, empresa, função e o apelido usado no Quadro de Metas. Pode pausar ou remover uma pessoa.
 - **Novo aviso:** você marca as pessoas (ou "Marcar todos" de uma empresa) e escreve com a formatação do WhatsApp (negrito, itálico, riscado, monoespaçado) e emojis. `{nome}` vira o primeiro nome de cada uma. Dá para anexar imagem, vídeo ou documento, ou gravar uma mensagem de voz, e enviar agora ou agendar com repetição.

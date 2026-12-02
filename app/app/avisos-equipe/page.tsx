@@ -7,6 +7,7 @@
  * aviso, e por qual número, é decisão de quem administra a empresa.
  */
 import { redirect } from "next/navigation";
+import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
 import { PainelDeAvisos } from "@/components/avisos-equipe/PainelDeAvisos";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { COLUNAS_DA_EQUIPE, type MembroDaEquipe } from "@/lib/avisos-equipe/equipe";
@@ -34,14 +35,11 @@ export default async function AvisosEquipePage() {
   const t = (texto: string) => traduzir(texto, user.idioma);
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto md:p-6">
-      {/* Cabeçalho próprio, e não o das subtelas de Configurações: esta tela é do
-          menu Atendimento, e o "Voltar para Configurações" levaria para outro lugar. */}
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Avisos à equipe")}</h1>
+      <CabecalhoDaSubTela titulo={t("Avisos à equipe")} idioma={user.idioma}>
         <p className="max-w-2xl text-sm text-muted-foreground">
           {t("Mande avisos, lembretes e compromissos para a equipe pelo WhatsApp desta conexão, agora ou na data marcada, para várias pessoas de uma vez.")}
         </p>
-      </header>
+      </CabecalhoDaSubTela>
       <PainelDeAvisos equipeInicial={(data ?? []) as MembroDaEquipe[]} />
     </div>
   );
