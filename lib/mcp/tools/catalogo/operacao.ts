@@ -221,4 +221,14 @@ export const TOOLS_OPERACAO = declararTools([
     risco: "seguro",
     pacotes: ["organizar", "escalar"],
   },
+  {
+    name: "crm_list_relatorios_da_equipe",
+    category: "read",
+    rotulo: "Ver os relatórios do dia da equipe",
+    explicacao:
+      "Lista os relatórios de fim de dia que a equipe manda no grupo, com os números de cada pessoa, para o Quadro de Metas se atualizar sozinho.",
+    oQueToca: "Relatórios da equipe",
+    risco: "seguro",
+    pacotes: ["organizar"],
+  },
 ]);

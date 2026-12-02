@@ -93514,4 +93514,159 @@ on conflict (id) do update
       file_size_limit    = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
+
+-- ---- avisos à equipe (migration 9517) ----
+-- Cadastro da equipe e anexo do agendamento. Ver docs/specs/avisos-e-relatorios-da-equipe.md.
+create table if not exists public.equipe_avisos (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  nome             text not null check (length(btrim(nome)) between 1 and 120),
+  telefone         text not null check (telefone ~ '^\+[1-9][0-9]{7,14}$'),
+  empresa          text check (empresa is null or length(btrim(empresa)) between 1 and 80),
+  funcao           text check (funcao is null or length(funcao) <= 160),
+  apelido          text check (apelido is null or apelido ~ '^[a-z0-9_-]{1,40}$'),
+  ativo            boolean not null default true,
+  contact_id       uuid,
+  arquivado_em     timestamptz,
+  created_by       uuid references auth.users(id) on delete set null,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  unique (organization_id, id),
+  foreign key (organization_id, contact_id)
+    references public.contacts (organization_id, id) on delete set null (contact_id)
+);
+
+-- Um telefone e um apelido por organização entre os NÃO arquivados: arquivar
+-- libera o número para um cadastro novo sem apagar o histórico.
+create unique index if not exists equipe_avisos_telefone_unico
+  on public.equipe_avisos (organization_id, telefone) where arquivado_em is null;
+create unique index if not exists equipe_avisos_apelido_unico
+  on public.equipe_avisos (organization_id, apelido) where arquivado_em is null and apelido is not null;
+
+alter table public.equipe_avisos enable row level security;
+
+drop policy if exists equipe_avisos_select on public.equipe_avisos;
+create policy equipe_avisos_select on public.equipe_avisos
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) = 'admin'
+  );
+
+revoke all on table public.equipe_avisos from public, anon, authenticated;
+grant select on table public.equipe_avisos to authenticated;
+grant all on table public.equipe_avisos to service_role;
+
+-- Anexo do agendamento. O arquivo mora no bucket `whatsapp-media`, em
+-- `<org>/avisos/<uuid>.<ext>`, e é copiado para a pasta da conversa na hora do
+-- envio (o envio só aceita caminho da própria conversa).
+alter table public.mensagens_agendadas
+  add column if not exists midia_path text,
+  add column if not exists midia_tipo text,
+  add column if not exists midia_mime text,
+  add column if not exists midia_nome text,
+  add column if not exists midia_tamanho integer,
+  add column if not exists como_voz boolean not null default false,
+  add column if not exists lote_id uuid;
+
+do $$
+begin
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_body_check;
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_conteudo_check;
+  alter table public.mensagens_agendadas add constraint mensagens_agendadas_conteudo_check
+    check (length(btrim(body)) > 0 or midia_path is not null);
+
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_midia_check;
+  alter table public.mensagens_agendadas add constraint mensagens_agendadas_midia_check
+    check (
+      (midia_path is null and midia_tipo is null and como_voz = false)
+      or (
+        midia_path is not null
+        and midia_path like organization_id::text || '/avisos/%'
+        and midia_tipo in ('image', 'video', 'audio', 'document')
+        and (como_voz = false or midia_tipo = 'audio')
+      )
+    );
+end
+$$;
+
+create index if not exists idx_mensagens_agendadas_lote
+  on public.mensagens_agendadas (organization_id, lote_id) where lote_id is not null;
+
+
+-- ---- relatórios do dia da equipe (migration 9518) ----
+-- Ver docs/specs/avisos-e-relatorios-da-equipe.md, seção 4.
+alter table public.equipe_avisos
+  add column if not exists campos_do_relatorio jsonb not null default '[]'::jsonb;
+
+do $$
+begin
+  alter table public.equipe_avisos drop constraint if exists equipe_avisos_campos_check;
+  alter table public.equipe_avisos add constraint equipe_avisos_campos_check
+    check (jsonb_typeof(campos_do_relatorio) = 'array' and jsonb_array_length(campos_do_relatorio) <= 40);
+end
+$$;
+
+create table if not exists public.relatorios_da_equipe_config (
+  organization_id    uuid primary key references public.organizations(id) on delete cascade,
+  ativo              boolean not null default false,
+  grupos             uuid[] not null default '{}' check (cardinality(grupos) <= 10),
+  horario            text not null default '20:30' check (horario ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  dias               smallint[] not null default '{1,2,3,4,5}' check (dias <@ array[1,2,3,4,5,6,7]::smallint[]),
+  tz                 text not null default 'America/Sao_Paulo' check (length(tz) between 1 and 64),
+  telefone_do_resumo text check (telefone_do_resumo is null or telefone_do_resumo ~ '^\+[1-9][0-9]{7,14}$'),
+  configurado_por    uuid references auth.users(id) on delete set null,
+  ultima_checagem    date,
+  updated_at         timestamptz not null default now()
+);
+
+create table if not exists public.relatorios_da_equipe (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  membro_id        uuid not null,
+  data             date not null,
+  c                jsonb not null default '{}'::jsonb check (jsonb_typeof(c) = 'object'),
+  checklist        jsonb not null default '[]'::jsonb check (jsonb_typeof(checklist) = 'array'),
+  obs              text check (obs is null or length(obs) <= 4000),
+  ausente          boolean not null default false,
+  nota             text check (nota is null or length(nota) <= 500),
+  aviso            text check (aviso is null or length(aviso) <= 500),
+  situacao         text not null default 'lido' check (situacao in ('lido', 'a_conferir', 'corrigido', 'ausente')),
+  message_id       uuid references public.messages(id) on delete set null,
+  texto            text check (texto is null or length(texto) <= 8000),
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  unique (organization_id, membro_id, data),
+  foreign key (organization_id, membro_id)
+    references public.equipe_avisos (organization_id, id) on delete cascade
+);
+
+create index if not exists idx_relatorios_da_equipe_data
+  on public.relatorios_da_equipe (organization_id, data desc);
+create index if not exists idx_relatorios_da_equipe_mensagem
+  on public.relatorios_da_equipe (message_id) where message_id is not null;
+
+alter table public.relatorios_da_equipe_config enable row level security;
+alter table public.relatorios_da_equipe enable row level security;
+
+drop policy if exists relatorios_da_equipe_config_select on public.relatorios_da_equipe_config;
+create policy relatorios_da_equipe_config_select on public.relatorios_da_equipe_config
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) = 'admin'
+  );
+
+drop policy if exists relatorios_da_equipe_select on public.relatorios_da_equipe;
+create policy relatorios_da_equipe_select on public.relatorios_da_equipe
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) = 'admin'
+  );
+
+revoke all on table public.relatorios_da_equipe_config from public, anon, authenticated;
+revoke all on table public.relatorios_da_equipe from public, anon, authenticated;
+grant select on table public.relatorios_da_equipe_config to authenticated;
+grant select on table public.relatorios_da_equipe to authenticated;
+grant all on table public.relatorios_da_equipe_config to service_role;
+grant all on table public.relatorios_da_equipe to service_role;
+
 notify pgrst, 'reload schema';

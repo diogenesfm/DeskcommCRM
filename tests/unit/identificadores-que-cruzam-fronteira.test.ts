@@ -203,6 +203,9 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // A foto do usuário: `<user_id>/<uuid>.<png|jpg>`, bucket próprio `user-photos`.
   { arquivo: "app/api/v1/me/foto/route.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/conversations/[id]/media/route.ts", fronteira: "storage.chave-de-objeto" },
+  // O anexo do aviso à equipe (migration 9517): `{org}/avisos/{uuid}.{ext}` no
+  // `whatsapp-media`, uuid gerado no servidor; copiado para a pasta da conversa no envio.
+  { arquivo: "app/api/v1/avisos-equipe/midia/route.ts", fronteira: "storage.chave-de-objeto" },
   // O anexo da nota interna (#1863, F3): MESMO molde de chave da rota irmã
   // (`{org}/{conversa}/note-{uuid}.{ext}`), bucket próprio `internal-media`.
   { arquivo: "app/api/v1/conversations/[id]/notes/media/route.ts", fronteira: "storage.chave-de-objeto" },

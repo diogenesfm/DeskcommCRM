@@ -1,5 +1,5 @@
 /**
- * ENCAMINHAMENTO DE UMA MENSAGEM DE TEXTO AGENDADA.
+ * ENCAMINHAMENTO DE UMA MENSAGEM AGENDADA (texto, ou anexo com legenda).
  *
  * Usa o mesmo `sendMessageHandler` das campanhas e das automações: a guarda de
  * organização suspensa, o contato que pediu para não receber (`is_blocked`), a
@@ -18,6 +18,7 @@ import { beginServiceAtOrigin } from "@/lib/atendimento/origem";
 import { roleAtLeast } from "@/lib/auth/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
 import type { SendMessageInput } from "@/lib/schemas";
+import { caminhoNaConversa } from "@/lib/avisos-equipe/lote";
 
 export interface AgendamentoParaEnvio {
   id: string;
@@ -26,6 +27,18 @@ export interface AgendamentoParaEnvio {
   channel_session_id: string;
   created_by_user_id: string | null;
   body: string;
+  /**
+   * Anexo do aviso à equipe (migration 9517). Mora em `<org>/avisos/…` e é
+   * COPIADO para a pasta da conversa a cada envio: o handler só aceita mídia da
+   * própria conversa, e a cópia por ocorrência tem nome determinístico, então
+   * uma rodada repetida reaproveita o mesmo arquivo.
+   */
+  midia_path?: string | null;
+  midia_tipo?: "image" | "video" | "audio" | "document" | null;
+  midia_mime?: string | null;
+  midia_nome?: string | null;
+  midia_tamanho?: number | null;
+  como_voz?: boolean | null;
   /** Só para série: a ocorrência é identificada pela data prevista, não só pelo agendamento. */
   recorrencia?: string | null;
   scheduled_at?: string;
@@ -84,12 +97,25 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
       internalMessageId: idDaMensagem,
       requestId: chave,
     };
-    const input: SendMessageInput = {
-      conversation_id: boundary.conversation_id,
-      type: "text",
-      body: ag.body,
-      metadata: { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave },
-    };
+    const metadata = { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave };
+    let input: SendMessageInput;
+    if (ag.midia_path && ag.midia_tipo) {
+      const naConversa = await copiarMidiaParaConversa(admin, ag, boundary.conversation_id, idDaMensagem);
+      if (!naConversa) return { desfecho: "falhou", motivo: "midia_indisponivel" };
+      input = {
+        conversation_id: boundary.conversation_id,
+        type: ag.midia_tipo,
+        // Áudio sai como voz, sem legenda; nos outros, o texto vai como legenda.
+        ...(ag.midia_tipo === "audio" || !ag.body.trim() ? {} : { body: ag.body }),
+        media_storage_path: naConversa,
+        ...(ag.midia_mime ? { media_mime: ag.midia_mime } : {}),
+        ...(ag.midia_nome ? { media_filename: ag.midia_nome } : {}),
+        ...(ag.midia_tamanho ? { media_size_bytes: ag.midia_tamanho } : {}),
+        metadata,
+      };
+    } else {
+      input = { conversation_id: boundary.conversation_id, type: "text", body: ag.body, metadata };
+    }
     const message = await sendMessageHandler(admin, ctx, input);
     if (message.status === "failed") return { desfecho: "falhou", motivo: "envio_recusado" };
     return { desfecho: "encaminhada", message_id: message.id };
@@ -98,4 +124,24 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
     // Só o CÓDIGO: a mensagem de erro pode citar o contato, e a linha fica legível na tela.
     return { desfecho: "falhou", motivo: err instanceof ApiError ? err.code : "erro_no_envio" };
   }
+}
+
+/**
+ * Copia o anexo do aviso para a pasta da conversa. Nome determinístico por
+ * ocorrência: se a rodada cair depois da cópia, a próxima acha o arquivo já lá
+ * (o "já existe" do Storage conta como sucesso). `null` = o original sumiu.
+ */
+async function copiarMidiaParaConversa(
+  admin: SupabaseClient,
+  ag: AgendamentoParaEnvio,
+  conversationId: string,
+  idDaMensagem: string,
+): Promise<string | null> {
+  const origem = ag.midia_path as string;
+  if (!origem.startsWith(`${ag.organization_id}/avisos/`)) return null;
+  const destino = caminhoNaConversa(ag.organization_id, conversationId, idDaMensagem, origem);
+  const { error } = await admin.storage.from("whatsapp-media").copy(origem, destino);
+  if (!error) return destino;
+  const jaExiste = /exist|duplicate|409/i.test(`${error.message} ${(error as { statusCode?: string }).statusCode ?? ""}`);
+  return jaExiste ? destino : null;
 }

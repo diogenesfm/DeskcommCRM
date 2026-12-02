@@ -1795,6 +1795,17 @@ export const AUDIT_ACTIONS = [
   "channel.webchat_key_rotated",
   // Pausa do chat: emitida só quando o valor MUDA. Metadata leva o canal e o novo valor.
   "channel.webchat_paused",
+  // Avisos à equipe (docs/specs/avisos-e-relatorios-da-equipe.md). O cadastro:
+  // metadata leva só os NOMES dos campos alterados, nunca telefone. O lote: só
+  // o id do lote, a quantidade e o tipo do anexo, nunca o texto.
+  "equipe_avisos.created",
+  "equipe_avisos.updated",
+  "equipe_avisos.archived",
+  "aviso.lote_criado",
+  "aviso.lote_cancelado",
+  // Relatórios do dia: a configuração da checagem (grupos, horário). Metadata
+  // leva ativo, quantidade de grupos e horário; nunca o telefone do resumo.
+  "relatorios_da_equipe.config_updated",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

@@ -79,6 +79,16 @@ interface Excecao {
  * linhas da OUTRA organização, não uma leitura como superusuário.
  */
 const PROVA_PROPRIA: readonly Excecao[] = [
+  {
+    tabela: "equipe_avisos",
+    razao:
+      "tests/invariants/avisos-a-equipe.test.ts (migration 9517) — JWT authenticated de duas organizações: cada admin lê só a própria linha (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (a escrita é só pelo service_role, nas rotas app/api/v1/equipe-avisos). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo desta tabela exige `admin`.",
+  },
+  ...["relatorios_da_equipe", "relatorios_da_equipe_config"].map((tabela) => ({
+    tabela,
+    razao:
+      "tests/invariants/avisos-a-equipe.test.ts (migration 9518) — JWT authenticated de duas organizações: cada admin lê só a própria organização (controle positivo nos dois lados); manager e agent leem zero (a policy exige admin); UPDATE direto recusado até para admin (escrita só pelo service_role, nas rotas de app/api/v1/relatorios-da-equipe e no cron da checagem); FK composta recusa relatório de pessoa de outra organização.",
+  })),
   { tabela: "google_ads_reporting_accounts", razao: "tests/invariants/contas-de-relatorio-do-google-ads.test.ts — o servidor lê as contas das duas organizações. Em ambas as direções, o administrador autenticado identifica a própria organização por JWT e recebe 42501 ao ler as credenciais tanto dela quanto da vizinha." },
   { tabela: "relatorios_operacao_diarios", razao: "tests/invariants/relatorios-operacao-diarios-isolamento.test.ts (migration 9400, #4722) — dois tenants reais por JWT: manager e admin leem só os relatórios da própria organização (controle positivo) e ZERO do vizinho; agent e viewer da MESMA organização leem zero (a policy exige manager); authenticated só tem SELECT e anon nada — o delete do gestor vizinho é recusado e a escrita é do servidor; unicidade (organization_id, dia) e CHECK de gerado_por com prova." },
   { tabela: "tabela_de_valores_importacoes", razao: "tests/invariants/tabela-de-valores-negociacao.test.ts (migration 9386, #4612) — livro exclusivo do servidor: RLS ligada e NENHUMA policy; membro da própria organização com JWT authenticated recebe permission denied (com controle positivo da mesma sessão lendo tabelas_de_valores); escrita direta de authenticated recusada nas três tabelas da tabela de valores." },
