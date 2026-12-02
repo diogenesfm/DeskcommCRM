@@ -1,6 +1,6 @@
 # Avisos à equipe e relatórios do dia
 
-Estado: **desenho, aguardando aprovação do dono** (02/12/2026). Ainda sem código.
+Estado: **aprovado pelo dono em 02/12/2026**, com o modelo real do relatório, o envio em grupo e a checagem dos dias úteis às 20:30.
 
 ## O que se quer
 
@@ -68,24 +68,50 @@ Mudança no agendamento atual: hoje ele guarda só texto (`body`, até 4.096 car
 - O resultado entra **como rascunho editável**. Nada é agendado sem o clique do dono.
 - Modelo padrão: Claude Sonnet 5.5 (`claude-sonnet-5-5`), trocável na tela. O custo de cada geração fica no registro de IA da empresa e respeita o orçamento mensal configurado.
 
-### 4. Relatório do dia
+### 4. Relatório do dia (chega num grupo)
 
-- O funcionário cadastrado manda o relatório **no modelo fixo** para o número pessoal.
-- O CRM reconhece a mensagem pelo **cabeçalho do modelo** e pelo telefone cadastrado. Mensagem fora do modelo fica só na conversa, como hoje.
-- A leitura é **determinística** (rótulo: número, linha por linha). Só quando um campo não bate, o Claude tenta extrair; o resultado fica como "a conferir".
-- Tabela nova `relatorios_da_equipe`: empresa, membro, data, contadores (`jsonb` com as mesmas chaves do Quadro: `prospects`, `leadsQual`, `leadsTotal`, `followups`, `agHoje`, `atendidos`, `faltas`, `agAmanha`, `ponto`), observação, mensagem de origem e situação (`lido`, `a_conferir`, `corrigido`).
-- O mesmo funcionário mandando de novo no mesmo dia **substitui** o anterior (vale o último), com histórico.
-- Resposta automática opcional ao funcionário: "✅ Relatório de 02/12 recebido".
-- Tela **Equipe › Relatórios** para o dono conferir e corrigir.
+Os funcionários mandam o relatório **num grupo do WhatsApp** de que o número pessoal participa. Exemplo real (Filipi, 30/11):
+
+```
+📊 Relatório Filipi referentes aos dias – 30/11
+ 💵 Vendas (R$/nº):  3.012,30  / 3 venda
+🎯 Prospects: 30/30
+🧾 Orçamentos: Apresentados 0 / 0 fechados
+💉 Procedimentos realizados: 1(anamnese e termo 100%: ✅)
+📞 Acompanhamentos 72h: 0 de 0
+💰 Pagamentos pendentes: 0
+⚠️ Observações: 0
+* Mensagem de bom dia: ✅
+* ⁠Temperatura frigobar: ❌
+…
+```
+
+- **Grupos ligados só na conexão pessoal.** O Deskcomm já recebe grupos por conexão (`definirRecebimentoDeGrupos`); o remetente de cada mensagem fica em `messages.metadata.group_sender` (nome, telefone ou lid).
+- **Grupo dos relatórios**: o dono escolhe, em Equipe › Relatórios, quais grupos são lidos.
+- **Quem é o autor**: o nome do cabeçalho ("Relatório **Filipi**") casado com o cadastro da equipe, conferido com o remetente do grupo. Divergência vira "a conferir".
+- **Data**: a do cabeçalho ("30/11"); sem data, a do envio. Data estranha (ex.: dia já lançado) ganha `aviso`, como o Quadro já faz.
+- **Campos diferentes por função.** Cada pessoa do cadastro tem a sua **ficha de campos**, as mesmas chaves que o Quadro usa: Ana (`prospects`, `leadsQual`, `leadsTotal`, `followups`, `agHoje`, `atendidos`, `faltas`, `agAmanha`, `ponto`), Filipi (`vendasValor`, `vendasN`, `apresentados`, `fechados`, `procedimentos`, `anamnese`, `acompFeitos`, `acompTotal`, `pagN`, `pagValor`…), Marcos (`leadsTrafego`, `investido`, `stories`, `reels`, `antesDepois`, `drive`, `insumos`…). A lista de verificação (✅/❌) entra como `checklist` e as observações como `obs`.
+- **Leitura pelo Claude** com a ficha da pessoa e saída em JSON validado (campo que não bate vira `null`, nunca um número inventado). O texto do funcionário é tratado como dado, nunca como instrução.
+- Tabela nova `relatorios_da_equipe`: empresa, membro, data, `c` (contadores na forma do Quadro), `checklist`, `obs`, `ausente`, `nota`, `aviso`, mensagem de origem e situação (`lido`, `a_conferir`, `corrigido`). Uma linha por pessoa e dia; reenvio no mesmo dia substitui, com histórico.
+- Tela **Equipe › Relatórios** para conferir e corrigir.
+
+### 4.1 Checagem automática: dias úteis às 20:30
+
+Rotina do CRM (cron, fuso America/Sao_Paulo, segunda a sexta, fora de feriado cadastrado):
+
+1. Lê as mensagens do dia nos grupos escolhidos e extrai os relatórios que ainda não foram lidos.
+2. Quem está ativo no cadastro e não mandou fica com `ausente: true`, `nota: "Não veio"` (o mesmo formato do Quadro).
+3. Manda ao dono, no WhatsApp pessoal, o resumo: quem mandou, quem faltou e o que ficou "a conferir".
+
+A rotina pode rodar de novo sem duplicar (chave pessoa + dia).
 
 ### 5. O Quadro de Metas se atualiza
 
 O Quadro é um artefato do claude.ai que guarda os dados dentro da própria página. O claude.ai não oferece endereço para um sistema de fora gravar nele, então **o CRM não empurra os dados: o Quadro busca**.
 
-- O CRM ganha a ferramenta MCP `crm_list_relatorios_da_equipe` (somente leitura, por período e por pessoa).
+- O CRM ganha a ferramenta MCP `crm_list_relatorios_da_equipe` (somente leitura), que devolve os relatórios **na forma exata do Quadro** (`{pid, data, c, obs, ausente, nota, aviso}`).
 - O dono adiciona o CRM como conector no claude.ai (Configurações › Conectores › `https://crm.kobogo.com.br/api/mcp`).
-- O Quadro, que já usa conector MCP para a planilha de vendas, ganha **Buscar relatórios do CRM**: ao abrir e pelo botão, ele traz os relatórios novos, junta pela chave pessoa + data e grava a página.
-- Resultado: o funcionário manda o relatório pelo WhatsApp, e na próxima vez que o Quadro é aberto os números já estão lá.
+- O Quadro, que já usa conector MCP para a planilha de vendas, ganha **Buscar relatórios do CRM**: roda ao abrir e pelo botão, junta pela chave pessoa + data (não sobrescreve o que o dono corrigiu à mão) e grava a página.
 
 ## Fora do escopo agora
 
@@ -96,10 +122,5 @@ O Quadro é um artefato do claude.ai que guarda os dados dentro da própria pág
 
 1. Equipe para avisos + Novo aviso com destinatários, anexo, voz e agendamento em lote.
 2. Gerar com o Claude.
-3. Relatório do dia (leitura, tabela, tela de conferência) + ferramenta MCP.
+3. Relatório do dia (grupo, leitura pelo Claude, tabela, tela de conferência, checagem das 20:30) + ferramenta MCP.
 4. Botão no Quadro de Metas (alteração no artefato, feita fora do CRM).
-
-## Perguntas ao dono
-
-1. O texto exato do modelo fixo do relatório (um exemplo real, sem dados sensíveis).
-2. Os contadores do modelo são os mesmos para todos, ou cada função tem os seus?
