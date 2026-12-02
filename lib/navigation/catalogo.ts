@@ -244,6 +244,19 @@ export const NAV_CATALOG = [
     group: "atendimento",
     sidebar: true,
   },
+  {
+    // Avisos à equipe (docs/specs/avisos-e-relatorios-da-equipe.md): o dono
+    // manda lembretes e compromissos para a equipe, com anexo, voz e repetição.
+    // `sidebar` porque é uso diário de quem administra; `admin`, a régua das
+    // rotas e da RLS de `equipe_avisos`.
+    href: "/app/avisos-equipe",
+    label: "Avisos à equipe",
+    description: "Lembretes, compromissos e avisos para a equipe pelo WhatsApp, agendados e com anexo.",
+    icon: "UsersThree",
+    group: "atendimento",
+    minRole: "admin",
+    sidebar: true,
+  },
 
   // ---- CRM — o funil ----
   {
@@ -979,6 +992,7 @@ export const NAV_CATALOG = [
     section: "Os números do período",
     sidebar: true,
   },
+
   {
     // ── A porta do ALVO (#3025, fatia 1) ────────────────────────────────────
     //

@@ -306,6 +306,30 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "aviso_equipe_rascunho",
+    rotulo: "Escrever aviso à equipe",
+    oQueFaz:
+      "Escreve o rascunho de um aviso, lembrete ou compromisso para a equipe, a partir de um pedido curto, para o dono revisar antes de agendar.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/avisos-equipe/rascunho-com-claude.ts",
+    sintomaDeFalha:
+      "O botão 'Gerar com o Claude' do Novo aviso não traz texto, e o aviso é escrito à mão.",
+    registraEm: "llm_calls",
+  },
+  {
+    id: "relatorio_da_equipe_leitura",
+    rotulo: "Ler o relatório do dia da equipe",
+    oQueFaz:
+      "Lê o relatório de fim de dia que um funcionário manda no grupo do WhatsApp e separa os números, a lista de verificação e as observações, para o Quadro de Metas.",
+    papel: "entender",
+    exige: { tools: true },
+    emissor: "lib/avisos-equipe/relatorio-do-dia.ts",
+    sintomaDeFalha:
+      "O relatório chega no grupo, mas fica 'a conferir' sem números, e o dono precisa lançar à mão.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "proposal_assistant",
     rotulo: "Ajustar proposta por instrução",
     oQueFaz:

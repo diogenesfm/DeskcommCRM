@@ -57,7 +57,7 @@ Uma tela de composição:
 
 Cada destinatário recebe a **própria** mensagem agendada, na própria conversa, pelo caminho que já existe (caixa de saída, ritmo do canal, auditoria). Um aviso para dez pessoas vira dez agendamentos ligados por um `lote_id`, para listar, editar ou cancelar o lote inteiro.
 
-**Proteção do número**: os envios de um lote saem espaçados (de 20 a 60 segundos, aleatório) e o texto personalizado com `{nome}` evita mensagens idênticas em sequência. O limite diário do canal continua valendo.
+**Proteção do número**: os envios de um lote saem espaçados (um minuto entre cada pessoa, em todas as repetições) e o texto personalizado com `{nome}` evita mensagens idênticas em sequência. O limite diário do canal continua valendo.
 
 Mudança no agendamento atual: hoje ele guarda só texto (`body`, até 4.096 caracteres). Ganha um anexo opcional (`midia_path`, `midia_tipo`, `midia_legenda`, `como_voz`), guardado no Storage depois do antivírus e enviado por `media-send.ts` na hora marcada.
 
@@ -110,8 +110,9 @@ A rotina pode rodar de novo sem duplicar (chave pessoa + dia).
 O Quadro é um artefato do claude.ai que guarda os dados dentro da própria página. O claude.ai não oferece endereço para um sistema de fora gravar nele, então **o CRM não empurra os dados: o Quadro busca**.
 
 - O CRM ganha a ferramenta MCP `crm_list_relatorios_da_equipe` (somente leitura), que devolve os relatórios **na forma exata do Quadro** (`{pid, data, c, obs, ausente, nota, aviso}`).
-- O dono adiciona o CRM como conector no claude.ai (Configurações › Conectores › `https://crm.kobogo.com.br/api/mcp`).
-- O Quadro, que já usa conector MCP para a planilha de vendas, ganha **Buscar relatórios do CRM**: roda ao abrir e pelo botão, junta pela chave pessoa + data (não sobrescreve o que o dono corrigiu à mão) e grava a página.
+- O dono adiciona o CRM como conector no claude.ai (Configurações › Conectores › `https://crm.kobogo.com.br/api/mcp`), com o nome **CRM**.
+- O Quadro, que já usa conector MCP para a planilha de vendas, ganha **Buscar do CRM**: roda ao abrir e pelo botão, junta pela chave pessoa + data (entra o que falta e atualiza o que veio do CRM; o que foi lançado ou corrigido à mão no Quadro não é tocado) e avisa para clicar em **Salvar quadros**. O claude.ai não deixa a página se gravar sozinha ao abrir, sem um clique de quem edita.
+- O conector precisa se chamar exatamente **CRM** no claude.ai, e a conta que autoriza precisa ser administradora da empresa onde estão a equipe e os relatórios (a ferramenta exige admin).
 
 ## Fora do escopo agora
 
