@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { ItensDeSincronizacao } from "@/components/inbox/ItensDeSincronizacao";
+import { canalSincronizaComOCelular } from "@/lib/channels/capabilities";
 import { Phone, MagnifyingGlass, DotsThree, Pause, Archive, EyeSlash, UserCircle, UsersThree, Robot, Check, DownloadSimple, CalendarCheck, IdentificationCard } from "@/lib/ui/icons";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
@@ -895,6 +897,9 @@ export function ConversationHeader({
                 PDF é do histórico do cliente, e a rota não lê a tabela de
                 notas. O `title` diz isso a quem está começando; o gate é o da
                 rota (`podeExportar`), então o item não aparece para `viewer`. */}
+            {canalSincronizaComOCelular(conversation.channel_sessions?.provider) && (
+              <ItensDeSincronizacao conversationId={conversation.id} />
+            )}
             {podeExportar && (
               <>
                 <DropdownMenuSeparator />

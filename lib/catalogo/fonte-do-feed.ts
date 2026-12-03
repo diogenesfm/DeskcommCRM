@@ -42,7 +42,11 @@ export function resumoDaFonte(bruto: unknown): ResumoDaFonte | null {
 export interface FonteDoFeedNaTela {
   /** Inteira para `manager`+; abaixo disso, só o host (`loja.com.br/…`). */
   url: string;
-  formato: "json" | "csv";
+  /** `meta` (9519): o catálogo do WhatsApp Business, lido pela API da Meta. */
+  formato: "json" | "csv" | "meta";
+  /** Só na fonte `meta`: o ID do catálogo e os 4 últimos caracteres do token. */
+  metaCatalogId: string | null;
+  metaTokenFinal: string | null;
   /** Já formatada no idioma de quem lê; `null` = nunca leu. */
   ultimaLeitura: string | null;
   resumo: ResumoDaFonte | null;
@@ -77,12 +81,16 @@ export function fonteDoFeedNaTela(
     ultimo_resumo: unknown;
     falhas_seguidas: number;
     ultimo_erro: string | null;
+    meta_catalog_id?: string | null;
+    meta_token_last4?: string | null;
   },
   opcoes: { podeVerUrl: boolean; formatarData: (iso: string) => string },
 ): FonteDoFeedNaTela {
   return {
     url: opcoes.podeVerUrl ? linha.url : urlMascarada(linha.url),
-    formato: linha.formato === "csv" ? "csv" : "json",
+    formato: linha.formato === "csv" ? "csv" : linha.formato === "meta" ? "meta" : "json",
+    metaCatalogId: linha.formato === "meta" ? (linha.meta_catalog_id ?? null) : null,
+    metaTokenFinal: linha.formato === "meta" && opcoes.podeVerUrl ? (linha.meta_token_last4 ?? null) : null,
     ultimaLeitura: linha.ultima_leitura_em ? opcoes.formatarData(linha.ultima_leitura_em) : null,
     resumo: resumoDaFonte(linha.ultimo_resumo),
     falhasSeguidas: linha.falhas_seguidas,

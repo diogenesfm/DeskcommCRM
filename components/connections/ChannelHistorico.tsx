@@ -103,6 +103,7 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
   const [busy, setBusy] = useState(false);
   const [confirmandoAnalise, setConfirmandoAnalise] = useState(false);
   const [erroDaPrevia, setErroDaPrevia] = useState<"conflito" | "rede" | null>(null);
+  const [sincronizando, setSincronizando] = useState(false);
   const rota = `/api/v1/channel-sessions/${channelId}/historico`;
   const frase = (tipo: "conflito" | "rede") =>
     tipo === "conflito"
@@ -154,6 +155,32 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
   }
 
   /** Mudar o interruptor refaz a prévia que está na tela, no escopo novo. */
+  /**
+   * "Sincronizar todas" (9519): as etiquetas do WhatsApp Business de todas as
+   * conversas agora; depois, quando dá, a prévia da importação das mensagens
+   * antigas do número, que o administrador confirma (o teto de custo continua).
+   */
+  async function sincronizarTodas(abrirPrevia: boolean) {
+    setSincronizando(true);
+    try {
+      const r = await apiClient.post<{ data: { etiquetas: number; conversasAtualizadas: number } }>(
+        `/api/v1/channel-sessions/${channelId}/sincronizar-etiquetas`,
+        {},
+        { timeoutMs: 60_000 },
+      );
+      toast.success(
+        t("Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversas atualizadas.")
+          .replace("{etiquetas}", String(r.data.etiquetas))
+          .replace("{conversas}", String(r.data.conversasAtualizadas)),
+      );
+    } catch {
+      toast.error(t("Não foi possível ler as etiquetas do WhatsApp agora. Tente de novo em instantes."));
+    } finally {
+      setSincronizando(false);
+    }
+    if (abrirPrevia) await pedirPrevia(soCrm ? "so_crm" : "todos");
+  }
+
   function mudarEscopo(ligado: boolean) {
     setSoCrm(ligado);
     if (imp?.status === "previa") void pedirPrevia(ligado ? "so_crm" : "todos");
@@ -205,6 +232,23 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
   return (
     <div className="flex flex-col gap-1">
       {titulo}
+
+      <div className="flex flex-col gap-1 rounded-md border p-2">
+        <p className="text-[11px] font-medium">{t("Sincronizar todas as conversas")}</p>
+        <p className="text-[11px] text-muted-foreground">
+          {t("Atualiza as etiquetas do WhatsApp Business em todas as conversas e prepara a importação das mensagens antigas do período escolhido.")}
+        </p>
+        <div>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={sincronizando || contando || busy}
+            onClick={() => void sincronizarTodas(podePedirPrevia)}
+          >
+            {sincronizando ? t("Sincronizando…") : t("Sincronizar todas")}
+          </Button>
+        </div>
+      </div>
 
       {daQueda && (
         <div className="flex flex-col gap-1 rounded-md border p-2">
