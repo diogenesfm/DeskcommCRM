@@ -1806,6 +1806,14 @@ export const AUDIT_ACTIONS = [
   // Relatórios do dia: a configuração da checagem (grupos, horário). Metadata
   // leva ativo, quantidade de grupos e horário; nunca o telefone do resumo.
   "relatorios_da_equipe.config_updated",
+  // Follow-up de anúncios (docs/specs/followup-de-anuncios.md). A situação
+  // marcada à mão: metadata leva a situação, se há valor e o efeito no funil,
+  // nunca o texto da conversa. A configuração: os nomes dos campos alterados.
+  // A auditoria: semana, quantas conversas e quantas sugestões.
+  "followup.situacao_marcada",
+  "followup.config_updated",
+  "followup.auditoria_rodada",
+  "followup.sugestao_atualizada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

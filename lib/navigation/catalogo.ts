@@ -202,6 +202,19 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Follow-up de anúncios (docs/specs/followup-de-anuncios.md): quem precisa de
+    // retorno em três grupos, a situação de cada contato, o relatório por canal e
+    // a auditoria semanal do atendimento. `manager`, a régua das rotas e da RLS.
+    // Fica no hub de Atendimento, sem `sidebar`: o menu lateral está no teto de
+    // 15 itens (tests/unit/interface-por-empresa.test.ts).
+    href: "/app/followup-de-anuncios",
+    label: "Follow-up",
+    description: "Quem precisa de retorno, em que pé está cada contato que veio de anúncio e a auditoria do atendimento.",
+    icon: "ClipboardText",
+    group: "atendimento",
+    minRole: "manager",
+  },
+  {
     // Entra em "atendimento", e não em "organizacao", porque a Agenda é onde o
     // dia acontece e não onde ele se configura: quem atende abre isto de manhã
     // junto com o Inbox. Os TIPOS de agendamento — que são configuração de
