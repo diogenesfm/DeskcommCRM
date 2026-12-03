@@ -60,6 +60,8 @@ import { lgpdRedactHandler } from "@/workers/lgpd-redact-worker.handler";
 import { mediaDeriveHandler } from "@/workers/media-derive-worker.handler";
 import { mediaPersistHandler } from "@/workers/media-persist-worker.handler";
 import { ragIndexerHandler } from "@/workers/rag-indexer.handler";
+import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
+import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
 
 const RODA: EventHandler[] = [
   followupReactivityHandler,
@@ -109,6 +111,10 @@ const PULA: EventHandler[] = [
   filaAoReconectarHandler,
   // Retomar ao devolver: o desfecho é um turno que fala com o cliente.
   retomadaAoDevolverHandler,
+  // Programa de Parceiros: a fila fala com o cliente pelo WhatsApp e os avisos
+  // de etapa saem para o sistema de Parceiros — org parada não fala para fora.
+  parceirosFilaHandler,
+  parceirosAvisosDeEtapaHandler,
 ];
 
 const PREFIXO_DE_TESTE = "teste-org-parada";
