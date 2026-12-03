@@ -1023,6 +1023,64 @@ export class WahaClient {
   }
 
   /**
+   * Marca o chat como NÃO LIDO no celular (`POST /api/{session}/chats/{chatId}/unread`).
+   * Medido no WAHA 2026.7.2 NOWEB: `chatModify({ markRead: false })` sobre a
+   * última mensagem do acervo. Só funciona com "Guardar o histórico" ligado.
+   */
+  async marcarChatComoNaoLido(session: string, chatId: string): Promise<void> {
+    const res = await this.fetchComTeto(
+      `${this.baseUrl}/api/${encodeURIComponent(session)}/chats/${encodeURIComponent(chatId)}/unread`,
+      { method: "POST", headers: { "X-Api-Key": this.apiKey } },
+    );
+    if (!res.ok) throw new Error(`waha_unread_${res.status}`);
+  }
+
+  /**
+   * As etiquetas do WhatsApp Business do número (`GET /api/{session}/labels`).
+   * Conta comum devolve lista vazia.
+   */
+  async listarEtiquetas(session: string): Promise<EtiquetaDoWhatsapp[]> {
+    const res = await this.fetchComTeto(`${this.baseUrl}/api/${encodeURIComponent(session)}/labels`, {
+      headers: { "X-Api-Key": this.apiKey },
+    });
+    if (!res.ok) throw new Error(`waha_labels_${res.status}`);
+    return lerEtiquetas(await res.json().catch(() => null));
+  }
+
+  /** As etiquetas de UM chat (`GET /api/{session}/labels/chats/{chatId}`). */
+  async etiquetasDoChat(session: string, chatId: string): Promise<EtiquetaDoWhatsapp[]> {
+    const res = await this.fetchComTeto(
+      `${this.baseUrl}/api/${encodeURIComponent(session)}/labels/chats/${encodeURIComponent(chatId)}`,
+      { headers: { "X-Api-Key": this.apiKey } },
+    );
+    if (!res.ok) throw new Error(`waha_labels_chat_${res.status}`);
+    return lerEtiquetas(await res.json().catch(() => null));
+  }
+
+  /** Os chats que têm a etiqueta (`GET /api/{session}/labels/{labelId}/chats`). */
+  async chatsDaEtiqueta(session: string, labelId: string): Promise<string[]> {
+    const res = await this.fetchComTeto(
+      `${this.baseUrl}/api/${encodeURIComponent(session)}/labels/${encodeURIComponent(labelId)}/chats`,
+      { headers: { "X-Api-Key": this.apiKey } },
+    );
+    if (!res.ok) throw new Error(`waha_labels_chats_${res.status}`);
+    const bruto = (await res.json().catch(() => null)) as unknown;
+    if (!Array.isArray(bruto)) return [];
+    const ids: string[] = [];
+    for (const item of bruto) {
+      if (!item || typeof item !== "object") continue;
+      const id = (item as Record<string, unknown>).id;
+      const chatId =
+        typeof id === "string" ? id
+        : id && typeof id === "object" && typeof (id as Record<string, unknown>)._serialized === "string"
+          ? ((id as Record<string, unknown>)._serialized as string)
+          : null;
+      if (chatId) ids.push(chatId);
+    }
+    return ids;
+  }
+
+  /**
    * Recusa uma chamada de voz recebida (`POST /api/{session}/calls/reject`).
    *
    * `from` e `id` vêm do payload do evento `call.received`, sem tradução. Quem
@@ -1332,4 +1390,28 @@ export function getWahaClient(): WahaClient | null {
   const key = process.env.WAHA_API_KEY;
   if (!url || !key || key === "dev_plaintext_change_me") return null;
   return new WahaClient(url, key);
+}
+
+/** Uma etiqueta do WhatsApp Business como o WAHA devolve (`toLabel`). */
+export interface EtiquetaDoWhatsapp {
+  id: string;
+  nome: string;
+  /** `#rrggbb` quando o WAHA informa. */
+  cor: string | null;
+}
+
+/** Lê a lista de etiquetas do WAHA, descartando o que não tem id e nome. */
+export function lerEtiquetas(bruto: unknown): EtiquetaDoWhatsapp[] {
+  if (!Array.isArray(bruto)) return [];
+  const saida: EtiquetaDoWhatsapp[] = [];
+  for (const item of bruto) {
+    if (!item || typeof item !== "object") continue;
+    const o = item as Record<string, unknown>;
+    const id = typeof o.id === "string" || typeof o.id === "number" ? String(o.id) : null;
+    const nome = typeof o.name === "string" ? o.name.trim() : "";
+    if (!id || !nome) continue;
+    const cor = typeof o.colorHex === "string" && /^#[0-9a-f]{6}$/i.test(o.colorHex) ? o.colorHex : null;
+    saida.push({ id, nome, cor });
+  }
+  return saida;
 }

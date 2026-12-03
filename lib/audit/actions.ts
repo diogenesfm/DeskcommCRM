@@ -1806,6 +1806,15 @@ export const AUDIT_ACTIONS = [
   // Relatórios do dia: a configuração da checagem (grupos, horário). Metadata
   // leva ativo, quantidade de grupos e horário; nunca o telefone do resumo.
   "relatorios_da_equipe.config_updated",
+  // Sincronizar com o WhatsApp (9519): o botão da conversa, o "Sincronizar
+  // todas" das etiquetas do número e o "marcar como não lida". Metadata leva
+  // só contagens e ids, nunca o texto das mensagens.
+  "conversation.whatsapp_sincronizada",
+  "conversation.marcada_nao_lida",
+  "channel.etiquetas_sincronizadas",
+  // Catálogo da Meta como fonte do catálogo (9519). Metadata leva o id do
+  // catálogo e os 4 últimos caracteres do token, nunca o token.
+  "catalog.fonte_meta_salva",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

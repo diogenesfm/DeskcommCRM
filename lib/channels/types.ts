@@ -158,6 +158,12 @@ export interface ChannelCapabilities {
    * trabalho jogado fora no caminho da resposta.
    */
   marcaLidasPorMensagem: boolean;
+  /**
+   * O canal deixa sincronizar a conversa com o celular (9519): etiquetas do
+   * WhatsApp Business, mensagens antigas do chat e marcar lida/não lida no
+   * aparelho? É a pergunta do menu da conversa antes de mostrar os itens.
+   */
+  sincronizaComOCelular: boolean;
 }
 
 /**

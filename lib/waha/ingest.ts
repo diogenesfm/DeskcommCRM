@@ -61,6 +61,7 @@ import {
 } from "@/lib/escalacao/numero-interno-de-aviso";
 import { consumirRespostaDoSuporteNoWhatsApp } from "@/lib/escalacao/resposta-whatsapp-ao-caso";
 import { pularPausaDaProspeccaoSemResposta } from "@/lib/prospecting/pausa-antes-da-resposta";
+import { tratarEventoDeEtiqueta } from "@/lib/channels/sincronizar/etiquetas-webhook";
 
 export type Admin = ReturnType<typeof createAdminClient>;
 
@@ -2577,5 +2578,7 @@ export async function dispatchWahaEvent(
     await handleCallReceived(admin, session, payload);
   } else if (eventType === "session.status" || eventType === "state.change") {
     await handleSessionStatus(admin, session, payload);
+  } else if (eventType === "label.chat.added" || eventType === "label.chat.deleted") {
+    await tratarEventoDeEtiqueta(admin, session, payload as Record<string, unknown>);
   }
 }
