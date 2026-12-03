@@ -330,6 +330,30 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "auditoria_de_atendimento",
+    rotulo: "Auditar o atendimento",
+    oQueFaz:
+      "Lê as conversas da semana e dá a cada atendimento uma nota de 0 a 10, os achados e a próxima mensagem sugerida, na aba Auditoria do Follow-up.",
+    papel: "entender",
+    exige: { tools: true },
+    emissor: "lib/followup-de-anuncios/auditoria.ts",
+    sintomaDeFalha:
+      "A auditoria semanal não traz notas, e a aba Auditoria do Follow-up fica vazia.",
+    registraEm: "llm_calls",
+  },
+  {
+    id: "sugestoes_de_melhoria",
+    rotulo: "Sugerir melhorias ao atendimento",
+    oQueFaz:
+      "Junta os achados da auditoria da semana e escreve de 3 a 5 sugestões de melhoria para a equipe.",
+    papel: "entender",
+    exige: { tools: true },
+    emissor: "lib/followup-de-anuncios/auditoria.ts",
+    sintomaDeFalha:
+      "As notas da semana aparecem, mas a lista de sugestões de melhoria fica vazia.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "proposal_assistant",
     rotulo: "Ajustar proposta por instrução",
     oQueFaz:
