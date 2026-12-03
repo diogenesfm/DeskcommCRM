@@ -79,6 +79,11 @@ interface Excecao {
  * linhas da OUTRA organização, não uma leitura como superusuário.
  */
 const PROVA_PROPRIA: readonly Excecao[] = [
+  ...["situacoes_dos_contatos", "followup_de_anuncios_config", "auditorias_de_atendimento", "sugestoes_de_melhoria"].map((tabela) => ({
+    tabela,
+    razao:
+      "tests/invariants/followup-de-anuncios.test.ts (migration 9520) — JWT authenticated de duas organizações: cada admin lê só a própria organização (controle positivo nos dois lados); o manager da MESMA organização lê e o agent lê zero (a policy exige manager ou admin); UPDATE/DELETE/INSERT diretos recusados até para admin (escrita só pelo service_role, nas rotas de app/api/v1/followup-de-anuncios, no consumidor da leitura da conversa e no cron da auditoria); chave composta recusa situação de contato de outra organização.",
+  })),
   {
     tabela: "equipe_avisos",
     razao:

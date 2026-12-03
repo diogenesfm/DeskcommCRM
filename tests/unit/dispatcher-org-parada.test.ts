@@ -50,6 +50,7 @@ import { followupSaidaDaEtapaHandler } from "@/lib/followup/saida-da-etapa.handl
 import { avisoDeEtapaHandler } from "@/lib/leads/aviso-de-etapa.handler";
 import { avisoAoDonoDaCarteira } from "@/lib/carteira/aviso-ao-dono";
 import { comandaDoGanhoHandler } from "@/lib/financeiro/comanda-do-ganho.handler";
+import { leituraDaConversaHandler } from "@/lib/followup-de-anuncios/leitura.handler";
 import { webPushInboundHandler } from "@/lib/notifications/push.handler";
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { aiHandoffFromSentimentHandler } from "@/workers/ai-handoff-from-sentiment.handler";
@@ -78,6 +79,10 @@ const RODA: EventHandler[] = [
   // e o lado SEGURO de uma organização parada (toque armado voltaria em rajada
   // na reativação, fora de contexto).
   followupSaidaDaEtapaHandler,
+  // Leitura da mensagem da equipe: grava a situação do contato no próprio
+  // banco, sem rede. A conversão que isso possa disparar no funil tem consumidor
+  // próprio, e esse pula na organização parada.
+  leituraDaConversaHandler,
 ];
 
 const PULA: EventHandler[] = [

@@ -41,6 +41,7 @@ import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agend
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
+import { leituraDaConversaHandler } from "@/lib/followup-de-anuncios/leitura.handler";
 import { registerHandler } from "@/lib/event-log/dispatcher";
 
 let _registered = false;
@@ -95,6 +96,11 @@ export function ensureHandlersRegistered(): void {
   // do negócio ganho (#1477). Antes de todo consumidor que sai por rede de
   // terceiro, pelo mesmo critério dos vizinhos de cima.
   registerHandler(comandaDoGanhoHandler);
+  // Follow-up de anúncios: lê a mensagem da equipe (orçamento, agendamento,
+  // pagamento confirmado) e grava a situação do contato. Escrita curta no banco;
+  // quando a organização liga "mover no funil", o efeito sai pelos caminhos da
+  // agenda e do encerramento, e as conversões pelos consumidores de `lead.*`.
+  registerHandler(leituraDaConversaHandler);
   registerHandler(followupGatilhoPresencaHandler);
   registerHandler(mediaPersistHandler);
   registerHandler(mediaDeriveHandler);
