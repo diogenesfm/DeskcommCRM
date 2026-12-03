@@ -1814,6 +1814,10 @@ export const AUDIT_ACTIONS = [
   "followup.config_updated",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
+  // Programa de Parceiros (docs/specs/integracao-parceiros.md): cada pedido de
+  // envio aceito ou recusado. Metadata leva o resultado e o código HTTP; nunca o
+  // telefone nem o texto.
+  "parceiros.whatsapp_pedido",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

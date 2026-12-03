@@ -39,6 +39,8 @@ import { avisoDeHandoffHandler } from "@/lib/escalacao/aviso-de-handoff.handler"
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agendamento.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
+import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
+import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
 import { leituraDaConversaHandler } from "@/lib/followup-de-anuncios/leitura.handler";
@@ -138,5 +140,11 @@ export function ensureHandlersRegistered(): void {
   registerHandler(conversaoDeEtapaMetaHandler);
   registerHandler(conversaoDeNascimentoMetaHandler);
   registerHandler(conversaoDeCliqueMetaHandler);
+  // Programa de Parceiros: os dois saem por rede de terceiro (WhatsApp e a
+  // função do sistema de Parceiros) e consomem eventos que já têm quem escreva
+  // no banco antes — ficam no fim, pelo mesmo critério dos de cima. Desligados
+  // (sem as variáveis), devolvem `skipped` sem tocar o banco.
+  registerHandler(parceirosFilaHandler);
+  registerHandler(parceirosAvisosDeEtapaHandler);
   _registered = true;
 }
