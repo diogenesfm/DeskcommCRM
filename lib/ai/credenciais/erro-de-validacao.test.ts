@@ -25,6 +25,14 @@ describe("descreverErroDeValidacao", () => {
     expect(descreverErroDeValidacao("provider_status_429").frase).toMatch(/limitou/);
   });
 
+  it("chave da Anthropic fora de workspace: diz o que fazer, e não fala de crédito", () => {
+    const r = descreverErroDeValidacao("anthropic_sem_workspace", "anthropic");
+    expect(r.chaveErrada).toBe(true);
+    expect(r.generico).toBe(false);
+    expect(r.frase).toMatch(/workspace/);
+    expect(r.frase).not.toMatch(/crédito/);
+  });
+
   it("5xx é provedor fora", () => {
     expect(descreverErroDeValidacao("provider_status_503").frase).toBe(
       "O provedor está fora do ar. A chave pode estar certa; revalide mais tarde.",

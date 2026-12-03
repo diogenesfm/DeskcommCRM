@@ -115,6 +115,18 @@ export function descreverErroDeValidacao(codigo: string | null, provedor?: strin
     };
   }
 
+  // Chave da Anthropic criada fora de um workspace (a Anthropic responde 400
+  // pedindo o header `anthropic-workspace-id`). A chave não está errada nem sem
+  // crédito: falta criá-la dentro de um workspace no Console.
+  if (codigo === "anthropic_sem_workspace") {
+    return {
+      frase:
+        "Esta chave da Anthropic não pertence a nenhum workspace. No Console da Anthropic, crie a chave dentro de um workspace (o Default serve) e cole a nova aqui.",
+      chaveErrada: true,
+      generico: false,
+    };
+  }
+
   if (codigo === "provider_status_404") {
     return {
       frase:
