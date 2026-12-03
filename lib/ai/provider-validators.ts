@@ -61,6 +61,9 @@ export async function validateAnthropicKey(apiKey: string): Promise<ValidationRe
     if (res.status === 401 || res.status === 403) {
       return { ok: false, error: "auth_failed_401" };
     }
+    if (res.status === 400 && (await chaveSemWorkspace(res))) {
+      return { ok: false, error: "anthropic_sem_workspace" };
+    }
     if (!res.ok) {
       return { ok: false, error: `provider_status_${res.status}` };
     }
@@ -69,6 +72,24 @@ export async function validateAnthropicKey(apiKey: string): Promise<ValidationRe
     return { ok: true, models };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.name : "network_error" };
+  }
+}
+
+/**
+ * A Anthropic responde 400 (e não 401) à chave criada fora de um workspace:
+ * "This API key is not scoped to a workspace, so this request must include the
+ * anthropic-workspace-id header". A chave é válida, o saldo pode estar certo, e
+ * a frase genérica de 4xx ("confira o crédito") mandava procurar no lugar
+ * errado. Só a mensagem do provedor separa este caso de outro 400; o texto do
+ * corpo nunca vai à tela, só o código.
+ */
+async function chaveSemWorkspace(res: Response): Promise<boolean> {
+  try {
+    const json = (await res.json()) as { error?: { message?: unknown } };
+    const msg = typeof json.error?.message === "string" ? json.error.message : "";
+    return /workspace/i.test(msg);
+  } catch {
+    return false;
   }
 }
 

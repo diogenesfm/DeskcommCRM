@@ -2166,6 +2166,7 @@
   "O provedor recusou a chave. Confira se copiou inteira ou gere uma nova.": "The provider rejected the key. Check that you copied it in full or generate a new one.",
   "A TypeSafe recusou a chave. Confira se copiou inteira ou gere uma nova.": "TypeSafe rejected the key. Check that you copied it in full or generate a new one.",
   "O provedor recusou a chave. Confira se ela está inteira e se a conta no provedor tem crédito.": "The provider rejected the key. Check that it's complete and that the account with the provider has credit.",
+  "Esta chave da Anthropic não pertence a nenhum workspace. No Console da Anthropic, crie a chave dentro de um workspace (o Default serve) e cole a nova aqui.": "This Anthropic key doesn't belong to any workspace. In the Anthropic Console, create the key inside a workspace (Default works) and paste the new one here.",
   "A TypeSafe recusou a chave. Confira se ela está inteira e se a conta na TypeSafe tem crédito.": "TypeSafe rejected the key. Check that it's complete and that your TypeSafe account has credit.",
   "O provedor limitou as chamadas desta chave. Tente de novo em alguns minutos.": "The provider rate-limited this key. Try again in a few minutes.",
   "O provedor está fora do ar. A chave pode estar certa; revalide mais tarde.": "The provider is down. The key might be fine; revalidate later.",
