@@ -4903,6 +4903,9 @@ export const DICIONARIO: Traducoes = {
   "O provedor recusou a chave. Confira se ela está inteira e se a conta no provedor tem crédito.": {
     es: "El proveedor rechazó la clave. Revisa que esté completa y que la cuenta en el proveedor tenga crédito.",
   },
+  "Esta chave da Anthropic não pertence a nenhum workspace. No Console da Anthropic, crie a chave dentro de um workspace (o Default serve) e cole a nova aqui.": {
+    es: "Esta clave de Anthropic no pertenece a ningún workspace. En la Console de Anthropic, crea la clave dentro de un workspace (el Default sirve) y pega la nueva aquí.",
+  },
   "A TypeSafe recusou a chave. Confira se ela está inteira e se a conta na TypeSafe tem crédito.": {
     es: "TypeSafe rechazó la clave. Verifica que esté completa y que la cuenta en TypeSafe tenga crédito.",
   },

@@ -334,3 +334,46 @@ describe("validateElevenLabsKey", () => {
     expect(headerVisto).toBe("sk_boa");
   });
 });
+
+describe("validateAnthropicKey", () => {
+  it("400 de chave fora de workspace vira código próprio, não a recusa genérica", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fetchFalso({
+        "api.anthropic.com/v1/models": {
+          status: 400,
+          body: {
+            type: "error",
+            error: {
+              type: "invalid_request_error",
+              message:
+                "This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header with the ID of the workspace to use.",
+            },
+          },
+        },
+      }),
+    );
+    expect(await validateProviderKey("anthropic", "sk-ant-teste")).toEqual({ ok: false, error: "anthropic_sem_workspace" });
+  });
+
+  it("outro 400 segue como provider_status_400", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fetchFalso({
+        "api.anthropic.com/v1/models": {
+          status: 400,
+          body: { type: "error", error: { type: "invalid_request_error", message: "bad request" } },
+        },
+      }),
+    );
+    expect(await validateProviderKey("anthropic", "sk-ant-teste")).toEqual({ ok: false, error: "provider_status_400" });
+  });
+
+  it("200 lista os modelos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fetchFalso({ "api.anthropic.com/v1/models": { status: 200, body: { data: [{ id: "claude-sonnet-5-5" }] } } }),
+    );
+    expect(await validateProviderKey("anthropic", "sk-ant-teste")).toEqual({ ok: true, models: ["claude-sonnet-5-5"] });
+  });
+});
