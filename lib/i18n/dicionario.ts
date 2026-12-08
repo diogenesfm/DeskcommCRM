@@ -23994,6 +23994,67 @@ export const DICIONARIO: Traducoes = {
   "Sugerir melhorias ao atendimento": { es: "Sugerir mejoras a la atención" },
   "Junta os achados da auditoria da semana e escreve de 3 a 5 sugestões de melhoria para a equipe.": { es: "Reúne los hallazgos de la auditoría de la semana y escribe de 3 a 5 sugerencias de mejora para el equipo." },
   "As notas da semana aparecem, mas a lista de sugestões de melhoria fica vazia.": { es: "Las notas de la semana aparecen, pero la lista de sugerencias de mejora queda vacía." },
+  // Risco de bloqueio dos avisos à equipe (docs/specs/avisos-e-relatorios-da-equipe.md, seção 2.1)
+  "Mais de 20 pessoas no mesmo aviso. Pelo número pessoal, divida em grupos menores ou em dias diferentes.": {
+    es: "Más de 20 personas en el mismo aviso. Desde el número personal, divídelo en grupos más pequeños o en días diferentes.",
+  },
+  "Mais de 10 pessoas no mesmo aviso. Prefira grupos menores.": {
+    es: "Más de 10 personas en el mismo aviso. Prefiere grupos más pequeños.",
+  },
+  "O mesmo texto para várias pessoas. Use {nome} para cada mensagem sair diferente.": {
+    es: "El mismo texto para varias personas. Usa {nome} para que cada mensaje salga diferente.",
+  },
+  "O texto tem link. Link repetido para várias pessoas é o que mais leva a denúncia e bloqueio.": {
+    es: "El texto tiene un enlace. Un enlace repetido para varias personas es lo que más lleva a denuncias y bloqueos.",
+  },
+  "Fora do horário comercial (8h às 21h). Mensagem de madrugada ou tarde da noite parece automática.": {
+    es: "Fuera del horario comercial (8 h a 21 h). Un mensaje de madrugada o muy tarde parece automático.",
+  },
+  "Aviso todo dia para mais de 5 pessoas. Para rotina, prefira semanal ou mensal.": {
+    es: "Aviso todos los días para más de 5 personas. Para rutinas, prefiere semanal o mensual.",
+  },
+  "A repetição sai sempre no mesmo minuto. Ligue a variação de horário.": {
+    es: "La repetición sale siempre en el mismo minuto. Activa la variación de horario.",
+  },
+  "O mesmo arquivo para mais de 10 pessoas. Prefira mandar o arquivo só a quem precisa.": {
+    es: "El mismo archivo para más de 10 personas. Prefiere enviarlo solo a quien lo necesita.",
+  },
+  "Mais de 60 mensagens agendadas para este dia. Mude a data ou divida o aviso.": {
+    es: "Más de 60 mensajes programados para este día. Cambia la fecha o divide el aviso.",
+  },
+  "Mais de 30 mensagens agendadas para este dia. Considere outra data.": {
+    es: "Más de 30 mensajes programados para este día. Considera otra fecha.",
+  },
+  "Risco alto de bloqueio do número": {
+    es: "Riesgo alto de bloqueo del número",
+  },
+  "Atenção ao risco de bloqueio": {
+    es: "Atención al riesgo de bloqueo",
+  },
+  "Risco baixo de bloqueio": {
+    es: "Riesgo bajo de bloqueo",
+  },
+  "Poucas pessoas, texto personalizado, horário comercial e envio espaçado: é o uso seguro do número pessoal.": {
+    es: "Pocas personas, texto personalizado, horario comercial y envío espaciado: es el uso seguro del número personal.",
+  },
+  "Este aviso tem risco alto de bloqueio do número. Agendar mesmo assim?": {
+    es: "Este aviso tiene riesgo alto de bloqueo del número. ¿Programarlo de todos modos?",
+  },
+  "Variação de horário": {
+    es: "Variación de horario",
+  },
+  "Sem variação (sempre no minuto marcado)": {
+    es: "Sin variación (siempre en el minuto marcado)",
+  },
+  "minutos depois do horário": {
+    es: "minutos después del horario",
+  },
+  "Cada envio sai num minuto sorteado dentro dessa janela, para a rotina não ter cara de robô.": {
+    es: "Cada envío sale en un minuto sorteado dentro de esa ventana, para que la rutina no parezca de un robot.",
+  },
+  "Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.": {
+    es: "Cada persona recibe su propio mensaje, de uno a tres minutos después del anterior, para proteger el número.",
+  },
 };
 
 /**

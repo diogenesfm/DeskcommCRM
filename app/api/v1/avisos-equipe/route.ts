@@ -24,6 +24,7 @@ import {
   primeiraOcorrenciaIso,
   regraDoCorpo,
 } from "@/lib/agendamento-mensagem/schema";
+import { comVariacao } from "@/lib/agendamento-mensagem/variacao";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
 import { criarAvisoSchema, iniciosDoLote, midiaDaEmpresa, personalizar } from "@/lib/avisos-equipe/lote";
 import { listarLotes } from "@/lib/avisos-equipe/lista";
@@ -131,7 +132,9 @@ export async function POST(req: NextRequest): Promise<Response> {
         channel_session_id: conversa.channel_session_id,
         title: null,
         body: personalizar(v.body, m.nome),
-        scheduled_at: primeiraOcorrenciaIso(regraDoCorpo({ ...v, inicio_local: inicio })),
+        // A régua (`inicio_local`) fica limpa; só o envio desta ocorrência é sorteado.
+        scheduled_at: comVariacao(primeiraOcorrenciaIso(regraDoCorpo({ ...v, inicio_local: inicio })), v.variacao_min),
+        variacao_min: v.variacao_min,
         recorrencia: v.recorrencia,
         intervalo_dias: v.recorrencia === "a_cada_n_dias" ? (v.intervalo_dias ?? null) : null,
         inicio_local: inicio,
@@ -168,7 +171,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     resourceType: "mensagens_agendadas",
     resourceId: loteId,
     requestId,
-    metadata: { quantidade: criados.length, falhas: falhas.length, midia: v.midia?.tipo ?? null, recorrencia: v.recorrencia },
+    metadata: {
+      quantidade: criados.length,
+      falhas: falhas.length,
+      midia: v.midia?.tipo ?? null,
+      recorrencia: v.recorrencia,
+      variacao_min: v.variacao_min,
+    },
   });
   return ok({ lote_id: loteId, agendados: criados.length, falhas }, { requestId });
 }
