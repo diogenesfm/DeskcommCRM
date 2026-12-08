@@ -10139,5 +10139,19 @@
   "Conexão privada · acesso registrado": "Private connection · access recorded",
   "Arquivo bloqueado: programas executáveis não são aceitos.": "File blocked: executable programs are not accepted.",
   "Arquivo bloqueado pelo antivírus.": "File blocked by the antivirus.",
-  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment."
+  "O arquivo ainda está sendo verificado pelo antivírus. Tente em instantes.": "The file is still being checked by the antivirus. Try again in a moment.",
+  "Amanhã": "Tomorrow",
+  "Semana que vem": "Next week",
+  "Daqui 5 minutos": "In 5 minutes",
+  "Daqui 1 hora": "In 1 hour",
+  "Amanhã às 9h": "Tomorrow at 9 AM",
+  "Negrito (Ctrl+B)": "Bold (Ctrl+B)",
+  "Itálico (Ctrl+I)": "Italic (Ctrl+I)",
+  "Tachado": "Strikethrough",
+  "Monoespaçado": "Monospace",
+  "Lista numerada": "Numbered list",
+  "Lista com marcadores": "Bulleted list",
+  "Citação": "Quote",
+  "Formatação da mensagem": "Message formatting",
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": "Formatting follows WhatsApp: *bold*, _italic_, ~strikethrough~. WhatsApp has no underline."
 }

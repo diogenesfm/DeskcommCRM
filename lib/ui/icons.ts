@@ -178,4 +178,6 @@ export {
   // erro de compilação na primeira tela que precisasse dos dois.
   ShoppingCart,
   LinkSimple as LinkIcon,
+  // barra de formatação do agendamento (marcas do WhatsApp)
+  TextB, TextItalic, TextStrikethrough, Code, ListNumbers, ListBullets, Quotes,
 } from "@phosphor-icons/react/dist/ssr";

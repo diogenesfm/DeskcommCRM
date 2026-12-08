@@ -13,7 +13,7 @@
  * vê o envio dela, e o envio agendado por um colega aparece para quem enxerga a
  * conversa. Repetição segue fora deste recorte.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalendarClock, History, Plus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +29,8 @@ import { PencilSimple, Trash } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { desfechoDoAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
+import { dataDoAtalho, momentoDoAtalho, type AtalhoDeData, type AtalhoDeHora } from "@/lib/agendamento-mensagem/atalhos";
+import { BarraDeFormatacao, atalhoDeTeclado } from "@/components/inbox/composer/BarraDeFormatacao";
 
 interface Agendamento {
   id: string;
@@ -510,6 +512,24 @@ function FormularioDeAgendamento({
   const [termino, setTermino] = useState(inicial?.termino_local ? inicial.termino_local.slice(0, 10) : "");
   const [seDesconectado, setSeDesconectado] = useState<"esperar" | "cancelar">(inicial?.se_desconectado ?? "esperar");
   const [salvando, setSalvando] = useState(false);
+  const campoDoTexto = useRef<HTMLTextAreaElement>(null);
+
+  const atalhosDeData: Array<{ id: AtalhoDeData; rotulo: string }> = [
+    { id: "hoje", rotulo: t("Hoje") },
+    { id: "amanha", rotulo: t("Amanhã") },
+    { id: "semana_que_vem", rotulo: t("Semana que vem") },
+  ];
+  const atalhosDeHora: Array<{ id: AtalhoDeHora; rotulo: string }> = [
+    { id: "em_5_minutos", rotulo: t("Daqui 5 minutos") },
+    { id: "em_1_hora", rotulo: t("Daqui 1 hora") },
+    { id: "amanha_as_9", rotulo: t("Amanhã às 9h") },
+  ];
+  // Atalho de hora mexe na data também: "daqui 1 hora" às 23:30 já é amanhã.
+  const usarAtalhoDeHora = (id: AtalhoDeHora) => {
+    const m = momentoDoAtalho(id);
+    setData(m.data);
+    setHora(m.hora);
+  };
 
   async function salvar() {
     if (!texto.trim()) return toast.error(t("Escreva a mensagem."));
@@ -556,16 +576,59 @@ function FormularioDeAgendamento({
       </div>
       <div className="space-y-1">
         <Label htmlFor="ag-texto">{t("Mensagem")}</Label>
-        <Textarea id="ag-texto" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t("Insira sua mensagem")} rows={4} />
+        <div>
+          <BarraDeFormatacao campo={campoDoTexto} valor={texto} onChange={setTexto} />
+          <Textarea
+            ref={campoDoTexto}
+            id="ag-texto"
+            className="rounded-t-none"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => void atalhoDeTeclado(e, texto, setTexto)}
+            placeholder={t("Insira sua mensagem")}
+            rows={5}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.")}
+        </p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="ag-data">{t("Data")}</Label>
           <Input id="ag-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <div className="flex flex-wrap gap-1" data-testid="atalhos-de-data">
+            {atalhosDeData.map((a) => (
+              <Button
+                key={a.id}
+                type="button"
+                variant={data === dataDoAtalho(a.id) ? "secondary" : "outline"}
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => setData(dataDoAtalho(a.id))}
+              >
+                {a.rotulo}
+              </Button>
+            ))}
+          </div>
         </div>
         <div className="space-y-1">
           <Label htmlFor="ag-hora">{t("Hora")}</Label>
           <Input id="ag-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+          <div className="flex flex-wrap gap-1" data-testid="atalhos-de-hora">
+            {atalhosDeHora.map((a) => (
+              <Button
+                key={a.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => usarAtalhoDeHora(a.id)}
+              >
+                {a.rotulo}
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="space-y-1">
