@@ -53,7 +53,10 @@ describe("código de indicação na primeira mensagem", () => {
       tipo: "paciente",
       codigo: "PAC-7KQ2M",
     });
-    expect(extrairCodigoDeIndicacao("Tenho o voucher VCH-A1B2C3")).toEqual({ tipo: "voucher", codigo: "VCH-A1B2C3" });
+    expect(extrairCodigoDeIndicacao("Tenho o voucher ELX-SN3TEV")).toEqual({ tipo: "voucher", codigo: "ELX-SN3TEV" });
+    // Voucher só de dígitos não vira código de parceiro (AAA-000).
+    expect(extrairCodigoDeIndicacao("voucher elx-123456")).toEqual({ tipo: "voucher", codigo: "ELX-123456" });
+    expect(extrairCodigoDeIndicacao("indicação OUT-001")).toEqual({ tipo: "parceiro", codigo: "OUT-001" });
   });
   it("aceita minúsculas e devolve em maiúsculas", () => {
     expect(extrairCodigoDeIndicacao("indicação ubr-001")).toEqual({ tipo: "parceiro", codigo: "UBR-001" });
