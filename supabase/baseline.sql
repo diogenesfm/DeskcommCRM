@@ -93870,4 +93870,30 @@ alter table public.mensagens_agendadas drop constraint if exists mensagens_agend
 alter table public.mensagens_agendadas
   add constraint mensagens_agendadas_variacao_min_check check (variacao_min between 0 and 60);
 
+-- 9627: auditoria do atendimento redigida na anonimização do contato (LGPD)
+create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.auditorias_de_atendimento
+     set resumo = null,
+         proxima_mensagem = null,
+         achados = '[]'::jsonb
+   where organization_id = new.organization_id
+     and contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
+
+drop trigger if exists trg_contacts_anonimizado_auditorias_de_atendimento on public.contacts;
+create trigger trg_contacts_anonimizado_auditorias_de_atendimento
+  after update of is_anonymized on public.contacts
+  for each row
+  when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
+  execute function public.fn_auditorias_de_atendimento_contato_anonimizado();
+
 notify pgrst, 'reload schema';
