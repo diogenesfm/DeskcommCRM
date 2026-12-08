@@ -287,6 +287,23 @@ describe("mensagem digitada no celular do dono (fromMe)", () => {
     expect(contato!.args.p_lid).toBe("250302204792918");
   });
 
+  it("a conversa é marcada com o horário em que a mensagem foi escrita, não com o da chegada", async () => {
+    // Sintoma real (08/12/2026): o WAHA ficou horas sem entregar e, ao voltar,
+    // entregou o atraso de uma vez. Cada mensagem do celular carimbava a
+    // conversa com `now`, e o `greatest` da RPC deixava a mais antiga delas
+    // por cima: a lista mostrava "Consegue instalar…" (16:54, celular) às 00:53
+    // no lugar de "Pronto" (18:27, cliente), e a resposta do cliente passava
+    // por respondida (`last_outbound_at` > `last_inbound_at`).
+    const { admin, rpcs } = bancoDeMentira();
+
+    await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
+
+    const marca = rpcs.find((c) => c.fn === "fn_mark_conversation_message");
+    expect(marca, "a conversa não foi marcada").toBeDefined();
+    expect(marca!.args.p_direction).toBe("outbound");
+    expect(marca!.args.p_at).toBe(new Date(1_760_000_000 * 1000).toISOString());
+  });
+
   it("controle: o MESMO payload COM `to` sempre gravou — a única variável é a ausência de `to`", async () => {
     // Isola a causa. Se este caso também falhasse, o defeito estaria em outro
     // lugar (guarda de conteúdo, filtro de grupo, dedup) e não em `p.to ?? ""`.
