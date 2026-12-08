@@ -33,6 +33,8 @@ export const api = {
       headers: JSON_HEADERS,
       body: JSON.stringify(corpo),
     }),
+  volumeDoDia: (data: string, tz: string) =>
+    chamar<{ no_dia: number }>(`/api/v1/avisos-equipe/volume?data=${encodeURIComponent(data)}&tz=${encodeURIComponent(tz)}`),
   rascunho: (corpo: { pedido: string; tom: string; membros: string[] }) =>
     chamar<{ texto: string }>("/api/v1/avisos-equipe/rascunho", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(corpo) }),
   subirAnexo: (arquivo: File | Blob, nome: string, notaDeVoz: boolean) => {

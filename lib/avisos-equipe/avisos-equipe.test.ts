@@ -45,7 +45,9 @@ describe("aviso em lote", () => {
     expect(personalizar("Oi {nome}, {NOME}", "Ana Luiza Souza")).toBe("Oi Ana, Ana");
   });
   it("espaça um minuto por pessoa, na hora de parede, virando o dia", () => {
-    expect(iniciosDoLote("2026-12-03T23:58", 3)).toEqual(["2026-12-03T23:58", "2026-12-03T23:59", "2026-12-04T00:00"]);
+    expect(iniciosDoLote("2026-12-03T23:58", 3, () => 0)).toEqual(["2026-12-03T23:58", "2026-12-03T23:59", "2026-12-04T00:00"]);
+    // O sorteio acrescenta de 0 a 2 minutos ao minuto mínimo: o ritmo não é fixo.
+    expect(iniciosDoLote("2026-12-03T09:00", 3, () => 0.99)).toEqual(["2026-12-03T09:00", "2026-12-03T09:03", "2026-12-03T09:06"]);
     expect(inicioDeslocado("2026-12-31T23:59", 1)).toBe("2027-01-01T00:00");
   });
   it("exige texto ou anexo", () => {

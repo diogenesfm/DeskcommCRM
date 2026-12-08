@@ -3,10 +3,11 @@
  * Novo aviso à equipe: destinatários marcados, texto com a formatação do
  * WhatsApp e emojis, anexo (imagem, vídeo, documento) ou mensagem de voz, e
  * quando enviar (agora ou data e hora, com repetição). Cada pessoa recebe a
- * própria mensagem, um minuto depois da anterior.
+ * própria mensagem, de um a três minutos depois da anterior, e o painel de
+ * risco avisa o que aumenta a chance de bloqueio do número (seção 2.1).
  * Docs: docs/specs/avisos-e-relatorios-da-equipe.md, seção 2.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,9 @@ import { EmojiButton } from "@/components/inbox/composer/EmojiButton";
 import { Microphone, Paperclip, PaperPlaneTilt, Sparkle, StopCircle, Trash, X } from "@/lib/ui/icons";
 import type { MembroDaEquipe } from "@/lib/avisos-equipe/equipe";
 import { aplicarMarcador, trechosDoWhatsapp, type Estilo } from "@/lib/avisos-equipe/formatacao";
-import { personalizar, type MidiaDoAviso } from "@/lib/avisos-equipe/lote";
+import { personalizar, VARIACOES_MIN, type MidiaDoAviso } from "@/lib/avisos-equipe/lote";
+import { avaliarRisco } from "@/lib/avisos-equipe/risco";
+import { RiscoDoAviso } from "./RiscoDoAviso";
 import { api } from "./api";
 
 const CLASSE_DO_ESTILO: Record<Estilo, string> = {
@@ -69,6 +72,9 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
   const [intervaloDias, setIntervaloDias] = useState("");
   const [termino, setTermino] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // Padrão 10 minutos: o aviso recorrente nunca sai sempre no mesmo minuto.
+  const [variacaoMin, setVariacaoMin] = useState(10);
+  const [jaNoDia, setJaNoDia] = useState<{ data: string; quantidade: number } | null>(null);
   const [comClaude, setComClaude] = useState(false);
   const [pedido, setPedido] = useState("");
   const [tom, setTom] = useState("cordial");
@@ -140,6 +146,38 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
 
   const ehAudio = midia?.tipo === "audio";
 
+  const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo";
+  const momentoDaTela = quando === "agora" ? agoraMaisUmMinuto() : { data, hora };
+  const dataDoEnvio = momentoDaTela.data;
+
+  // Quantas mensagens a empresa já tem para o dia escolhido: entra na conta do risco.
+  useEffect(() => {
+    if (!dataDoEnvio) return;
+    let vivo = true;
+    api
+      .volumeDoDia(dataDoEnvio, fuso)
+      .then((r) => {
+        if (vivo) setJaNoDia({ data: dataDoEnvio, quantidade: r.no_dia });
+      })
+      .catch(() => {
+        if (vivo) setJaNoDia(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [dataDoEnvio, fuso]);
+
+  const risco = avaliarRisco({
+    destinatarios: marcados.length,
+    texto,
+    temMidia: !!midia,
+    recorrencia: quando === "agora" ? "nenhuma" : recorrencia,
+    intervaloDias: intervaloDias ? Number(intervaloDias) : null,
+    hora: momentoDaTela.hora || null,
+    variacaoMin: quando === "agora" ? 0 : variacaoMin,
+    jaNoDia: jaNoDia && jaNoDia.data === dataDoEnvio ? jaNoDia.quantidade : 0,
+  });
+
   const gerar = async () => {
     if (pedido.trim().length < 3) return toast.error(t("Escreva em poucas palavras o que o aviso precisa dizer."));
     if (texto.trim() && !window.confirm(t("Substituir o texto atual pelo do Claude?"))) return;
@@ -166,6 +204,12 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
       return toast.error(t("Escolha um horário no futuro."));
     }
     if (recorrencia === "a_cada_n_dias" && !intervaloDias) return toast.error(t("Informe de quantos em quantos dias."));
+    if (
+      risco.nivel === "alto" &&
+      !window.confirm(t("Este aviso tem risco alto de bloqueio do número. Agendar mesmo assim?"))
+    ) {
+      return;
+    }
     setEnviando(true);
     try {
       const r = await api.criarAviso({
@@ -178,6 +222,7 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
         termino_local: quando === "agendar" && recorrencia !== "nenhuma" && termino ? `${termino}T23:59` : null,
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo",
         se_desconectado: "esperar",
+        variacao_min: quando === "agora" ? 0 : variacaoMin,
       });
       if (r.falhas.length) {
         toast.warning(t("Aviso agendado, mas alguém ficou de fora. Confira os telefones na aba Equipe."));
@@ -393,6 +438,24 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
                   placeholder={t("Insira de quantos em quantos dias")}
                 />
               ) : null}
+              <div className="space-y-1">
+                <Label htmlFor="aviso-variacao">{t("Variação de horário")}</Label>
+                <select
+                  id="aviso-variacao"
+                  className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                  value={variacaoMin}
+                  onChange={(e) => setVariacaoMin(Number(e.target.value))}
+                >
+                  {VARIACOES_MIN.map((v) => (
+                    <option key={v} value={v}>
+                      {v === 0 ? t("Sem variação (sempre no minuto marcado)") : `${t("Até")} ${v} ${t("minutos depois do horário")}`}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-text-muted">
+                  {t("Cada envio sai num minuto sorteado dentro dessa janela, para a rotina não ter cara de robô.")}
+                </p>
+              </div>
               {recorrencia !== "nenhuma" ? (
                 <div className="space-y-1">
                   <Label htmlFor="aviso-termino">{t("Data de término (opcional)")}</Label>
@@ -402,9 +465,11 @@ export function NovoAviso({ equipe, aoAgendar }: { equipe: MembroDaEquipe[]; aoA
             </>
           ) : null}
           <p className="text-xs text-text-muted">
-            {t("Cada pessoa recebe a própria mensagem, com um minuto entre uma e outra, para proteger o número.")}
+            {t("Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.")}
           </p>
         </div>
+
+        {marcados.length > 0 ? <RiscoDoAviso nivel={risco.nivel} alertas={risco.alertas} /> : null}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => { setTexto(""); setMidia(null); setMarcados([]); }}>
