@@ -16122,6 +16122,48 @@ export const DICIONARIO: Traducoes = {
   "Este número foi excluído da Central de Conexões.": {
     es: "Este número fue eliminado de la Central de Conexiones.",
   },
+  "Amanhã": {
+    es: "Mañana",
+  },
+  "Semana que vem": {
+    es: "La próxima semana",
+  },
+  "Daqui 5 minutos": {
+    es: "En 5 minutos",
+  },
+  "Daqui 1 hora": {
+    es: "En 1 hora",
+  },
+  "Amanhã às 9h": {
+    es: "Mañana a las 9 h",
+  },
+  "Negrito (Ctrl+B)": {
+    es: "Negrita (Ctrl+B)",
+  },
+  "Itálico (Ctrl+I)": {
+    es: "Cursiva (Ctrl+I)",
+  },
+  "Tachado": {
+    es: "Tachado",
+  },
+  "Monoespaçado": {
+    es: "Monoespaciado",
+  },
+  "Lista numerada": {
+    es: "Lista numerada",
+  },
+  "Lista com marcadores": {
+    es: "Lista con viñetas",
+  },
+  "Citação": {
+    es: "Cita",
+  },
+  "Formatação da mensagem": {
+    es: "Formato del mensaje",
+  },
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": {
+    es: "El formato sigue el de WhatsApp: *negrita*, _cursiva_, ~tachado~. WhatsApp no tiene subrayado.",
+  },
   "Envio automático bloqueado pelo modo de teste do canal.": {
     es: "Envío automático bloqueado por el modo de prueba del canal.",
   },

@@ -6155,5 +6155,19 @@
   "Agenda do Outlook": "Outlook 日历",
   "Aplicativo da Microsoft: cliente e segredo para a agenda": "Microsoft 应用：日历使用的客户端和密码",
   "Cada pessoa conecta a própria agenda do Outlook, e o horário ocupado lá não é oferecido aqui.": "每个人连接自己的 Outlook 日历，那里忙碌的时间不会在此提供。",
-  "Cadastre o aplicativo da Microsoft na tela Agenda do Outlook.": "在“Outlook 日历”页面登记 Microsoft 应用。"
+  "Cadastre o aplicativo da Microsoft na tela Agenda do Outlook.": "在“Outlook 日历”页面登记 Microsoft 应用。",
+  "Amanhã": "明天",
+  "Semana que vem": "下周",
+  "Daqui 5 minutos": "5 分钟后",
+  "Daqui 1 hora": "1 小时后",
+  "Amanhã às 9h": "明天上午 9 点",
+  "Negrito (Ctrl+B)": "粗体 (Ctrl+B)",
+  "Itálico (Ctrl+I)": "斜体 (Ctrl+I)",
+  "Tachado": "删除线",
+  "Monoespaçado": "等宽",
+  "Lista numerada": "编号列表",
+  "Lista com marcadores": "项目符号列表",
+  "Citação": "引用",
+  "Formatação da mensagem": "消息格式",
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": "格式遵循 WhatsApp：*粗体*、_斜体_、~删除线~。WhatsApp 不支持下划线。"
 }

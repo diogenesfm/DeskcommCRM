@@ -11655,5 +11655,19 @@
   "Agenda do Outlook": "Outlook takvimi",
   "Aplicativo da Microsoft: cliente e segredo para a agenda": "Microsoft uygulaması: takvim için istemci ve gizli dizi",
   "Cada pessoa conecta a própria agenda do Outlook, e o horário ocupado lá não é oferecido aqui.": "Herkes kendi Outlook takvimini bağlar ve oradaki dolu saatler burada önerilmez.",
-  "Cadastre o aplicativo da Microsoft na tela Agenda do Outlook.": "Microsoft uygulamasını Outlook takvimi ekranında kaydedin."
+  "Cadastre o aplicativo da Microsoft na tela Agenda do Outlook.": "Microsoft uygulamasını Outlook takvimi ekranında kaydedin.",
+  "Amanhã": "Yarın",
+  "Semana que vem": "Gelecek hafta",
+  "Daqui 5 minutos": "5 dakika sonra",
+  "Daqui 1 hora": "1 saat sonra",
+  "Amanhã às 9h": "Yarın saat 09:00",
+  "Negrito (Ctrl+B)": "Kalın (Ctrl+B)",
+  "Itálico (Ctrl+I)": "İtalik (Ctrl+I)",
+  "Tachado": "Üstü çizili",
+  "Monoespaçado": "Eş aralıklı",
+  "Lista numerada": "Numaralı liste",
+  "Lista com marcadores": "Madde işaretli liste",
+  "Citação": "Alıntı",
+  "Formatação da mensagem": "Mesaj biçimlendirme",
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": "Biçimlendirme WhatsApp'ı izler: *kalın*, _italik_, ~üstü çizili~. WhatsApp'ta altı çizili yok."
 }

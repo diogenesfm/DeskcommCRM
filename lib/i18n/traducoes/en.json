@@ -10287,5 +10287,19 @@
   "Sem variação (sempre no minuto marcado)": "No variation (always at the set minute)",
   "minutos depois do horário": "minutes after the set time",
   "Cada envio sai num minuto sorteado dentro dessa janela, para a rotina não ter cara de robô.": "Each send goes out at a random minute within that window, so the routine doesn't look robotic.",
-  "Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.": "Each person gets their own message, one to three minutes after the previous one, to protect the number."
+  "Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.": "Each person gets their own message, one to three minutes after the previous one, to protect the number.",
+  "Amanhã": "Tomorrow",
+  "Semana que vem": "Next week",
+  "Daqui 5 minutos": "In 5 minutes",
+  "Daqui 1 hora": "In 1 hour",
+  "Amanhã às 9h": "Tomorrow at 9 AM",
+  "Negrito (Ctrl+B)": "Bold (Ctrl+B)",
+  "Itálico (Ctrl+I)": "Italic (Ctrl+I)",
+  "Tachado": "Strikethrough",
+  "Monoespaçado": "Monospace",
+  "Lista numerada": "Numbered list",
+  "Lista com marcadores": "Bulleted list",
+  "Citação": "Quote",
+  "Formatação da mensagem": "Message formatting",
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": "Formatting follows WhatsApp: *bold*, _italic_, ~strikethrough~. WhatsApp has no underline."
 }
