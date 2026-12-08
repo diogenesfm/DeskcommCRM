@@ -106,7 +106,7 @@ export interface CodigoDeIndicacao {
  * casaria com "PAC-123".
  */
 const PADROES: ReadonlyArray<{ tipo: TipoDoCodigo; regex: RegExp }> = [
-  { tipo: "voucher", regex: /(?<![A-Z0-9])VCH-[A-Z0-9]{6}(?![A-Z0-9])/u },
+  { tipo: "voucher", regex: /(?<![A-Z0-9])ELX-[A-Z0-9]{6}(?![A-Z0-9])/u },
   { tipo: "paciente", regex: /(?<![A-Z0-9])PAC-[A-Z0-9]{5}(?![A-Z0-9])/u },
   { tipo: "parceiro", regex: /(?<![A-Z0-9])[A-Z]{3}-[0-9]{3}(?![A-Z0-9])/u },
 ];
