@@ -72,6 +72,9 @@ function makeCtx(
         call.nots.push([col, op, val]);
         return chain;
       },
+      // A régua de conexões privadas (permissão por canal) entra com `.or(...)`
+      // quando o ator é de serviço; o stub só precisa encadear.
+      or: () => chain,
       filter: () => chain,
       limit: () => chain,
       then: (res: (v: unknown) => unknown) => {
@@ -82,6 +85,11 @@ function makeCtx(
           }).then(res);
         }
         if (table === "channel_sessions") {
+          // Duas leituras de canal: a dos desativados (quarentena) e a das
+          // conexões privadas (`is_private = true`). Só a primeira tem dado aqui.
+          if (call.eqs.is_private === true) {
+            return Promise.resolve({ data: [], error: null }).then(res);
+          }
           return Promise.resolve({
             data: (opts.desativados ?? []).map((id) => ({ id })),
             error: null,

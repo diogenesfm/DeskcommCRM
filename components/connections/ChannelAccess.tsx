@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 type Estado = "aberta" | "restrita" | "privada";
 interface Regra { user_id?: string | null; sector_id?: string | null; can_view: boolean; can_reply: boolean; can_export: boolean }
@@ -169,7 +170,7 @@ function FormularioDeAcesso({ channelId, inicial, onClose }: { channelId: string
         <legend className="mb-1 text-sm font-medium">{t("Pessoas")}</legend>
         {equipe.isLoading ? <p role="status" className="text-sm">{t("Carregando…")}</p>
           : membros.length === 0 ? <p className="text-sm text-muted-foreground">{t("Nenhuma pessoa na equipe além dos administradores.")}</p>
-          : membros.map((m) => linha(`p:${m.user_id}`, m.full_name ?? m.email ?? t("Sem nome"), m.full_name ? m.email : null, { user_id: m.user_id, can_view: false, can_reply: false, can_export: false }))}
+          : membros.map((m) => linha(`p:${m.user_id}`, rotuloDoMembro(m, t), m.full_name ? m.email : null, { user_id: m.user_id, can_view: false, can_reply: false, can_export: false }))}
       </fieldset>
 
       {listaDeSetores.length > 0 && (

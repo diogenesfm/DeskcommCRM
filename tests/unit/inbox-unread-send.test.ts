@@ -2,7 +2,7 @@
  * Envio pelo CRM zera unread_count_for_assignee na conversa — espelha outbound
  * da fn_mark_conversation_message, que o handler não chama.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import type { HandlerCtx } from "@/lib/api/handlers/types";
@@ -23,8 +23,27 @@ vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => {}) }));
 const ctx: HandlerCtx = { organization_id: ORG, actor: { type: "user", id: USER }, requestId: "req-1" };
 
 describe("sendMessageHandler — unread zera ao responder", () => {
+  // O WAHA ACEITA o envio. Sem este dublê o teste dependia da rede da máquina:
+  // com a porta fechada (o CI), a conexão recusada cai no caminho "o pedido não
+  // chegou ao canal, volta para a fila" (lib/channels/envio-nao-chegou.ts), que
+  // sai antes de tocar a conversa; com algo escutando na porta, passava. O que
+  // este arquivo mede é a resposta que SAIU, então a saída tem de ser certa.
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ id: "true_5531999998888@c.us_3EB0AAAA" }), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    );
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("atualiza unread_count_for_assignee = 0 junto com last_outbound_at", async () => {

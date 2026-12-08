@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { logger } from "@/lib/logger";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { configDosEventos, type ConfigDosEventos } from "./config";
@@ -91,7 +92,7 @@ export function depsDosEventosSupabase(admin: SupabaseClient, config: ConfigDosE
       const codigo = c.custom_fields?.[CAMPO_DO_CODIGO];
       return {
         id: c.id,
-        nome: c.name ?? c.display_name,
+        nome: nomeDoContato(c),
         telefone: c.phone_number,
         codigo: typeof codigo === "string" && codigo ? codigo : null,
         etiquetas: c.tags ?? [],

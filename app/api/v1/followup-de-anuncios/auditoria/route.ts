@@ -11,6 +11,7 @@ import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
 import { getSkillsPool } from "@/lib/ai/skills/db";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { requireRole } from "@/lib/auth/require-role";
 import { env } from "@/lib/env";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -75,7 +76,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     id: a.id,
     conversation_id: a.conversation_id,
     contact_id: a.contact_id,
-    nome: (a.contacts?.display_name || a.contacts?.name || "").trim() || "Cliente",
+    nome: nomeDoContato(a.contacts) ?? "Cliente",
     canal: canalDoContato(a.contacts?.source, a.contacts?.source_metadata),
     atendente: a.conversations?.assigned_to_user_name ?? null,
     nota: a.nota,

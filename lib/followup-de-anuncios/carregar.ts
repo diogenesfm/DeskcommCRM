@@ -7,6 +7,7 @@
  * desta organização.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { dataIsoNoFuso } from "@/lib/propostas/data-no-fuso";
 import { baldeDaConversa, destinoDoContato, DESTINOS, type Balde, type Destino } from "./baldes";
 import type { ConfigDoFollowup } from "./config";
@@ -72,8 +73,9 @@ export interface ListaDoFollowup {
   atualizada_em: string;
 }
 
-function nomeDoContato(c: LinhaDaConversa["contacts"]): string {
-  return (c?.display_name || c?.name || "").trim() || "Cliente";
+// A régua única do nome (lib/contacts/rotulo-do-contato.ts), com o fallback desta tela.
+function nomeDoCartao(c: LinhaDaConversa["contacts"]): string {
+  return nomeDoContato(c) ?? "Cliente";
 }
 
 function finalDoTelefone(tel: string | null | undefined): string | null {
@@ -85,7 +87,7 @@ function contato(c: LinhaDaConversa): Contato {
   return {
     conversation_id: c.id,
     contact_id: c.contact_id,
-    nome: nomeDoContato(c.contacts),
+    nome: nomeDoCartao(c.contacts),
     final_do_telefone: finalDoTelefone(c.contacts?.phone_number),
     canal: canalDoContato(c.contacts?.source, c.contacts?.source_metadata),
     chegou_em: c.created_at,

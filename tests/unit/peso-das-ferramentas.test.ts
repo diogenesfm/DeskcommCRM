@@ -130,6 +130,11 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_automation_rules": { tokens: 99, motivo: BASE },
   "crm_list_automation_runs": { tokens: 229, motivo: BASE },
   "crm_list_team_members": { tokens: 154, motivo: BASE },
+  "crm_list_relatorios_da_equipe": {
+    tokens: 251,
+    motivo:
+      "capacidade nova (avisos e relatórios da equipe, PR 15 do fork): só leitura e só admin, alimenta o Quadro de Metas pelo conector; medida na criação (2026-12-08)",
+  },
   "crm_list_followups": { tokens: 472, motivo: BASE },
   "crm_list_at_risk_leads": {
     tokens: 255,
@@ -290,7 +295,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +459 em `crm_close_conversation` com as pré-condições de encerramento seguro condicional
 // (#5311, @fcostamil-hub). MEDIDO no merge com a main de 2026-11-27 (`795f5f2379`, que tinha
 // 48071): 48530 = 48071 + 459, não somado à mão.
-const TETO_TOTAL = 48530;
+// +251 de `crm_list_relatorios_da_equipe` (avisos e relatórios da equipe, PR 15 do fork),
+// só leitura e só admin. MEDIDO na main do fork de 2026-12-08 (`bef49a6d3`): 48781 = 48530 + 251.
+const TETO_TOTAL = 48781;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
