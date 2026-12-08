@@ -46,13 +46,14 @@ import {
 } from "@/lib/agendamento-mensagem/envio";
 import { resolverConversaConectada } from "@/lib/agendamento-mensagem/sessao-do-contato";
 import { proximoDaSerie } from "@/lib/agendamento-mensagem/serie";
+import { comVariacao } from "@/lib/agendamento-mensagem/variacao";
 import type { RegraDeRecorrencia } from "@/lib/agendamento-mensagem/recorrencia";
 
 export const dynamic = "force-dynamic";
 
 const LOTE = 50;
 const COLUNAS =
-  "id, organization_id, conversation_id, contact_id, channel_session_id, created_by_user_id, body, scheduled_at, se_desconectado, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, como_voz";
+  "id, organization_id, conversation_id, contact_id, channel_session_id, created_by_user_id, body, scheduled_at, se_desconectado, recorrencia, intervalo_dias, inicio_local, termino_local, tz, variacao_min, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, como_voz";
 const TRAVA_S = 300;
 
 interface LinhaDevida extends AgendamentoParaEnvio {
@@ -64,6 +65,7 @@ interface LinhaDevida extends AgendamentoParaEnvio {
   inicio_local: string | null;
   termino_local: string | null;
   tz: string;
+  variacao_min: number | null;
 }
 
 /** A regra da linha, para a régua de `serie.ts`. Só faz sentido com série (recorrência ≠ nenhuma). */
@@ -183,6 +185,9 @@ async function handle(req: NextRequest): Promise<Response> {
     const proximo = serie
       ? proximoDaSerie(regraDaLinha(ag), agora, { status: final.status, motivo: motivoDaOcorrencia })
       : null;
+    // A próxima ocorrência sai num minuto sorteado (variacao_min, migration 9626):
+    // a régua continua limpa e o sorteio vale só para este envio.
+    const proximoComVariacao = proximo === null ? null : comVariacao(proximo, ag.variacao_min);
     const agoraIso = new Date().toISOString();
 
     const { error: upErr } = await admin
@@ -190,7 +195,7 @@ async function handle(req: NextRequest): Promise<Response> {
       .update(
         proximo !== null
           ? {
-              scheduled_at: proximo,
+              scheduled_at: proximoComVariacao,
               status: "agendada",
               message_id: null,
               motivo: null,

@@ -93789,4 +93789,11 @@ grant all on table public.followup_de_anuncios_config to service_role;
 grant all on table public.auditorias_de_atendimento to service_role;
 grant all on table public.sugestoes_de_melhoria to service_role;
 
+-- 9626: variação de horário da mensagem agendada
+alter table public.mensagens_agendadas
+  add column if not exists variacao_min smallint not null default 0;
+alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_variacao_min_check;
+alter table public.mensagens_agendadas
+  add constraint mensagens_agendadas_variacao_min_check check (variacao_min between 0 and 60);
+
 notify pgrst, 'reload schema';
