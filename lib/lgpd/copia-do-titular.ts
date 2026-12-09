@@ -111,6 +111,8 @@ export const O_QUE_FICA = {
   tasks: "o que se combinou fazer para ele",
   scheduled_messages: "as mensagens agendadas para ele: o texto, o horário e se saíram",
   vendas_registradas: "as vendas registradas nos negócios dele: valor, dia, etiquetas e a observação",
+  auditorias_de_atendimento:
+    "a avaliação do atendimento da conversa com ele: a nota, o resumo, os achados e a próxima mensagem sugerida",
   webhook_captures:
     "o que ele enviou num formulário, com o IP e o navegador de onde enviou: dado dele, origem do contato (art. 19, II)",
   audit_log_extract: "o registro de quem acessou e mudou os dados dele (o PDF já entrega)",

@@ -33,7 +33,7 @@ beforeAll(() => {
     insert into public.organizations (id, slug, legal_name, display_name)
       values ('${ORG}', 'auditoria-lgpd', 'Auditoria LGPD', 'Auditoria LGPD') on conflict (id) do nothing;
     insert into public.channel_sessions (id, organization_id, waha_session_name, webhook_secret_encrypted)
-      values ('${SESS}', '${ORG}', 'auditoria-lgpd', '\x00'::bytea) on conflict (id) do nothing;
+      values ('${SESS}', '${ORG}', 'auditoria-lgpd', '\\x00'::bytea) on conflict (id) do nothing;
     insert into public.contacts (id, organization_id, name) values
       ('${ALVO}',    '${ORG}', 'Maria Silva'),
       ('${VIZINHO}', '${ORG}', 'Joao Pereira')
