@@ -309,12 +309,14 @@
       "POST /api/v1/tags/vocabulario"
     ],
     "conversas": [
+      "DELETE /api/v1/conversations/[id]/assinatura-temporaria",
       "DELETE /api/v1/conversations/[id]/notes/[id]",
       "DELETE /api/v1/conversations/[id]/participants",
       "DELETE /api/v1/conversations/[id]/snooze",
       "DELETE /api/v1/messages/[id]/hide",
       "GET /api/v1/conversations",
       "GET /api/v1/conversations/[id]",
+      "GET /api/v1/conversations/[id]/assinatura-temporaria",
       "GET /api/v1/conversations/[id]/messages",
       "GET /api/v1/conversations/[id]/notes",
       "GET /api/v1/conversations/[id]/notes/[id]/media",
@@ -326,10 +328,14 @@
       "GET /api/v1/conversations/[id]/transfer",
       "GET /api/v1/conversations/counts",
       "PATCH /api/v1/conversations/[id]",
+      "POST /api/v1/conversations/[id]/assinatura-temporaria",
       "POST /api/v1/conversations/[id]/close",
       "POST /api/v1/conversations/[id]/drafts",
       "POST /api/v1/conversations/[id]/drafts/consume",
+      "POST /api/v1/conversations/[id]/fixar",
+      "POST /api/v1/conversations/[id]/grupo-de-gestao",
       "POST /api/v1/conversations/[id]/ia-com-dono",
+      "POST /api/v1/conversations/[id]/mark-unread",
       "POST /api/v1/conversations/[id]/media",
       "POST /api/v1/conversations/[id]/notes",
       "POST /api/v1/conversations/[id]/notes/media",
@@ -1172,7 +1178,27 @@
         {
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
-          "hash": "92d560e6e1b357dd"
+          "hash": "ae4235911ca49257"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/fixar": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "e35172a2f48a0252"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/grupo-de-gestao": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "cc441ee0ebfcc11d"
         }
       ],
       "resposta": []
