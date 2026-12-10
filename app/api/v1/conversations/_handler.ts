@@ -92,6 +92,7 @@ const SELECT_COLS = `
   comando_da_conversa,
   automatico_da_conversa,
   usable_for_rag,
+  fixada_em, grupo_de_gestao,
   contacts:contact_id (id, display_name, name, address_book_name, phone_number, is_anonymized, tags, is_blocked, is_personal, personal_owner_user_id, contact_type, avatar_storage_path, force_human),
   channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform)
 `;
@@ -357,6 +358,9 @@ export async function listConversationsHandler(
   // `if (q.is_group)`, porque `"false"` é um valor válido e verdadeiro-truthy
   // como string.
   if (q.is_group !== undefined) query = query.eq("is_group", q.is_group === "true");
+  // Conversas fixadas no topo (melhorias de dez/2026) e a categoria "Grupo de gestão".
+  if (q.fixadas === "true") query = query.not("fixada_em", "is", null);
+  if (q.gestao === "true") query = query.eq("grupo_de_gestao", true);
   // ⚠️ O MARCADOR FILTRADO É O DA CONVERSA **OU** O DO CONTATO.
   //
   // Era só `conversations.tags`, e o relato mede o buraco: *"adicionei a tag nele
@@ -831,6 +835,59 @@ export async function markConversationReadHandler(
     .select(SELECT_COLS)
     .maybeSingle();
 
+  if (error) {
+    throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+  }
+  if (!data) {
+    throw new ApiError(
+      404,
+      "not_found",
+      undefined,
+      ctx.requestId,
+      traduzir("Conversa não encontrada.", ctx.idioma ?? "pt-BR"),
+    );
+  }
+  return data as unknown as Conversation;
+}
+
+/**
+ * "Marcar como não lida": a conversa volta a contar como não lida para quem
+ * atende. Só sobe de 0 para 1 — uma conversa que já tinha 5 não lidas continua
+ * com 5. Mesmo escopo da leitura: organização da sessão e RLS do ator.
+ */
+export async function markConversationUnreadHandler(
+  supabase: SB,
+  ctx: HandlerCtx,
+  conversationId: string,
+): Promise<Conversation> {
+  const { data: atual, error: erroDaLeitura } = await supabase
+    .from("conversations")
+    .select(SELECT_COLS)
+    .eq("id", conversationId)
+    .eq("organization_id", ctx.organization_id)
+    .maybeSingle();
+  if (erroDaLeitura) {
+    throw new ApiError(500, "internal_error", undefined, ctx.requestId, erroDaLeitura.message);
+  }
+  if (!atual) {
+    throw new ApiError(
+      404,
+      "not_found",
+      undefined,
+      ctx.requestId,
+      traduzir("Conversa não encontrada.", ctx.idioma ?? "pt-BR"),
+    );
+  }
+  const linha = atual as unknown as Conversation & { unread_count_for_assignee?: number | null };
+  if ((linha.unread_count_for_assignee ?? 0) > 0) return linha;
+
+  const { data, error } = await supabase
+    .from("conversations")
+    .update({ unread_count_for_assignee: 1 })
+    .eq("id", conversationId)
+    .eq("organization_id", ctx.organization_id)
+    .select(SELECT_COLS)
+    .maybeSingle();
   if (error) {
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
   }

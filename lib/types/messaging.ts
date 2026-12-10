@@ -48,6 +48,10 @@ export interface Conversation {
   last_message_preview: string | null;
   unread_count_for_assignee: number;
   is_group: boolean;
+  /** Fixada no topo da lista (melhorias de dez/2026). `null` = não fixada. */
+  fixada_em?: string | null;
+  /** Grupo de gestão: categoria própria e leitura/escrita pelo MCP. */
+  grupo_de_gestao?: boolean;
   group_chat_id: string | null;
   tags: string[];
   /**

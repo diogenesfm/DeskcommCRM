@@ -270,8 +270,37 @@ export function criarIngestDeGrupoDb(admin: SupabaseClient): IngestDeGrupoDb {
         });
         return null;
       }
+      let linha = data;
+      // GRUPOS AUTOMÁTICOS (melhorias de dez/2026): com "Ligar todos" feito no
+      // número, um grupo que ainda não tem linha entra sozinho na primeira
+      // mensagem. Grupo DESLIGADO à mão (linha com enabled = false) continua fora.
+      if (!linha) {
+        const { data: sessao } = await admin
+          .from("channel_sessions")
+          .select("grupos_automaticos")
+          .eq("organization_id", org)
+          .eq("id", session)
+          .maybeSingle();
+        if ((sessao as { grupos_automaticos?: boolean } | null)?.grupos_automaticos === true) {
+          const { data: criada } = await admin
+            .from("channel_session_groups")
+            .upsert(
+              {
+                organization_id: org,
+                channel_session_id: session,
+                group_chat_id: chatId,
+                enabled: true,
+                enabled_at: new Date().toISOString(),
+              },
+              { onConflict: "organization_id,channel_session_id,group_chat_id", ignoreDuplicates: true },
+            )
+            .select("id, subject, contact_id, conversation_id, ia_responde")
+            .maybeSingle();
+          linha = criada;
+        }
+      }
       const r =
-        data as
+        linha as
           | {
               id: string;
               subject: string | null;

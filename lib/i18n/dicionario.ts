@@ -16146,9 +16146,6 @@ export const DICIONARIO: Traducoes = {
   "Tachado": {
     es: "Tachado",
   },
-  "Monoespaçado": {
-    es: "Monoespaciado",
-  },
   "Lista numerada": {
     es: "Lista numerada",
   },
@@ -24097,6 +24094,100 @@ export const DICIONARIO: Traducoes = {
   "Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.": {
     es: "Cada persona recibe su propio mensaje, de uno a tres minutos después del anterior, para proteger el número.",
   },
+  "Marcar como não lida": {
+    es: "Marcar como no leída",
+  },
+  "Escolha abaixo ou digite uma nova": {
+    es: "Elija abajo o escriba una nueva",
+  },
+  "Etiquetas criadas": {
+    es: "Etiquetas creadas",
+  },
+  "Próxima segunda": {
+    es: "Próximo lunes",
+  },
+  "Daqui 15min": {
+    es: "En 15 min",
+  },
+  "Daqui 30min": {
+    es: "En 30 min",
+  },
+  "Daqui 1h": {
+    es: "En 1 h",
+  },
+  "Próximo dia útil às 9h": {
+    es: "Próximo día hábil a las 9 h",
+  },
+  "Não consegui anexar o arquivo.": {
+    es: "No pude adjuntar el archivo.",
+  },
+  "Áudio sai como mensagem de voz, sem texto. Apague o texto ou troque o anexo.": {
+    es: "El audio sale como mensaje de voz, sin texto. Borre el texto o cambie el adjunto.",
+  },
+  "Anexar imagem ou arquivo": {
+    es: "Adjuntar imagen o archivo",
+  },
+  "Enviando o arquivo…": {
+    es: "Enviando el archivo…",
+  },
+  "Anexo": {
+    es: "Adjunto",
+  },
+  "Mostrar não lidas no ícone do app": {
+    es: "Mostrar no leídas en el ícono de la app",
+  },
+  "O ícone do CRM na barra de tarefas mostra quantas conversas têm mensagens não lidas. Vale só para este aparelho.": {
+    es: "El ícono del CRM en la barra de tareas muestra cuántas conversaciones tienen mensajes no leídos. Vale solo para este dispositivo.",
+  },
+  "Este navegador não mostra número no ícone. Instale o CRM como app pelo Chrome ou Edge para usar.": {
+    es: "Este navegador no muestra número en el ícono. Instale el CRM como app con Chrome o Edge para usarlo.",
+  },
+  "A assinatura dos atendentes está desligada em Configurações › Atendimento: o nome não aparece para o cliente.": { es: "La firma de los agentes está desactivada en Configuración › Atención: el nombre no aparece para el cliente." },
+  "A mídia desta figurinha não está mais disponível.": { es: "El archivo de esta figurita ya no está disponible." },
+  "A organização não configurou um nome alternativo.": { es: "La organización no configuró un nombre alternativo." },
+  "Assinando como": { es: "Firmando como" },
+  "Assinar como": { es: "Firmar como" },
+  "Cada vez que alguém assinou com o nome alternativo numa conversa, nos últimos 30 dias.": { es: "Cada vez que alguien firmó con el nombre alternativo en una conversación, en los últimos 30 días." },
+  "Deixar de ser grupo de gestão": { es: "Dejar de ser grupo de gestión" },
+  "Desafixar conversa": { es: "Desfijar conversación" },
+  "Enviar figurinha": { es: "Enviar figurita" },
+  "Erro ao ler a conversa.": { es: "Error al leer la conversación." },
+  "Ex.: Diógenes Fidel": { es: "Ej.: Diógenes Fidel" },
+  "Favoritar figurinha": { es: "Marcar figurita como favorita" },
+  "Figurinha não encontrada.": { es: "Figurita no encontrada." },
+  "Figurinha salva nos favoritos.": { es: "Figurita guardada en favoritos." },
+  "Figurinhas": { es: "Figuritas" },
+  "Figurinhas favoritas": { es: "Figuritas favoritas" },
+  "Fixada no topo": { es: "Fijada arriba" },
+  "Fixar no topo": { es: "Fijar arriba" },
+  "Gestão": { es: "Gestión" },
+  "Histórico do nome alternativo": { es: "Historial del nombre alternativo" },
+  "Liga todos os grupos deste número e os grupos novos entram sozinhos na primeira mensagem. Grupo desligado à mão continua fora.": { es: "Activa todos los grupos de este número y los grupos nuevos entran solos con el primer mensaje. Un grupo desactivado a mano sigue fuera." },
+  "Marcar como grupo de gestão": { es: "Marcar como grupo de gestión" },
+  "Na conversa, o atendente pode assinar com este nome por 1 hora; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": { es: "En la conversación, el agente puede firmar con este nombre durante 1 hora; después vuelve a su propio nombre. Cada uso queda registrado abajo. Vacío desactiva la opción." },
+  "Nenhuma figurinha salva. Abra o menu de uma figurinha recebida e escolha \"Favoritar figurinha\".": { es: "Ninguna figurita guardada. Abra el menú de una figurita recibida y elija \"Marcar figurita como favorita\"." },
+  "Ninguém usou o nome alternativo neste período.": { es: "Nadie usó el nombre alternativo en este período." },
+  "Nome alternativo do atendente": { es: "Nombre alternativo del agente" },
+  "Nome usado": { es: "Nombre usado" },
+  "Não consegui carregar o histórico.": { es: "No pude cargar el historial." },
+  "Não consegui enviar a figurinha.": { es: "No pude enviar la figurita." },
+  "Não consegui fixar a conversa.": { es: "No pude fijar la conversación." },
+  "Não consegui marcar como não lida.": { es: "No pude marcar como no leída." },
+  "Não consegui preparar a figurinha.": { es: "No pude preparar la figurita." },
+  "Não consegui salvar a figurinha.": { es: "No pude guardar la figurita." },
+  "Não consegui trocar o nome.": { es: "No pude cambiar el nombre." },
+  "Não consegui voltar ao nome padrão.": { es: "No pude volver al nombre predeterminado." },
+  "Não consegui ler as figurinhas.": { es: "No pude leer las figuritas." },
+  "Por 1 hora, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": { es: "Durante 1 hora, sus mensajes en esta conversación salen con este nombre. Después vuelve al suyo." },
+  "Suas mensagens nesta conversa saem assinadas com este nome.": { es: "Sus mensajes en esta conversación salen firmados con este nombre." },
+  "Só conversas de grupo podem ser grupo de gestão.": { es: "Solo las conversaciones de grupo pueden ser grupo de gestión." },
+  "Só figurinhas podem ser favoritadas.": { es: "Solo las figuritas pueden marcarse como favoritas." },
+  "Tirar dos favoritos": { es: "Quitar de favoritos" },
+  "Todos os grupos aparecem na Inbox": { es: "Todos los grupos aparecen en la Bandeja" },
+  "Voltar ao meu nome": { es: "Volver a mi nombre" },
+  "antes da hora": { es: "antes de la hora" },
+  "vez": { es: "vez" },
+  "vezes": { es: "veces" },
 };
 
 /**

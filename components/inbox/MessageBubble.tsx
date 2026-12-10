@@ -3,7 +3,9 @@
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, DownloadSimple, FileText, PencilSimple, Robot, Trash, WarningOctagon } from "@/lib/ui/icons";
+import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, DownloadSimple, FileText, PencilSimple, Robot, Sticker, Trash, WarningOctagon } from "@/lib/ui/icons";
+import { toast } from "sonner";
+import { apiClient } from "@/lib/api/client";
 import { mediaDownloadSrc } from "@/components/inbox/media/media-utils";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -627,6 +629,19 @@ export function MessageBubble({
               {podeEncaminhar && (
                 <DropdownMenuItem onSelect={() => onEncaminhar?.(message)}>
                   <ArrowBendUpRight size={16} aria-hidden />{t("Encaminhar")}
+                </DropdownMenuItem>
+              )}
+              {message.type === "sticker" && hasMedia && !apagada && (
+                <DropdownMenuItem
+                  data-testid="favoritar-figurinha"
+                  onSelect={() =>
+                    void apiClient.post("/api/v1/figurinhas", { message_id: message.id }).then(
+                      () => toast.success(t("Figurinha salva nos favoritos.")),
+                      () => toast.error(t("Não consegui salvar a figurinha.")),
+                    )
+                  }
+                >
+                  <Sticker size={16} aria-hidden />{t("Favoritar figurinha")}
                 </DropdownMenuItem>
               )}
               {podeBaixar && (

@@ -16,12 +16,43 @@ import {
  * do navegador (`tz`). O servidor calcula o instante da primeira ocorrência; o
  * cliente nunca manda `scheduled_at`.
  */
+/**
+ * Anexo do agendamento (imagem, vídeo, áudio ou documento). Sobe antes por
+ * `POST /api/v1/mensagens-agendadas/midia` e fica na pasta `<org>/avisos/`, a
+ * mesma dos avisos à equipe: o envio (`envio.ts`) copia de lá para a conversa.
+ */
+export const midiaDoAgendamentoSchema = z.object({
+  path: z.string().min(1).max(512),
+  tipo: z.enum(["image", "video", "audio", "document"]),
+  mime: z.string().min(1).max(160),
+  nome: z.string().min(1).max(255).nullable().optional(),
+  tamanho: z.number().int().positive().max(100 * 1024 * 1024),
+});
+export type MidiaDoAgendamento = z.infer<typeof midiaDoAgendamentoSchema>;
+
+/** O anexo é da pasta desta empresa? (o envio confere de novo) */
+export function midiaDoAgendamentoDaEmpresa(path: string, organizationId: string): boolean {
+  return path.startsWith(`${organizationId}/avisos/`) && !path.includes("..") && !path.includes("//");
+}
+
+/**
+ * Texto e anexo juntos fazem sentido? Sem nenhum dos dois não há mensagem; áudio
+ * sai como voz, que no WhatsApp não tem legenda. `null` = tudo certo.
+ */
+export function motivoDoConteudoInvalido(body: string, midia?: MidiaDoAgendamento | null): string | null {
+  if (!body.trim() && !midia) return "mensagem_vazia";
+  if (midia?.tipo === "audio" && body.trim()) return "audio_sem_texto";
+  return null;
+}
+
 const dataLocal = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "data_local_invalida");
 
 export const editarAgendamentoSchema = z
   .object({
     title: z.string().trim().max(120).optional().nullable(),
-    body: z.string().trim().min(1, "mensagem_vazia").max(4096),
+    // Pode ficar vazio quando há anexo: quem confere é `motivoDoConteudoInvalido`.
+    body: z.string().trim().max(4096).default(""),
+    midia: midiaDoAgendamentoSchema.nullable().optional(),
     recorrencia: z.enum(RECORRENCIAS).default("nenhuma"),
     intervalo_dias: z.number().int().min(1).max(365).optional().nullable(),
     inicio_local: dataLocal,

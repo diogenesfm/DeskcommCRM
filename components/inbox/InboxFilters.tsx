@@ -12,6 +12,7 @@ import {
   Stack,
   Tag,
   UsersThree,
+  PushPin,
 } from "@/lib/ui/icons";
 import { ICONE_DA_ABA } from "@/components/inbox/icones-das-abas";
 import { Input } from "@/components/ui/input";
@@ -138,6 +139,8 @@ export interface InboxFiltersValue {
   tagMode?: ModoDeEtiqueta;
   /** A aba "Grupos" (Task 10): manda `is_group=true` na listagem. */
   onlyGroups?: boolean;
+  /** Só os grupos de gestão (melhorias de dez/2026): manda `gestao=true`. */
+  onlyGestao?: boolean;
   /**
    * Só as conversas deste atendente (id do usuário). Filtro de GERENTE para cima;
    * ausente = todas. A aba Minhas já é "as minhas", então ali ele não vale.
@@ -677,6 +680,22 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           >
             <UsersThree size={14} weight={value.onlyGroups ? "fill" : "regular"} aria-hidden />
             {t("Grupos")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={value.onlyGestao ?? false}
+            onClick={() => onChange({ ...value, onlyGestao: !value.onlyGestao })}
+            data-testid="filtro-grupos-de-gestao"
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              value.onlyGestao
+                ? "border-accent bg-accent text-accent-foreground"
+                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+            )}
+          >
+            <PushPin size={14} weight={value.onlyGestao ? "fill" : "regular"} aria-hidden />
+            {t("Gestão")}
           </button>
         </div>
 

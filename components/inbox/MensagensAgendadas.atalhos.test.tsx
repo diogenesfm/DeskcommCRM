@@ -45,25 +45,34 @@ describe("atalhos de data e hora no agendamento", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("Hoje, Amanhã e Semana que vem preenchem a data e mantêm a hora", () => {
+  it("agendamento novo já vem com hoje e daqui 5 minutos", () => {
+    abrirFormulario();
+    expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-08", "14:35"]);
+  });
+
+  it("Amanhã, Próxima segunda e Próxima semana preenchem a data e mantêm a hora", () => {
     abrirFormulario();
     fireEvent.change(campo("ag-hora"), { target: { value: "10:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Amanhã" }));
     expect(campo("ag-data").value).toBe("2026-12-09");
-    fireEvent.click(screen.getByRole("button", { name: "Semana que vem" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima segunda" }));
+    expect(campo("ag-data").value).toBe("2026-12-14");
+    fireEvent.click(screen.getByRole("button", { name: "Próxima semana" }));
     expect(campo("ag-data").value).toBe("2026-12-15");
-    fireEvent.click(screen.getByRole("button", { name: "Hoje" }));
-    expect(campo("ag-data").value).toBe("2026-12-08");
     expect(campo("ag-hora").value).toBe("10:00");
   });
 
-  it("Daqui 5 minutos, Daqui 1 hora e Amanhã às 9h preenchem data e hora", () => {
+  it("Daqui 15min, 30min, 1h, Amanhã às 9h e Próximo dia útil às 9h preenchem data e hora", () => {
     abrirFormulario();
-    fireEvent.click(screen.getByRole("button", { name: "Daqui 5 minutos" }));
-    expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-08", "14:35"]);
-    fireEvent.click(screen.getByRole("button", { name: "Daqui 1 hora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Daqui 15min" }));
+    expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-08", "14:45"]);
+    fireEvent.click(screen.getByRole("button", { name: "Daqui 30min" }));
+    expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-08", "15:00"]);
+    fireEvent.click(screen.getByRole("button", { name: "Daqui 1h" }));
     expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-08", "15:30"]);
     fireEvent.click(screen.getByRole("button", { name: "Amanhã às 9h" }));
+    expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-09", "09:00"]);
+    fireEvent.click(screen.getByRole("button", { name: "Próximo dia útil às 9h" }));
     expect([campo("ag-data").value, campo("ag-hora").value]).toEqual(["2026-12-09", "09:00"]);
   });
 });

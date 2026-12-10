@@ -7,8 +7,14 @@
  * funções devolvem só texto `AAAA-MM-DD` e `HH:mm`, nunca um ISO em UTC.
  */
 
-export type AtalhoDeData = "hoje" | "amanha" | "semana_que_vem";
-export type AtalhoDeHora = "em_5_minutos" | "em_1_hora" | "amanha_as_9";
+export type AtalhoDeData = "hoje" | "amanha" | "proxima_segunda" | "proxima_semana";
+export type AtalhoDeHora =
+  | "em_5_minutos"
+  | "em_15_minutos"
+  | "em_30_minutos"
+  | "em_1_hora"
+  | "amanha_as_9"
+  | "proximo_dia_util_as_9";
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
@@ -43,14 +49,29 @@ function somarMinutosArredondandoParaCima(base: Date, minutos: number): Date {
   return d;
 }
 
-/** Só a data: a hora escolhida pela pessoa continua como está. "Semana que vem" é daqui a 7 dias. */
+/** Próxima segunda-feira, sempre depois de hoje (numa segunda, é a da semana seguinte). */
+function proximaSegunda(agora: Date): Date {
+  const dias = ((8 - agora.getDay()) % 7) || 7;
+  return somarDias(agora, dias);
+}
+
+/** Próximo dia útil (segunda a sexta) depois de hoje. Feriado não entra na conta. */
+function proximoDiaUtil(agora: Date): Date {
+  let d = somarDias(agora, 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d = somarDias(d, 1);
+  return d;
+}
+
+/** Só a data: a hora escolhida pela pessoa continua como está. "Próxima semana" é daqui a 7 dias. */
 export function dataDoAtalho(atalho: AtalhoDeData, agora: Date = new Date()): string {
   switch (atalho) {
     case "hoje":
       return dataLocal(agora);
     case "amanha":
       return dataLocal(somarDias(agora, 1));
-    case "semana_que_vem":
+    case "proxima_segunda":
+      return dataLocal(proximaSegunda(agora));
+    case "proxima_semana":
       return dataLocal(somarDias(agora, 7));
   }
 }
@@ -65,6 +86,12 @@ export function momentoDoAtalho(atalho: AtalhoDeHora, agora: Date = new Date()):
     case "em_5_minutos":
       d = somarMinutosArredondandoParaCima(agora, 5);
       break;
+    case "em_15_minutos":
+      d = somarMinutosArredondandoParaCima(agora, 15);
+      break;
+    case "em_30_minutos":
+      d = somarMinutosArredondandoParaCima(agora, 30);
+      break;
     case "em_1_hora":
       d = somarMinutosArredondandoParaCima(agora, 60);
       break;
@@ -72,6 +99,15 @@ export function momentoDoAtalho(atalho: AtalhoDeHora, agora: Date = new Date()):
       d = somarDias(agora, 1);
       d.setHours(9, 0, 0, 0);
       break;
+    case "proximo_dia_util_as_9":
+      d = proximoDiaUtil(agora);
+      d.setHours(9, 0, 0, 0);
+      break;
   }
   return { data: dataLocal(d), hora: horaLocal(d) };
+}
+
+/** O que um agendamento NOVO já traz preenchido: hoje, daqui 5 minutos. */
+export function momentoPadraoDoFormulario(agora: Date = new Date()): { data: string; hora: string } {
+  return momentoDoAtalho("em_5_minutos", agora);
 }

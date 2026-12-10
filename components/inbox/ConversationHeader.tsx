@@ -34,6 +34,8 @@ import {
   useUnmarkPersonalContact,
 } from "@/hooks/contacts/usePersonalContact";
 import { ROLE_RANK } from "@/lib/auth/types";
+import { AcoesExtrasDaConversa, SeloDaAssinaturaTemporaria } from "@/components/inbox/AcoesExtrasDaConversa";
+import { SoComQueryClient } from "@/components/inbox/SoComQueryClient";
 import {
   useArchiveConversation,
   useCloseConversation,
@@ -71,7 +73,7 @@ interface Props {
   buscaAberta?: boolean;
   botaoBuscaRef?: RefObject<HTMLButtonElement | null>;
   /** Seleciona outra conversa no Inbox — a aba Número do Transferir abre a do outro número. */
-  onAbrirConversa?: (id: string) => void;
+  onAbrirConversa?: (id: string | null) => void;
   /**
    * ABRE A FICHA DO CONTATO NA GAVETA (#4822).
    *
@@ -395,6 +397,7 @@ export function ConversationHeader({
         <div className="flex min-w-0 items-center gap-1.5">
           <ChannelLogo channel={conversation.channel_sessions} size={20} />
           <h2 className="min-w-0 truncate text-sm font-semibold" title={displayName}>{displayName}</h2>
+          <SoComQueryClient><SeloDaAssinaturaTemporaria conversationId={conversation.id} /></SoComQueryClient>
           <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-[10px]">
             {t(STATUS_LABEL[status] ?? status)}
           </Badge>
@@ -912,6 +915,13 @@ export function ConversationHeader({
                 </DropdownMenuItem>
               </>
             )}
+            <SoComQueryClient>
+            <AcoesExtrasDaConversa
+              conversation={conversation}
+              podeMarcarGestao={activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager}
+              onMarcadaComoNaoLida={() => onAbrirConversa?.(null)}
+            />
+            </SoComQueryClient>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

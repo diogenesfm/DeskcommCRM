@@ -9,6 +9,7 @@ import { NotificationPrefsClient } from "./_client";
 import { PushProntoNesteEndereco } from "./_push-neste-endereco";
 import { TaskReminderPrefs } from "./_tarefas";
 import { SonsDosAvisos } from "./_sons";
+import { EmblemaDoApp } from "./_emblema";
 import { ConteudoNaTelaBloqueada } from "./_tela-bloqueada";
 import { CorPorCanalNoAviso } from "./_cor-por-canal";
 
@@ -113,6 +114,8 @@ export default async function NotificationsPage() {
       <CorPorCanalNoAviso />
 
       <ConteudoNaTelaBloqueada />
+
+      <EmblemaDoApp />
 
       <NotificationPrefsClient />
 

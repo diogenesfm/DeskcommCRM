@@ -1818,6 +1818,16 @@ export const AUDIT_ACTIONS = [
   // envio aceito ou recusado. Metadata leva o resultado e o código HTTP; nunca o
   // telefone nem o texto.
   "parceiros.whatsapp_pedido",
+  // Melhorias da Inbox (dez/2026). Metadata leva ids e o nome usado; nunca texto de mensagem.
+  "conversation.marked_unread",
+  "conversation.pinned",
+  "conversation.unpinned",
+  "message_signature.temporary_started",
+  "message_signature.temporary_ended",
+  "channel.groups_enabled_all",
+  "channel.group_management_set",
+  "sticker.favorited",
+  "sticker.unfavorited",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
