@@ -118,18 +118,28 @@ export function GruposSheet({
   const [automaticos, setAutomaticos] = useState<boolean | null>(null);
   const [trocandoAutomaticos, setTrocandoAutomaticos] = useState(false);
 
+  const carregar = useCallback(async () => {
+    setErro(null);
+    const res = await fetch(`/api/v1/channel-sessions/${channelId}/groups`);
+    const j = (await res.json().catch(() => null)) as {
+      data?: Grupo[];
+      meta?: { grupos_automaticos?: boolean };
+    } | null;
+    if (!res.ok || !j?.data) {
+      setErro(
+        res.status === 502
+          ? t("O WhatsApp deste número não respondeu. Confira se ele está conectado e tente de novo.")
+          : t("Não consegui ler os grupos deste número."),
+      );
+      return;
+    }
+    setGrupos(j.data);
+    if (typeof j.meta?.grupos_automaticos === "boolean") setAutomaticos(j.meta.grupos_automaticos);
+  }, [channelId, t]);
+
   useEffect(() => {
-    let vivo = true;
-    void fetch(`/api/v1/channel-sessions/${channelId}/groups/todos`)
-      .then((r) => r.json().catch(() => null))
-      .then((j: { data?: { grupos_automaticos?: boolean } } | null) => {
-        if (vivo) setAutomaticos(j?.data?.grupos_automaticos === true);
-      })
-      .catch(() => {});
-    return () => {
-      vivo = false;
-    };
-  }, [channelId]);
+    void carregar();
+  }, [carregar]);
 
   async function alternarAutomaticos(ligar: boolean) {
     setTrocandoAutomaticos(true);
@@ -147,25 +157,6 @@ export function GruposSheet({
     setAutomaticos(ligar);
     await carregar();
   }
-
-  const carregar = useCallback(async () => {
-    setErro(null);
-    const res = await fetch(`/api/v1/channel-sessions/${channelId}/groups`);
-    const j = (await res.json().catch(() => null)) as { data?: Grupo[] } | null;
-    if (!res.ok || !j?.data) {
-      setErro(
-        res.status === 502
-          ? t("O WhatsApp deste número não respondeu. Confira se ele está conectado e tente de novo.")
-          : t("Não consegui ler os grupos deste número."),
-      );
-      return;
-    }
-    setGrupos(j.data);
-  }, [channelId, t]);
-
-  useEffect(() => {
-    void carregar();
-  }, [carregar]);
 
   async function gravar(g: Grupo, enabled: boolean) {
     setSalvando(g.chatId);

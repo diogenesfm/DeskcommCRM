@@ -115,6 +115,7 @@ export async function DELETE(req: NextRequest): Promise<Response> {
   if (!authz.ok) return authz.response;
   const id = z.string().uuid().safeParse(new URL(req.url).searchParams.get("id"));
   if (!id.success) return fail("validation_failed", "id inválido", 422, { requestId });
+  const favoritaId = id.data;
   const admin = createAdminClient();
   const { data } = await admin
     .from("figurinhas_favoritas")
@@ -131,7 +132,7 @@ export async function DELETE(req: NextRequest): Promise<Response> {
     organizationId: authz.org.orgId,
     actorUserId: authz.user.id,
     resourceType: "figurinha",
-    resourceId: id.data,
+    resourceId: favoritaId,
     requestId,
     metadata: {},
   });

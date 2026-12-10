@@ -81,13 +81,14 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: str
   if (!authz.ok) return authz.response;
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return fail("validation_error", "dados inválidos", 400, { requestId });
+  const sessaoId = id.data;
   await definirGruposAutomaticos(createAdminClient(), authz.org.orgId, id.data, false);
   void audit({
     action: "channel.groups_enabled_all",
     organizationId: authz.org.orgId,
     actorUserId: authz.user.id,
     resourceType: "channel_session",
-    resourceId: id.data,
+    resourceId: sessaoId,
     requestId,
     metadata: { grupos_automaticos: false },
   });

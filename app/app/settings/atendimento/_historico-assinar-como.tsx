@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/components/ui/card";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 
@@ -26,11 +27,18 @@ interface Resposta {
   por_atendente: Array<{ user_id: string; atendente: string | null; vezes: number }>;
 }
 
-const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function HistoricoDoAssinarComo() {
   const t = useT();
+  const tagDoIdioma = useTagDeIdioma();
+  const dataHora = (iso: string) =>
+    new Date(iso).toLocaleString(tagDoIdioma, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const q = useQuery({
     queryKey: ["assinaturas-temporarias"],
     queryFn: async () => (await apiClient.get<{ data: Resposta }>("/api/v1/assinaturas-temporarias")).data,

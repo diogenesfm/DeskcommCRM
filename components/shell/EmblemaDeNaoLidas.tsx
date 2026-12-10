@@ -3,18 +3,21 @@
  * Mantém o número de conversas com mensagens não lidas no ícone do app
  * (barra de tarefas). Não desenha nada. A régua é a mesma do filtro
  * "Não lidos" da Inbox: conversas com `unread_count_for_assignee > 0`.
+ *
+ * Desligado, ou sem sessão e cliente de consultas, não monta nada que dependa deles:
+ * a casca continua igual nesses casos.
  */
-import { useEffect, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { useContext, useEffect, useState } from "react";
 
-import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useAuthOpcional } from "@/hooks/auth/AuthProvider";
 import { useConversationCounts } from "@/hooks/inbox/useConversationCounts";
 import { aplicarEmblema, emblemaLigado, EVENTO_DO_EMBLEMA } from "@/lib/pwa/emblema-do-app";
 
 export function EmblemaDeNaoLidas() {
-  const { activeOrg } = useAuth();
+  const auth = useAuthOpcional();
+  const queryClient = useContext(QueryClientContext);
   const [ligado, setLigado] = useState(false);
-  const { data } = useConversationCounts(ligado ? (activeOrg?.orgId ?? null) : null, { unread: true });
-  const naoLidas = data?.all ?? 0;
 
   useEffect(() => {
     const ler = () => setLigado(emblemaLigado());
@@ -27,11 +30,20 @@ export function EmblemaDeNaoLidas() {
     };
   }, []);
 
-  useEffect(() => {
-    aplicarEmblema(naoLidas, ligado);
-  }, [naoLidas, ligado]);
+  const orgId = auth?.activeOrg?.orgId ?? null;
+  // Sem sessão ou sem cliente de consultas (casca montada isolada), não conta.
+  return ligado && orgId && queryClient ? <ContadorDoEmblema orgId={orgId} /> : null;
+}
 
-  // Sair do CRM (trocar de conta, fechar a aba) não deixa número velho no ícone.
+function ContadorDoEmblema({ orgId }: { orgId: string }) {
+  const { data } = useConversationCounts(orgId, { unread: true });
+  const naoLidas = data?.all ?? 0;
+
+  useEffect(() => {
+    aplicarEmblema(naoLidas, true);
+  }, [naoLidas]);
+
+  // Desligar o emblema ou sair do CRM não deixa número velho no ícone.
   useEffect(() => () => aplicarEmblema(0, false), []);
 
   return null;
