@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { BarraInferior } from "@/components/shell/BarraInferior";
+import { EmblemaDeNaoLidas } from "@/components/shell/EmblemaDeNaoLidas";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
 import { useSinalDePresenca } from "@/hooks/atendimento/useSinalDePresenca";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
@@ -76,6 +77,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
     */
     <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full overflow-x-clip bg-background">
       <BarraDeProgressoNavegacao />
+      <EmblemaDeNaoLidas />
       <div className="hidden md:block">
         <Sidebar collapsed={sidebarCollapsed} />
       </div>

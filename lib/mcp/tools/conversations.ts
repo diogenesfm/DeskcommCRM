@@ -52,6 +52,8 @@ const listInputShape = {
   status: z.enum(["open", "pending", "claimed", "ai_handling", "closed", "archived"]).optional(),
   limit: z.number().int().min(1).max(50).default(10),
   cursor: z.string().optional(),
+  /** Só os grupos de gestão (os grupos do time marcados na Inbox). */
+  grupos_de_gestao: z.boolean().optional(),
 };
 
 export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
@@ -59,7 +61,9 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
   description:
     "Lista conversas do CRM com filtros opcionais por contato e status. Retorna preview da ultima mensagem. " +
     "Campos de governança por conversa: assignee_kind ('user'|'ai'|null), assigned_to_user_id + assigned_to_user_name (só o nome do atendente, sem email/telefone), tags[], e queue_position (posição 1-based na fila do inbox — só quando na fila, senão null). " +
-    "Em conversa de atendimento, devolve apenas as conversas do contato desta conversa.",
+    "Em conversa de atendimento, devolve apenas as conversas do contato desta conversa. " +
+    "`grupos_de_gestao: true` lista só os grupos do time marcados como grupo de gestão: leia com " +
+    "crm_get_conversation_history e escreva neles com crm_send_whatsapp_message.",
   inputSchema: listInputShape,
   category: "read",
   requiresRole: "agent",
@@ -110,6 +114,10 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
         // varredura da organização; no `WHERE`, cursor e `has_more` passam a
         // ser honestos para o conjunto do contato.
         contact_id: contatoEfetivo,
+        // Grupo de gestão é do time, nunca do cliente do turno: com contato do
+        // turno o filtro não se aplica (a lista já é só do contato).
+        gestao: input.grupos_de_gestao && !doTurno ? "true" : undefined,
+        fixadas: undefined,
         limit: input.limit,
         cursor: input.cursor,
       },

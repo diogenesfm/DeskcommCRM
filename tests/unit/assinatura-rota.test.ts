@@ -86,7 +86,7 @@ describe("/api/v1/settings/assinatura", () => {
   it("GET sem a chave devolve o padrão: tudo desligado", async () => {
     sessao("manager");
     const corpo = await (await GET()).json();
-    expect(corpo.data).toEqual({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false });
+    expect(corpo.data).toEqual({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false, nome_alternativo: null });
   });
 
   it("PATCH grava a chave SEM apagar as outras, e audita", async () => {
@@ -96,7 +96,7 @@ describe("/api/v1/settings/assinatura", () => {
     expect(estado.settings).toEqual({
       routing: { mode: "round_robin" },
       campanhas: { x: 1 },
-      assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: false },
+      assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: false, nome_alternativo: null },
     });
     expect(vi.mocked(audit)).toHaveBeenCalledWith(
       expect.objectContaining({ action: "settings.message_signature_updated", organizationId: ORG }),
@@ -106,7 +106,7 @@ describe("/api/v1/settings/assinatura", () => {
   it("PATCH grava o interruptor `por_agente` (#3310), e o GET o devolve", async () => {
     sessao("manager");
     expect((await patch({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true })).status).toBe(200);
-    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true });
+    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true, nome_alternativo: null });
     expect((await (await GET()).json()).data.por_agente).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("/api/v1/settings/assinatura", () => {
     sessao("manager");
     estado.settings = { assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: true } };
     expect((await patch({ humanos: true, ia: true, nome_ia: "Bia 2" })).status).toBe(200);
-    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: true, ia: true, nome_ia: "Bia 2", por_agente: true });
+    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: true, ia: true, nome_ia: "Bia 2", por_agente: true, nome_alternativo: null });
   });
 
   it.each([

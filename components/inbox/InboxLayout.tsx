@@ -404,7 +404,7 @@ function InboxNoEscopo({
   // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
   // limpá-la junto a tiraria do lugar sem ela ter pedido.
   const limparFiltrosAuxiliares = useCallback(() => {
-    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false });
+    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false });
   }, [tab, setFilterValue]);
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? idNaUrl);
@@ -551,6 +551,7 @@ function InboxNoEscopo({
       tagMode: filterValue.tagMode,
       unread: filterValue.onlyUnread || undefined,
       is_group: filterValue.onlyGroups || undefined,
+      gestao: filterValue.onlyGestao || undefined,
       ...(filterValue.tab === "unassigned" ? { ordem_fila: ordemDaFila } : {}),
     }),
     [
@@ -565,6 +566,7 @@ function InboxNoEscopo({
       filterValue.tagMode,
       filterValue.onlyUnread,
       filterValue.onlyGroups,
+      filterValue.onlyGestao,
     ],
   );
 
@@ -1121,6 +1123,12 @@ function InboxNoEscopo({
             onFechar={() => rodarLote("close")}
             onArquivar={() => rodarLote("archive")}
             onMarcarComoLida={() => rodarLote("mark-read")}
+            onMarcarComoNaoLida={() => {
+              // A conversa aberta seria lida de novo em 1,5s (`useMarkAsRead`):
+              // quem marca como não lida quer que ela continue não lida, então ela fecha.
+              if (selectedId && selecao.selecionados.has(selectedId)) handleSelect(null);
+              rodarLote("mark-unread");
+            }}
             onPausarIa={() => rodarLote("pause-ai")}
             onDevolverAoAutomatico={() => rodarLote("reactivate-bot")}
             onTransferir={(toUserId, reason) => rodarLote("transfer", toUserId, reason)}

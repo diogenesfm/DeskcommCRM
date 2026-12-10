@@ -145,6 +145,8 @@ async function responderLista(
     // único lugar que pode esquecer sem erro nenhum. `rota-le-todo-filtro-do-schema`
     // cobra a chave.
     is_group: url.searchParams.get("is_group") ?? undefined,
+    fixadas: url.searchParams.get("fixadas") ?? undefined,
+    gestao: url.searchParams.get("gestao") ?? undefined,
     search: url.searchParams.get("search") ?? undefined,
     // A cerca `rota-le-todo-filtro-do-schema` cobra a chave: schema aceita,
     // rota lê, handler filtra. Esquecer aqui é invisível para todo gate de tipo.

@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Robot, Sparkle, UsersThree } from "@/lib/ui/icons";
+import { Check, Robot, Sparkle, UsersThree, PushPin } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
  * precisou da MESMA resposta para a última mensagem do negócio. Aqui ela era
  * privada; duas cópias divergiriam no primeiro ajuste.
  */
-import { horaCurta as relativeTime } from "@/lib/i18n/hora-curta";
+import { horaCurta as relativeTime, horaDoEnvio } from "@/lib/i18n/hora-curta";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -220,7 +220,9 @@ export function ConversationListItem({
   const horaDaOrdem = naFila
     ? esperaDaConversa(conversation)
     : conversation.last_message_at;
-  const time = relativeTime(horaDaOrdem, localeDaData);
+  // Na Fila a pílula já mostra o tempo de espera: o canto mostra a HORA em que a
+  // mensagem chegou (`20:43`, `Ontem 20:43`, `07/12 20:43`).
+  const time = naFila ? horaDoEnvio(horaDaOrdem, t("Ontem")) : relativeTime(horaDaOrdem, localeDaData);
   const unread = conversation.unread_count_for_assignee ?? 0;
 
 
@@ -432,6 +434,15 @@ export function ConversationListItem({
               `default` já usa fundo `accent-soft` + texto `accent`: o par que o
               selo de exemplo usa no escuro e no claro.
             */}
+            {conversation.fixada_em && (
+              <PushPin
+                size={12}
+                weight="fill"
+                className="shrink-0 text-text-muted"
+                aria-label={t("Fixada no topo")}
+                data-testid="conversa-fixada"
+              />
+            )}
             {mencionado && (
               <Badge
                 variant="default"

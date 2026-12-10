@@ -36,6 +36,11 @@ interface Props {
   /** Quantos contatos estão marcados. Zero = a barra não existe. */
   quantidade: number;
   pendente: boolean;
+  /**
+   * As etiquetas que já existem na organização. O diálogo as mostra para
+   * escolher com um clique; digitar continua valendo para criar uma nova.
+   */
+  etiquetasExistentes?: string[];
   onAdicionarEtiqueta: (tag: string) => void;
   onRemoverEtiqueta: (tag: string) => void;
   /**
@@ -68,6 +73,7 @@ interface Props {
 export function BarraDeContatosEmLote({
   quantidade,
   pendente,
+  etiquetasExistentes = [],
   onAdicionarEtiqueta,
   onRemoverEtiqueta,
   onMudarResponsavel,
@@ -208,8 +214,48 @@ export function BarraDeContatosEmLote({
               maxLength={40}
               onChange={(e) => setTag(e.target.value)}
               data-testid="lote-tag-input"
+              placeholder={t("Escolha abaixo ou digite uma nova")}
             />
           </div>
+          {etiquetasExistentes.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">{t("Etiquetas criadas")}</p>
+              <div
+                className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto"
+                role="listbox"
+                aria-label={t("Etiquetas criadas")}
+                data-testid="lote-tag-opcoes"
+              >
+                {etiquetasExistentes
+                  .filter((e) => !tag.trim() || e.toLowerCase().includes(tag.trim().toLowerCase()))
+                  .map((e) => {
+                    const escolhida = e.toLowerCase() === tag.trim().toLowerCase();
+                    return (
+                      <button
+                        key={e}
+                        type="button"
+                        role="option"
+                        aria-selected={escolhida}
+                        onClick={() => setTag(e)}
+                        onDoubleClick={() => {
+                          setTag(e);
+                          if (etiquetaAberta === "add") onAdicionarEtiqueta(e);
+                          else if (etiquetaAberta === "remove") onRemoverEtiqueta(e);
+                          fecharEtiqueta();
+                        }}
+                        className={
+                          escolhida
+                            ? "rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs text-accent-foreground"
+                            : "rounded-full border border-border bg-background px-2.5 py-0.5 text-xs hover:bg-surface-elevated"
+                        }
+                      >
+                        {e}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={fecharEtiqueta}>
               {t("Cancelar")}

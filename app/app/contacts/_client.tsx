@@ -22,6 +22,7 @@ import { useBulkContacts, type AcaoEmLoteDeContatos } from "@/hooks/contacts/use
 import { useSelecaoEmLote } from "@/hooks/contacts/useSelecaoEmLote";
 import { ContactsTable } from "@/components/contacts/ContactsTable";
 import { BarraDeContatosEmLote } from "@/components/contacts/BarraDeContatosEmLote";
+import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { ImportContactsDialog } from "@/components/contacts/ImportContactsDialog";
@@ -59,6 +60,8 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 export function ContactsListClient() {
   const t = useT();
   const orgAtiva = useActiveOrg();
+  // As etiquetas que já existem na organização: o diálogo de etiqueta em lote as oferece para escolher.
+  const vocabularioDoLote = useContactTagVocabulary(orgAtiva?.orgId ?? null);
   const clientesLigado = orgAtiva?.cliente_pela_agenda === true;
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -413,6 +416,7 @@ export function ContactsListClient() {
         <BarraDeContatosEmLote
           quantidade={selecao.quantidade}
           pendente={lote.isPending}
+          etiquetasExistentes={vocabularioDoLote.data ?? []}
           onAdicionarEtiqueta={(tag) => rodarLote({ action: "tag", op: "add", tag })}
           onRemoverEtiqueta={(tag) => rodarLote({ action: "tag", op: "remove", tag })}
           onMudarResponsavel={

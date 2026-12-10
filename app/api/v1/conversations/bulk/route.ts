@@ -65,6 +65,7 @@ import type { BulkConversationActionInput } from "@/lib/schemas";
 
 import { POST as fecharUmaConversa } from "../[id]/close/route";
 import { POST as marcarComoLida } from "../[id]/mark-read/route";
+import { POST as marcarComoNaoLida } from "../[id]/mark-unread/route";
 import { POST as pausarAutomatico } from "../[id]/pause-ai/route";
 import { POST as devolverAoAutomatico } from "../[id]/reactivate-bot/route";
 import { POST as transferirUmaConversa } from "../[id]/transfer/route";
@@ -163,6 +164,8 @@ async function executarNoItem(
       );
     case "mark-read":
       return marcarComoLida(requestDoItem(id, "/mark-read", "POST", {}), ctxDoItem(id));
+    case "mark-unread":
+      return marcarComoNaoLida(requestDoItem(id, "/mark-unread", "POST", {}), ctxDoItem(id));
     case "pause-ai":
       return pausarAutomatico(requestDoItem(id, "/pause-ai", "POST", {}), ctxDoItem(id));
     case "reactivate-bot":

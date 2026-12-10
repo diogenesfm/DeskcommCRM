@@ -329,6 +329,10 @@ export const bulkConversationActionSchema = z.discriminatedUnion("action", [
     ids: z.array(z.string().uuid()).min(1),
   }),
   z.object({
+    action: z.literal("mark-unread"),
+    ids: z.array(z.string().uuid()).min(1),
+  }),
+  z.object({
     action: z.literal("pause-ai"),
     ids: z.array(z.string().uuid()).min(1),
   }),
@@ -562,6 +566,10 @@ export const listConversationsQuerySchema = z.object({
    * `.eq("is_group", …)` no handler.
    */
   is_group: z.enum(["true", "false"]).optional(),
+  /** Só as conversas fixadas (`fixada_em` preenchido). */
+  fixadas: z.enum(["true"]).optional(),
+  /** Só os grupos de gestão (`grupo_de_gestao`). */
+  gestao: z.enum(["true"]).optional(),
   /**
    * A aba "Pessoal" (#4434). `"true"`/`"false"` como STRING, pelo MESMO motivo de
    * `is_group` logo acima: `z.coerce.boolean()` transformaria `"false"` em `true`
