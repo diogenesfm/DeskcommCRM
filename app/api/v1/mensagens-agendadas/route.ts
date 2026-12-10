@@ -25,6 +25,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
   criarAgendamentoSchema,
+  midiaDoAgendamentoDaEmpresa,
+  motivoDoConteudoInvalido,
   horarioNoFuturo,
   motivoRegraInvalida,
   primeiraOcorrenciaIso,
@@ -35,7 +37,7 @@ import { listarAgendamentosVisiveis, paginaDaConsulta, temMaisPagina } from "@/l
 export const dynamic = "force-dynamic";
 
 const COLUNAS =
-  "id, conversation_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, mensagem:messages(status)";
+  "id, conversation_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, mensagem:messages(status)";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -95,6 +97,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     });
   }
   const v = parsed.data;
+  const conteudoInvalido = motivoDoConteudoInvalido(v.body, v.midia);
+  if (conteudoInvalido) {
+    return fail("validation_failed", "Escreva a mensagem ou anexe um arquivo.", 422, { requestId, details: { motivo: conteudoInvalido } });
+  }
+  if (v.midia && !midiaDoAgendamentoDaEmpresa(v.midia.path, auth.org.orgId)) {
+    return fail("validation_failed", "Anexo inválido.", 422, { requestId, details: { motivo: "midia_fora_da_empresa" } });
+  }
   const regra = regraDoCorpo(v);
   const motivo = motivoRegraInvalida(regra);
   if (motivo) return fail("validation_failed", "Confira a recorrência e as datas.", 422, { requestId, details: { motivo } });
@@ -134,6 +143,11 @@ export async function POST(req: NextRequest): Promise<Response> {
       termino_local: v.termino_local ?? null,
       tz: v.tz,
       se_desconectado: v.se_desconectado,
+      midia_path: v.midia?.path ?? null,
+      midia_tipo: v.midia?.tipo ?? null,
+      midia_mime: v.midia?.mime ?? null,
+      midia_nome: v.midia?.nome ?? null,
+      midia_tamanho: v.midia?.tamanho ?? null,
       created_by_user_id: auth.user.id,
     })
     .select("id, scheduled_at, status")

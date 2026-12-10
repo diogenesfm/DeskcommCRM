@@ -52,7 +52,15 @@ export interface ConfigAssinatura {
   nomeIa: string;
   /** A IA assina com o nome de cada agente que enviou quando `true` (#3310). */
   porAgente: boolean;
+  /**
+   * O nome que o atendente pode usar por 1 hora numa conversa ("Assinar como…"),
+   * no lugar do próprio. `null` = a organização não configurou, e o botão não aparece.
+   */
+  nomeAlternativo: string | null;
 }
+
+/** Quanto tempo vale a troca de nome numa conversa, em minutos. */
+export const DURACAO_DA_ASSINATURA_TEMPORARIA_MIN = 60;
 
 const assinaturaSchema = z
   .object({
@@ -60,8 +68,9 @@ const assinaturaSchema = z
     ia: z.boolean().catch(false),
     nome_ia: z.string().trim().min(1).max(120).catch("Assistente Virtual"),
     por_agente: z.boolean().catch(false),
+    nome_alternativo: z.string().trim().min(1).max(120).regex(/^[^*\r\n]+$/).nullable().optional().catch(null),
   })
-  .catch({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false });
+  .catch({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false, nome_alternativo: null });
 
 /**
  * Lê a config de `organizations.settings`. Nunca lança: um jsonb torto não pode
@@ -73,7 +82,13 @@ export function configAssinatura(settings: unknown): ConfigAssinatura {
       ? (settings as Record<string, unknown>)
       : undefined;
   const parsed = assinaturaSchema.parse(raiz?.assinatura_mensagens ?? {});
-  return { humanos: parsed.humanos, ia: parsed.ia, nomeIa: parsed.nome_ia, porAgente: parsed.por_agente };
+  return {
+    humanos: parsed.humanos,
+    ia: parsed.ia,
+    nomeIa: parsed.nome_ia,
+    porAgente: parsed.por_agente,
+    nomeAlternativo: parsed.nome_alternativo ?? null,
+  };
 }
 
 /**
@@ -149,6 +164,14 @@ export const assinaturaEntradaSchema = z
       .regex(/^[^*\r\n]+$/),
     /** Ausente = mantém o que está gravado (cliente da API anterior ao #3310). */
     por_agente: z.boolean().optional(),
+    /** Nome do "Assinar como…" por 1 hora. Vazio/`null` desliga; ausente mantém o gravado. */
+    nome_alternativo: z
+      .string()
+      .trim()
+      .max(120)
+      .regex(/^[^*\r\n]*$/)
+      .nullable()
+      .optional(),
   })
   .strict();
 

@@ -20,6 +20,8 @@ export interface AssinaturaConfig {
   nome_ia: string;
   /** #3310: a IA assina com o nome de cada agente (desligado = `nome_ia`). */
   por_agente: boolean;
+  /** Nome do "Assinar como…" por 1 hora numa conversa. Vazio = desligado. */
+  nome_alternativo: string;
 }
 
 export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
@@ -92,6 +94,23 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
             onChange={(e) => setForm((f) => ({ ...f, nome_ia: e.target.value }))}
           />
           <p className="text-xs text-muted-foreground">{t("Sem asteriscos nem quebra de linha.")}</p>
+        </div>
+        <div className="max-w-sm space-y-1">
+          <Label htmlFor="assinatura-nome-alternativo">{t("Nome alternativo do atendente")}</Label>
+          <Input
+            id="assinatura-nome-alternativo"
+            data-testid="assinatura-nome_alternativo"
+            value={form.nome_alternativo}
+            maxLength={120}
+            disabled={isPending}
+            placeholder={t("Ex.: Diógenes Fidel")}
+            onChange={(e) => setForm((f) => ({ ...f, nome_alternativo: e.target.value }))}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "Na conversa, o atendente pode assinar com este nome por 1 hora; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.",
+            )}
+          </p>
         </div>
         <label className="flex cursor-pointer items-start gap-3">
           <input

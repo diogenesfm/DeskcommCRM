@@ -56,3 +56,30 @@ export function dataEHoraCompletas(iso: string | null | undefined, locale: Local
   if (Number.isNaN(quando.getTime())) return "";
   return format(quando, "dd/MM/yyyy HH:mm", { locale });
 }
+
+/**
+ * A HORA EM QUE A MENSAGEM CHEGOU, para a Fila.
+ *
+ * Na Fila a pílula já diz há quanto tempo o cliente espera ("Aguardando há 1
+ * dia"), e o canto repetia a mesma distância ("1 dia"). O canto passa a dizer
+ * QUANDO a mensagem chegou, sempre com a hora:
+ *
+ *   hoje   → `20:43`;
+ *   ontem  → `Ontem 20:43` (a palavra vem de `rotuloOntem`, traduzida por quem chama);
+ *   antes  → `07/12 20:43`.
+ */
+export function horaDoEnvio(
+  iso: string | null | undefined,
+  rotuloOntem: string,
+  agora: Date = new Date(),
+): string {
+  if (!iso) return "";
+  const quando = new Date(iso);
+  if (Number.isNaN(quando.getTime())) return "";
+  const hora = format(quando, "HH:mm");
+  if (quando.toDateString() === agora.toDateString()) return hora;
+  const ontem = new Date(agora.getTime());
+  ontem.setDate(ontem.getDate() - 1);
+  if (quando.toDateString() === ontem.toDateString()) return `${rotuloOntem} ${hora}`;
+  return `${format(quando, "dd/MM")} ${hora}`;
+}

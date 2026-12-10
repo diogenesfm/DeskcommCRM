@@ -72,7 +72,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     tokens: 242,
     motivo: "ferramenta nova de reabertura por token (#4517), medida na criação (2026-11-12)",
   },
-  "crm_list_conversations": { tokens: 283, motivo: BASE },
+  "crm_list_conversations": { tokens: 337, motivo: "melhorias de dez/2026: filtro `grupos_de_gestao` (os grupos do time, lidos e escritos pelo MCP) e a frase que diz como ler e escrever neles" },
   "crm_get_conversation": { tokens: 228, motivo: BASE },
   "crm_get_conversation_history": {
     tokens: 240,
@@ -296,8 +296,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // (#5311, @fcostamil-hub). MEDIDO no merge com a main de 2026-11-27 (`795f5f2379`, que tinha
 // 48071): 48530 = 48071 + 459, não somado à mão.
 // +251 de `crm_list_relatorios_da_equipe` (avisos e relatórios da equipe, PR 15 do fork),
-// só leitura e só admin. MEDIDO na main do fork de 2026-12-08 (`bef49a6d3`): 48781 = 48530 + 251.
-const TETO_TOTAL = 48781;
+// só leitura e só admin, e +54 de `crm_list_conversations` (filtro `grupos_de_gestao`, PR 18).
+// MEDIDO no merge com a main de 2026-12-10 (`354b904f5`, que tinha 48584): 48835 = 48584 + 251.
+const TETO_TOTAL = 48835;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

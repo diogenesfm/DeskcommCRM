@@ -33,6 +33,8 @@ import { useGruposDeRespostas, useMessageTemplates } from "@/hooks/inbox/useMess
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { useSendMessage } from "@/hooks/inbox/useSendMessage";
+import { FigurinhasButton } from "@/components/inbox/composer/FigurinhasButton";
+import { SoComQueryClient } from "@/components/inbox/SoComQueryClient";
 import { useUploadMedia, type DestinoDoUpload } from "@/hooks/inbox/useUploadMedia";
 import { useRascunhoAssistido } from "@/hooks/inbox/useRascunhoAssistido";
 import { imagemDoClipboard } from "@/lib/inbox/clipboard-image";
@@ -1288,6 +1290,24 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             onPickContact={mode === "reply" ? () => setContactPickerOpen(true) : undefined}
             onAgendar={agendamentoLigado && mode === "reply" ? () => setAgendaAberta(true) : undefined}
           />
+          {mode === "reply" && (
+            <SoComQueryClient>
+            <FigurinhasButton
+              disabled={respostaBarrada}
+              onEnviar={async (figurinhaId) => {
+                const preparada = await apiClient.post<{
+                  data: { media_storage_path: string; media_mime: string };
+                }>(`/api/v1/figurinhas/${figurinhaId}/preparar`, { conversation_id: conversationId });
+                await send.mutateAsync({
+                  conversation_id: conversationId,
+                  type: "sticker",
+                  media_storage_path: preparada.data.media_storage_path,
+                  media_mime: preparada.data.media_mime,
+                });
+              }}
+            />
+            </SoComQueryClient>
+          )}
           <EmojiButton
             disabled={isDisabled}
             onPick={(emoji) => {

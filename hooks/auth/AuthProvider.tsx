@@ -113,6 +113,11 @@ export function useAuth(): AuthCtx {
   return ctx;
 }
 
+/** Como `useAuth`, mas devolve `null` fora do `<AuthProvider>` em vez de lançar. */
+export function useAuthOpcional(): AuthCtx | null {
+  return useContext(Ctx);
+}
+
 export function useUser(): AuthUser {
   return useAuth().user;
 }

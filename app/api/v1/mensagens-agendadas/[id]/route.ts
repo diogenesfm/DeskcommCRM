@@ -17,6 +17,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
   editarAgendamentoSchema,
+  midiaDoAgendamentoDaEmpresa,
+  motivoDoConteudoInvalido,
   motivoRegraInvalida,
   proximoScheduledAtDaEdicao,
   regraDoCorpo,
@@ -62,6 +64,13 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     });
   }
   const v = parsed.data;
+  const conteudoInvalido = motivoDoConteudoInvalido(v.body, v.midia);
+  if (conteudoInvalido) {
+    return fail("validation_failed", "Escreva a mensagem ou anexe um arquivo.", 422, { requestId, details: { motivo: conteudoInvalido } });
+  }
+  if (v.midia && !midiaDoAgendamentoDaEmpresa(v.midia.path, auth.org.orgId)) {
+    return fail("validation_failed", "Anexo inválido.", 422, { requestId, details: { motivo: "midia_fora_da_empresa" } });
+  }
   const regra = regraDoCorpo(v);
   const motivo = motivoRegraInvalida(regra);
   if (motivo) return fail("validation_failed", "Confira a recorrência e as datas.", 422, { requestId, details: { motivo } });
@@ -90,6 +99,16 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       termino_local: v.termino_local ?? null,
       tz: v.tz,
       se_desconectado: v.se_desconectado,
+      // `undefined` = a tela não mexeu no anexo; `null` = tirou.
+      ...(v.midia !== undefined
+        ? {
+            midia_path: v.midia?.path ?? null,
+            midia_tipo: v.midia?.tipo ?? null,
+            midia_mime: v.midia?.mime ?? null,
+            midia_nome: v.midia?.nome ?? null,
+            midia_tamanho: v.midia?.tamanho ?? null,
+          }
+        : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

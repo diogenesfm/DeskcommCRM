@@ -115,10 +115,16 @@ export function GruposSheet({
     acao: "ligar" | "desligar";
   } | null>(null);
 
+  const [automaticos, setAutomaticos] = useState<boolean | null>(null);
+  const [trocandoAutomaticos, setTrocandoAutomaticos] = useState(false);
+
   const carregar = useCallback(async () => {
     setErro(null);
     const res = await fetch(`/api/v1/channel-sessions/${channelId}/groups`);
-    const j = (await res.json().catch(() => null)) as { data?: Grupo[] } | null;
+    const j = (await res.json().catch(() => null)) as {
+      data?: Grupo[];
+      meta?: { grupos_automaticos?: boolean };
+    } | null;
     if (!res.ok || !j?.data) {
       setErro(
         res.status === 502
@@ -128,11 +134,29 @@ export function GruposSheet({
       return;
     }
     setGrupos(j.data);
+    if (typeof j.meta?.grupos_automaticos === "boolean") setAutomaticos(j.meta.grupos_automaticos);
   }, [channelId, t]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  async function alternarAutomaticos(ligar: boolean) {
+    setTrocandoAutomaticos(true);
+    setErro(null);
+    const res = await fetch(`/api/v1/channel-sessions/${channelId}/groups/todos`, { method: ligar ? "POST" : "DELETE" });
+    setTrocandoAutomaticos(false);
+    if (!res.ok) {
+      setErro(
+        res.status === 502
+          ? t("O WhatsApp deste número não respondeu. Confira se ele está conectado e tente de novo.")
+          : t("Não consegui salvar."),
+      );
+      return;
+    }
+    setAutomaticos(ligar);
+    await carregar();
+  }
 
   async function gravar(g: Grupo, enabled: boolean) {
     setSalvando(g.chatId);
@@ -273,6 +297,23 @@ export function GruposSheet({
         </SheetHeader>
 
         <div className="flex flex-col gap-2 pb-2 pt-3">
+          {automaticos !== null && (
+            <label className="flex items-start gap-2 rounded-md border p-2 text-xs" data-testid="grupos-automaticos">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={automaticos}
+                disabled={trocandoAutomaticos}
+                onChange={(e) => void alternarAutomaticos(e.target.checked)}
+              />
+              <span>
+                <span className="block font-medium">{t("Todos os grupos aparecem na Inbox")}</span>
+                <span className="block text-muted-foreground">
+                  {t("Liga todos os grupos deste número e os grupos novos entram sozinhos na primeira mensagem. Grupo desligado à mão continua fora.")}
+                </span>
+              </span>
+            </label>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="outline" size="sm" onClick={() => void carregar()}>
               {t("Atualizar lista")}

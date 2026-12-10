@@ -28,6 +28,7 @@ import { configAssinatura } from "@/lib/messaging/assinatura";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { regrasDeCliente, telefoneDeFichaVaziaLigado, nomeInformadoLigado, duplicadosPorNomeLigado } from "@/lib/schemas/settings";
 import { AssinaturaForm } from "./_assinatura-form";
+import { HistoricoDoAssinarComo } from "./_historico-assinar-como";
 import { ClientePelaVenda } from "./_clientePelaVenda";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
@@ -78,6 +79,7 @@ export default async function AtendimentoSettingsPage() {
     ia: assinatura.ia,
     nome_ia: assinatura.nomeIa,
     por_agente: assinatura.porAgente,
+    nome_alternativo: assinatura.nomeAlternativo ?? "",
   };
   // #2593 — a opção lida pela MESMA régua que o servidor aplica
   // (`telefoneDeFichaVaziaLigado`): a tela não pode mostrar ligado o que o
@@ -133,6 +135,7 @@ export default async function AtendimentoSettingsPage() {
       />
       <ChannelRoutingForm initial={channels} setores={setores?.data ?? undefined} />
       <AssinaturaForm initial={assinaturaInicial} />
+      {activeOrg.role === "admin" && <HistoricoDoAssinarComo />}
       <NomeInformado ligada={nomeInformadoLigado({ crm: settings.crm })} idioma={idioma} podeMudar={podeAdministrarEmpresa(user, activeOrg)} />
       <TelefoneDeFichaVazia
         ligada={telefoneDeFichaVazia}

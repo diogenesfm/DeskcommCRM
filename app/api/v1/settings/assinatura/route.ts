@@ -39,7 +39,10 @@ export async function GET(): Promise<Response> {
   const lido = await lerSettings(authz.org.orgId);
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
   const c = configAssinatura(lido.settings);
-  return ok({ humanos: c.humanos, ia: c.ia, nome_ia: c.nomeIa, por_agente: c.porAgente }, { requestId });
+  return ok(
+    { humanos: c.humanos, ia: c.ia, nome_ia: c.nomeIa, por_agente: c.porAgente, nome_alternativo: c.nomeAlternativo },
+    { requestId },
+  );
 }
 
 export async function PATCH(req: NextRequest): Promise<Response> {
@@ -61,7 +64,16 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   const lido = await lerSettings(authz.org.orgId);
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
   // `por_agente` ausente (cliente anterior ao #3310) mantém o que está gravado.
-  const nova = { ...parsed.data, por_agente: parsed.data.por_agente ?? configAssinatura(lido.settings).porAgente };
+  const gravada = configAssinatura(lido.settings);
+  const nova = {
+    ...parsed.data,
+    por_agente: parsed.data.por_agente ?? gravada.porAgente,
+    // Ausente mantém; vazio desliga o "Assinar como…".
+    nome_alternativo:
+      parsed.data.nome_alternativo === undefined
+        ? gravada.nomeAlternativo
+        : parsed.data.nome_alternativo?.trim() || null,
+  };
 
   // Cliente admin: a RLS de `organizations` só deixa platform admin escrever.
   const { error } = await createAdminClient()

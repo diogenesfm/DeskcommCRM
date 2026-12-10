@@ -10,6 +10,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { requireRole } from "@/lib/auth/require-role";
+import { gruposAutomaticos } from "@/lib/grupos/ligar-todos";
 import { alternarGrupo, criarDepsDeGrupos, definirIaDoGrupo, GrupoError, listarGruposDoNumero } from "@/lib/grupos/servico";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
@@ -105,7 +106,10 @@ async function listarGrupos(
       organizationId,
       channelSessionId: id.data,
     });
-    return ok(grupos, { requestId });
+    // A chave "todos os grupos aparecem na Inbox" vai junto, em `meta`: a tela
+    // lê tudo numa chamada só. Falha ao ler a chave não derruba a lista.
+    const automaticos = await gruposAutomaticos(db, organizationId, id.data).catch(() => false);
+    return ok(grupos, { requestId, meta: { grupos_automaticos: automaticos } });
   } catch (err) {
     return falhaDeGrupo(err, requestId);
   }

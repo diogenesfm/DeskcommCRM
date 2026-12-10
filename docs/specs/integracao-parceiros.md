@@ -58,7 +58,7 @@ Decisões:
 Na primeira mensagem de um contato que chega pelo número do programa, o CRM procura um código e grava em `contacts.custom_fields`:
 
 - `parceiros_codigo`: o código, em maiúsculas.
-- `parceiros_codigo_tipo`: `voucher` (`VCH-XXXXXX`), `paciente` (`PAC-XXXXX`) ou `parceiro` (`AAA-000`).
+- `parceiros_codigo_tipo`: `voucher` (`ELX-XXXXXX`), `paciente` (`PAC-XXXXX`) ou `parceiro` (`AAA-000`).
 
 O primeiro código vence; um código já gravado não é trocado.
 
