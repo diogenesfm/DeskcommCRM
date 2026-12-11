@@ -90,6 +90,7 @@ const FORA_DE_INTERFACE: Record<string, string> = {
   // da interface faria um documento de conformidade mudar de forma conforme
   // quem apertou o botão.
   "lib/lgpd/pdf-renderer.tsx": "documento legal brasileiro: a data acompanha a lei, não a interface",
+  "lib/followup-de-anuncios/auditoria.ts": "transcrição que vai ao modelo na auditoria: o prompt é em português, não é tela",
 };
 
 function arquivos(dir: string, acc: string[] = []): string[] {

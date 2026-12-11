@@ -100,6 +100,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   // volta do Google não tem, e não pode ter, o cookie.
   /^\/api\/v1\/plataformas-de-anuncio\/google\/callback$/,
   /^\/api\/v1\/integrations\/nuvemshop\/callback$/,
+  // Programa de Parceiros: quem chama é o servidor do sistema de Parceiros, com
+  // `Authorization: Bearer <PARCEIROS_TOKEN>` conferido DENTRO da rota (como
+  // `tenants/provision`). Âncora `$`: nenhum sub-path nasce público de carona.
+  /^\/api\/v1\/integrations\/parceiros\/whatsapp$/,
   /^\/api\/internal\//,
   // `/api/mcp` e o OAuth dele (`/api/mcp/oauth/{register,authorize,token,revoke}`,
   // migration 9390): bearer ou nenhuma sessão por natureza. A autoridade mora

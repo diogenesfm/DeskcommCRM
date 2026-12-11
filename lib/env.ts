@@ -135,6 +135,21 @@ const schema = z.object({
    */
   TENANT_PROVISIONING_SECRET: z.string().optional().default(""),
 
+  /**
+   * Integração com o Programa de Parceiros (docs/specs/integracao-parceiros.md).
+   * Vazio = desligada: a rota responde 503 e nenhum aviso de etapa sai.
+   *
+   * `PARCEIROS_TOKEN` é o Bearer que o sistema de Parceiros manda ao pedir um
+   * envio (mínimo de 32 caracteres). A ORGANIZAÇÃO e o NÚMERO vêm daqui, nunca do
+   * corpo do pedido. `CRM_TOKEN_PARCEIROS` vai no cabeçalho `x-token-crm` dos
+   * avisos de etapa que o CRM manda para `PARCEIROS_EVENTOS_URL`.
+   */
+  PARCEIROS_TOKEN: z.string().optional().default(""),
+  PARCEIROS_ORGANIZATION_ID: z.string().optional().default(""),
+  PARCEIROS_CHANNEL_SESSION_ID: z.string().optional().default(""),
+  CRM_TOKEN_PARCEIROS: z.string().optional().default(""),
+  PARCEIROS_EVENTOS_URL: z.string().optional().default(""),
+
   // Laboratório local de extensões: origem HTTP exata em 127.0.0.1. O cliente
   // recusa a exceção se a URL do app não for loopback. Vazio mantém HTTPS público.
   EXTENSIONS_LOCAL_CATALOG_ORIGIN: z.string().optional().default(""),

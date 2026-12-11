@@ -1,6 +1,6 @@
 # Sincronizar com o WhatsApp e catálogo do WhatsApp Business
 
-Migration `9519`. Pedido do dono em 02/12/2026: um botão para sincronizar uma conversa, um para todas, o status (lida, não lida, marcada como não lida, etiquetas) e a ligação com o catálogo do WhatsApp Business.
+Migration `9629`. Pedido do dono em 02/12/2026: um botão para sincronizar uma conversa, um para todas, o status (lida, não lida, marcada como não lida, etiquetas) e a ligação com o catálogo do WhatsApp Business.
 
 ## O que o servidor do canal permite
 

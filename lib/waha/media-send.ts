@@ -27,6 +27,11 @@ export function wahaSendPlanFor(kind: string, media: OutboundMedia): WahaSendPla
         endpoint: "sendVideo",
         payload: { file, convert: true, ...(media.caption ? { caption: media.caption } : {}) },
       };
+    // Figurinha (melhorias de dez/2026): o WAHA desta instalação não tem um
+    // envio de figurinha confirmado; a WebP sai como imagem, que o WhatsApp
+    // mostra inteira, em vez de como documento (o `sendFile` de antes).
+    case "sticker":
+      return { endpoint: "sendImage", payload: { file } };
     case "audio":
       return { endpoint: "sendVoice", payload: { file, convert: true } };
     default:

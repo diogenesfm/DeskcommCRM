@@ -81,6 +81,7 @@ import { applyReactivityEvent, createSupabaseReactivityClient } from "@/lib/foll
 import { aplicarRespostaNaCampanha } from "@/lib/campanhas/resposta";
 import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
 import { capturarRespostaDeSatisfacao } from "@/lib/atendimento/satisfacao";
+import { capturarCodigoDeIndicacao } from "@/lib/integracoes/parceiros/captura";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -245,6 +246,10 @@ export async function aplicarEfeitosPosEntrada(
   if (await desviadaPorModulo(admin, entrada)) return;
 
   const atribuicaoDaMensagem = await guardarOrigemDaPagina(admin, entrada);
+  // Programa de Parceiros: o código de indicação da primeira mensagem vai para o
+  // contato ANTES do card nascer, para o aviso "contato" já sair com ele. Só no
+  // número configurado; desligado, sai sem tocar o banco. Nunca lança.
+  await capturarCodigoDeIndicacao(admin, entrada);
   await abrirDemanda(admin, entrada, atribuicaoDaMensagem);
   await avaliarCampanha(admin, entrada);
   const sinal = {

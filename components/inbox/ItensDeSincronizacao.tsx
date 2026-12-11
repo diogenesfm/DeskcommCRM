@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Itens do menu da conversa (9519): "Sincronizar com o WhatsApp" (etiquetas e
- * mensagens antigas deste chat) e "Marcar como não lida" (no CRM e no celular).
- * Só aparecem na conversa do WhatsApp conectado por QR code.
+ * Item do menu da conversa (9629): "Sincronizar com o WhatsApp" (etiquetas e
+ * mensagens antigas deste chat). Só aparece na conversa do WhatsApp conectado
+ * por QR code. O "Marcar como não lida" mora em `AcoesExtrasDaConversa` (vale
+ * para todo canal); a rota dele também marca no celular quando dá.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { ArrowsClockwise, EnvelopeSimple } from "@/lib/ui/icons";
+import { ArrowsClockwise } from "@/lib/ui/icons";
 
 type Mensagens =
   | { status: "concluida" | "rodando" | "erro"; gravadas: number }
@@ -61,16 +62,6 @@ export function ItensDeSincronizacao({ conversationId }: { conversationId: strin
     }
   }
 
-  async function marcarNaoLida() {
-    try {
-      await apiClient.post(`/api/v1/conversations/${conversationId}/mark-unread`, {});
-      toast.success(t("Conversa marcada como não lida."));
-    } catch {
-      toast.error(t("Não foi possível marcar como não lida."));
-    } finally {
-      await qc.invalidateQueries();
-    }
-  }
 
   return (
     <>
@@ -78,10 +69,6 @@ export function ItensDeSincronizacao({ conversationId }: { conversationId: strin
       <DropdownMenuItem disabled={sincronizando} onSelect={() => void sincronizar()} data-testid="sincronizar-conversa">
         <ArrowsClockwise size={16} aria-hidden className="mr-2" />
         {t("Sincronizar com o WhatsApp")}
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => void marcarNaoLida()} data-testid="marcar-nao-lida">
-        <EnvelopeSimple size={16} aria-hidden className="mr-2" />
-        {t("Marcar como não lida")}
       </DropdownMenuItem>
     </>
   );

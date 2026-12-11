@@ -39,8 +39,11 @@ import { avisoDeHandoffHandler } from "@/lib/escalacao/aviso-de-handoff.handler"
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agendamento.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
+import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
+import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
+import { leituraDaConversaHandler } from "@/lib/followup-de-anuncios/leitura.handler";
 import { registerHandler } from "@/lib/event-log/dispatcher";
 
 let _registered = false;
@@ -95,6 +98,11 @@ export function ensureHandlersRegistered(): void {
   // do negócio ganho (#1477). Antes de todo consumidor que sai por rede de
   // terceiro, pelo mesmo critério dos vizinhos de cima.
   registerHandler(comandaDoGanhoHandler);
+  // Follow-up de anúncios: lê a mensagem da equipe (orçamento, agendamento,
+  // pagamento confirmado) e grava a situação do contato. Escrita curta no banco;
+  // quando a organização liga "mover no funil", o efeito sai pelos caminhos da
+  // agenda e do encerramento, e as conversões pelos consumidores de `lead.*`.
+  registerHandler(leituraDaConversaHandler);
   registerHandler(followupGatilhoPresencaHandler);
   registerHandler(mediaPersistHandler);
   registerHandler(mediaDeriveHandler);
@@ -132,5 +140,11 @@ export function ensureHandlersRegistered(): void {
   registerHandler(conversaoDeEtapaMetaHandler);
   registerHandler(conversaoDeNascimentoMetaHandler);
   registerHandler(conversaoDeCliqueMetaHandler);
+  // Programa de Parceiros: os dois saem por rede de terceiro (WhatsApp e a
+  // função do sistema de Parceiros) e consomem eventos que já têm quem escreva
+  // no banco antes — ficam no fim, pelo mesmo critério dos de cima. Desligados
+  // (sem as variáveis), devolvem `skipped` sem tocar o banco.
+  registerHandler(parceirosFilaHandler);
+  registerHandler(parceirosAvisosDeEtapaHandler);
   _registered = true;
 }

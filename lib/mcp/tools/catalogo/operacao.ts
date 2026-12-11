@@ -230,5 +230,9 @@ export const TOOLS_OPERACAO = declararTools([
     oQueToca: "Relatórios da equipe",
     risco: "seguro",
     pacotes: ["organizar"],
+    // Restrição DELIBERADA: são números de desempenho de funcionários, lidos pelo
+    // Quadro de Metas por um conector de admin (a rota exige `admin`). O agente
+    // que atende cliente nunca monta esta capacidade no turno.
+    apenasHumano: true,
   },
 ]);

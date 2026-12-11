@@ -106,6 +106,7 @@ import {
   codigoDaFalhaDeEnvio,
 } from "@/lib/channels/falha-de-envio";
 import { aplicarAssinatura, configAssinatura, linhaDeAssinatura } from "@/lib/messaging/assinatura";
+import { assinaturaTemporariaAtiva } from "@/lib/messaging/assinatura-temporaria";
 import { nomeDoAgenteDeIA } from "@/lib/messaging/nome-do-agente-de-ia";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
@@ -1018,6 +1019,16 @@ export async function sendMessageHandler(
       let nomeDoAtendente: string | null = null;
       if (origemDoEmissor === "user" && ctx.actor.type === "user") {
         nomeDoAtendente = (await nomesDosAtendentes(ctx.organization_id, [ctx.actor.id])).get(ctx.actor.id) ?? null;
+        // "Assinar como…" por 1 hora nesta conversa: vence o nome do atendente
+        // enquanto não expira. Leitura que falha cai no nome de sempre.
+        if (configAss.nomeAlternativo && isServiceRoleConfigured()) {
+          const temporaria = await assinaturaTemporariaAtiva(createAdminClient(), {
+            organizationId: ctx.organization_id,
+            conversationId: input.conversation_id,
+            userId: ctx.actor.id,
+          }).catch(() => null);
+          if (temporaria) nomeDoAtendente = temporaria.nome;
+        }
       }
       // #3310: com `por_agente` ligado, a IA assina com o nome do AGENTE QUE
       // ENVIOU (`ai_agents.name`) — com dois agentes no mesmo número, o cliente

@@ -627,7 +627,7 @@ export function ingestaoLeCitacaoDoAviso(provider: string | null | undefined): b
 }
 
 /**
- * A conversa deste canal pode ser sincronizada com o celular (9519)? Falso para
+ * A conversa deste canal pode ser sincronizada com o celular (9629)? Falso para
  * provider fora da matriz: na dúvida, o menu não oferece o que não funciona.
  */
 export function canalSincronizaComOCelular(provider: string | null | undefined): boolean {

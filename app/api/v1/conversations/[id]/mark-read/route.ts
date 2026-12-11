@@ -34,7 +34,7 @@ export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> 
   const authz = await requireRole("agent", { requestId, resource: "conversations" });
   if (!authz.ok) return authz.response;
 
-  // Lida no CRM = lida no celular (9519), mas só quando havia não lida: o inbox
+  // Lida no CRM = lida no celular (9629), mas só quando havia não lida: o inbox
   // chama esta rota toda vez que a conversa fica em foco, e o visto não precisa
   // ser reenviado a cada abertura.
   const { data: antes } = await supabase

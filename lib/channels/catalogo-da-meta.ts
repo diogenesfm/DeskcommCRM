@@ -1,6 +1,6 @@
 /**
  * O catálogo do Gerenciador de Comércio da Meta como FONTE do catálogo do CRM
- * (migration 9519). É o mesmo catálogo que aparece no WhatsApp Business.
+ * (migration 9629). É o mesmo catálogo que aparece no WhatsApp Business.
  *
  * ─── Por que entra pelo feed, e não por um caminho novo ─────────────────────
  *
@@ -121,7 +121,7 @@ export async function buscarCatalogoDaMeta(
   return { ok: true, texto: JSON.stringify(registros) };
 }
 
-/** As colunas da fonte que a leitura da Meta usa (`catalog_feed_sources`, 9519). */
+/** As colunas da fonte que a leitura da Meta usa (`catalog_feed_sources`, 9629). */
 export interface FonteDaMeta {
   meta_catalog_id: string | null;
   meta_token_cifrado: unknown;

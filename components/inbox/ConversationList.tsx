@@ -116,10 +116,19 @@ export function ConversationList({
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
   // — e foi por ele que "Não lidos" virou ilha, fora da cerca que vigia os demais.
-  const items = useMemo(
-    () => (q.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[],
-    [q.data],
-  );
+  //
+  // CONVERSAS FIXADAS (melhorias de dez/2026) sobem para o topo do que já veio,
+  // na ordem em que foram fixadas (a mais recente em cima). Na Fila não: lá a
+  // ordem É a posição de espera, e mexer nela desnumeraria a fila.
+  const items = useMemo(() => {
+    const todas = (q.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[];
+    if (isQueue) return todas;
+    const fixadas = todas
+      .filter((c) => c.fixada_em)
+      .sort((a, b) => (b.fixada_em ?? "").localeCompare(a.fixada_em ?? ""));
+    if (fixadas.length === 0) return todas;
+    return [...fixadas, ...todas.filter((c) => !c.fixada_em)];
+  }, [q.data, isQueue]);
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
   // (not render-time call) — invoking onVisibleChange during render triggers

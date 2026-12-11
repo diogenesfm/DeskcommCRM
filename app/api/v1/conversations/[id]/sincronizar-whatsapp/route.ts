@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/conversations/[id]/sincronizar-whatsapp — o botão "Sincronizar"
- * da conversa (migration 9519): etiquetas do WhatsApp Business e mensagens
+ * da conversa (migration 9629): etiquetas do WhatsApp Business e mensagens
  * antigas deste chat. A regra mora em `lib/channels/sincronizar/conversa.ts`.
  */
 import { randomUUID } from "node:crypto";

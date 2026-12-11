@@ -186,7 +186,7 @@ async function lerHistorico(
     .eq("organization_id", organizationId)
     .eq("channel_session_id", id)
     .eq("origem", "manual")
-    // A sincronização de UMA conversa (9519) não é a importação do número.
+    // A sincronização de UMA conversa (9629) não é a importação do número.
     .is("chat_id", null)
     .order("created_at", { ascending: false })
     .limit(1)

@@ -37,7 +37,7 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
   const [origem, setOrigem] = React.useState<"url" | "meta">(ehMeta ? "meta" : "url");
   const [url, setUrl] = React.useState(ehMeta ? "" : (fonte?.url ?? ""));
   const [formato, setFormato] = React.useState<"json" | "csv">(fonte?.formato === "csv" ? "csv" : "json");
-  // Catálogo do WhatsApp Business (9519): o ID e o token. O token nunca volta
+  // Catálogo do WhatsApp Business (9629): o ID e o token. O token nunca volta
   // do servidor; em branco, a rota usa o que está guardado para este catálogo.
   const [catalogId, setCatalogId] = React.useState(fonte?.metaCatalogId ?? "");
   const [token, setToken] = React.useState("");

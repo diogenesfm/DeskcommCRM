@@ -61,6 +61,23 @@ Cada destinatário recebe a **própria** mensagem agendada, na própria conversa
 
 Mudança no agendamento atual: hoje ele guarda só texto (`body`, até 4.096 caracteres). Ganha um anexo opcional (`midia_path`, `midia_tipo`, `midia_legenda`, `como_voz`), guardado no Storage depois do antivírus e enviado por `media-send.ts` na hora marcada.
 
+### 2.1 Risco de bloqueio e variação de horário (08/12/2026)
+
+O número pessoal entra por QR code, fora da API oficial da Meta. O dono pediu rotinas semanais e mensais em pouco volume, em horários diferentes, só para o time, e um aviso na tela quando o agendamento aumentar o risco de bloqueio.
+
+- **Painel de risco** no Novo aviso (`lib/avisos-equipe/risco.ts`, `components/avisos-equipe/RiscoDoAviso.tsx`): baixo, atenção ou alto, com o motivo de cada alerta.
+  - Mais de 10 pessoas no mesmo aviso pede atenção; mais de 20 é risco alto.
+  - Mesmo texto para várias pessoas sem `{nome}`.
+  - Link no texto (alto quando vai para mais de 10 pessoas).
+  - Fora das 8h às 21h.
+  - Repetição diária para mais de 5 pessoas.
+  - Repetição sem variação de horário.
+  - O mesmo arquivo para mais de 10 pessoas.
+  - Volume do dia: o que a empresa já tem agendado para aquela data (`GET /api/v1/avisos-equipe/volume`) mais este aviso; acima de 30 pede atenção, acima de 60 é alto.
+  - O painel não bloqueia nada. Com risco alto, a tela pede uma confirmação antes de agendar.
+- **Variação de horário** (`mensagens_agendadas.variacao_min`, migration 9626): cada envio sai num minuto sorteado entre o horário marcado e até 5, 10, 20 ou 30 minutos depois (padrão 10 na tela). O sorteio é feito na criação e a cada ocorrência da série, pelo cron; a régua da série não muda, então a variação não se acumula.
+- **Espaço sorteado entre pessoas:** de 1 a 3 minutos (antes, 1 minuto fixo), para o lote não sair num ritmo de robô.
+
 ### 3. Gerar com o Claude
 
 - O dono cadastra a chave da Anthropic (criada em console.anthropic.com) em **IA › Credenciais**, na empresa Pessoal. A chave fica cifrada; nunca aparece de novo na tela.

@@ -72,7 +72,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     tokens: 242,
     motivo: "ferramenta nova de reabertura por token (#4517), medida na criação (2026-11-12)",
   },
-  "crm_list_conversations": { tokens: 283, motivo: BASE },
+  "crm_list_conversations": { tokens: 337, motivo: "melhorias de dez/2026: filtro `grupos_de_gestao` (os grupos do time, lidos e escritos pelo MCP) e a frase que diz como ler e escrever neles" },
   "crm_get_conversation": { tokens: 228, motivo: BASE },
   "crm_get_conversation_history": {
     tokens: 240,
@@ -130,6 +130,11 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_automation_rules": { tokens: 99, motivo: BASE },
   "crm_list_automation_runs": { tokens: 229, motivo: BASE },
   "crm_list_team_members": { tokens: 154, motivo: BASE },
+  "crm_list_relatorios_da_equipe": {
+    tokens: 251,
+    motivo:
+      "capacidade nova (avisos e relatórios da equipe, PR 15 do fork): só leitura e só admin, alimenta o Quadro de Metas pelo conector; medida na criação (2026-12-08)",
+  },
   "crm_list_followups": { tokens: 472, motivo: BASE },
   "crm_list_at_risk_leads": {
     tokens: 255,
@@ -290,7 +295,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +459 em `crm_close_conversation` com as pré-condições de encerramento seguro condicional
 // (#5311, @fcostamil-hub). MEDIDO no merge com a main de 2026-11-27 (`795f5f2379`, que tinha
 // 48071): 48530 = 48071 + 459, não somado à mão.
-const TETO_TOTAL = 48530;
+// +251 de `crm_list_relatorios_da_equipe` (avisos e relatórios da equipe, PR 15 do fork),
+// só leitura e só admin, e +54 de `crm_list_conversations` (filtro `grupos_de_gestao`, PR 18).
+// MEDIDO no merge com a main de 2026-12-10 (`354b904f5`, que tinha 48584): 48835 = 48584 + 251.
+const TETO_TOTAL = 48835;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

@@ -156,7 +156,7 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
 
   /** Mudar o interruptor refaz a prévia que está na tela, no escopo novo. */
   /**
-   * "Sincronizar todas" (9519): as etiquetas do WhatsApp Business de todas as
+   * "Sincronizar todas" (9629): as etiquetas do WhatsApp Business de todas as
    * conversas agora; depois, quando dá, a prévia da importação das mensagens
    * antigas do número, que o administrador confirma (o teto de custo continua).
    */

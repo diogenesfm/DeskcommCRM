@@ -1,5 +1,5 @@
 /**
- * Sincronizar UMA conversa com o WhatsApp conectado por QR code (migration 9519).
+ * Sincronizar UMA conversa com o WhatsApp conectado por QR code (migration 9629).
  *
  * Faz duas coisas, nesta ordem:
  *   1. Etiquetas: relê as etiquetas do chat no WhatsApp Business e troca as que

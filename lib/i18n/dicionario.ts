@@ -4903,6 +4903,9 @@ export const DICIONARIO: Traducoes = {
   "O provedor recusou a chave. Confira se ela está inteira e se a conta no provedor tem crédito.": {
     es: "El proveedor rechazó la clave. Revisa que esté completa y que la cuenta en el proveedor tenga crédito.",
   },
+  "Esta chave da Anthropic não pertence a nenhum workspace. No Console da Anthropic, crie a chave dentro de um workspace (o Default serve) e cole a nova aqui.": {
+    es: "Esta clave de Anthropic no pertenece a ningún workspace. En la Console de Anthropic, crea la clave dentro de un workspace (el Default sirve) y pega la nueva aquí.",
+  },
   "A TypeSafe recusou a chave. Confira se ela está inteira e se a conta na TypeSafe tem crédito.": {
     es: "TypeSafe rechazó la clave. Verifica que esté completa y que la cuenta en TypeSafe tenga crédito.",
   },
@@ -16119,6 +16122,45 @@ export const DICIONARIO: Traducoes = {
   "Este número foi excluído da Central de Conexões.": {
     es: "Este número fue eliminado de la Central de Conexiones.",
   },
+  "Amanhã": {
+    es: "Mañana",
+  },
+  "Semana que vem": {
+    es: "La próxima semana",
+  },
+  "Daqui 5 minutos": {
+    es: "En 5 minutos",
+  },
+  "Daqui 1 hora": {
+    es: "En 1 hora",
+  },
+  "Amanhã às 9h": {
+    es: "Mañana a las 9 h",
+  },
+  "Negrito (Ctrl+B)": {
+    es: "Negrita (Ctrl+B)",
+  },
+  "Itálico (Ctrl+I)": {
+    es: "Cursiva (Ctrl+I)",
+  },
+  "Tachado": {
+    es: "Tachado",
+  },
+  "Lista numerada": {
+    es: "Lista numerada",
+  },
+  "Lista com marcadores": {
+    es: "Lista con viñetas",
+  },
+  "Citação": {
+    es: "Cita",
+  },
+  "Formatação da mensagem": {
+    es: "Formato del mensaje",
+  },
+  "A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.": {
+    es: "El formato sigue el de WhatsApp: *negrita*, _cursiva_, ~tachado~. WhatsApp no tiene subrayado.",
+  },
   "Envio automático bloqueado pelo modo de teste do canal.": {
     es: "Envío automático bloqueado por el modo de prueba del canal.",
   },
@@ -23917,7 +23959,236 @@ export const DICIONARIO: Traducoes = {
   "Conexão privada: nem gestores nem leitores veem sem a marcação.": { es: "Conexión privada: ni gestores ni lectores ven sin estar marcados." },
   "Nenhuma pessoa na equipe além dos administradores.": { es: "Ninguna persona en el equipo además de los administradores." },
   "Salvar acesso": { es: "Guardar acceso" },
-  // Sincronizar com o WhatsApp e catálogo da Meta (9519).
+  // Follow-up de anúncios (docs/specs/followup-de-anuncios.md)
+  "Quem precisa de retorno, separado pelo que fazer. Contatos com venda, agendamento ou desfecho marcado saem da lista, e quem ficou sem conversa por mais tempo que o configurado também.": { es: "Quién necesita respuesta, separado por lo que hay que hacer. Los contactos con venta, cita o desenlace marcado salen de la lista, y también los que pasaron más tiempo sin conversación que el configurado." },
+  "Auditoria concluída": { es: "Auditoría concluida" },
+  "sugestões": { es: "sugerencias" },
+  "Semana de": { es: "Semana del" },
+  "Auditando… pode levar alguns minutos": { es: "Auditando… puede tardar unos minutos" },
+  "Auditar agora": { es: "Auditar ahora" },
+  "Nota média": { es: "Nota media" },
+  "Nenhuma auditoria ainda. Ligue a auditoria semanal em Configurar, ou clique em Auditar agora. Ela usa a chave da Anthropic de IA › Provedores.": { es: "Aún no hay auditorías. Activa la auditoría semanal en Configurar o haz clic en Auditar ahora. Usa la clave de Anthropic de IA › Proveedores." },
+  "Sugestões de melhoria": { es: "Sugerencias de mejora" },
+  "feita": { es: "hecha" },
+  "descartada": { es: "descartada" },
+  "Marcar como feita": { es: "Marcar como hecha" },
+  "Atendimentos auditados": { es: "Atenciones auditadas" },
+  "Primeira resposta": { es: "Primera respuesta" },
+  "Próxima mensagem sugerida": { es: "Próximo mensaje sugerido" },
+  "Só o administrador da empresa muda a configuração.": { es: "Solo el administrador de la empresa cambia la configuración." },
+  "Lista de follow-up": { es: "Lista de seguimiento" },
+  "Sai da lista depois de quantos dias sem conversa": { es: "Sale de la lista después de cuántos días sin conversación" },
+  "Retomar depois de quantas horas sem resposta do cliente": { es: "Retomar después de cuántas horas sin respuesta del cliente" },
+  "Texto sugerido para retomar": { es: "Texto sugerido para retomar" },
+  "Use {nome} para o primeiro nome do cliente. Quando a auditoria sugere uma mensagem para a conversa, ela aparece no lugar deste texto.": { es: "Usa {nome} para el primer nombre del cliente. Cuando la auditoría sugiere un mensaje para la conversación, aparece en lugar de este texto." },
+  "Leitura da conversa": { es: "Lectura de la conversación" },
+  "Ler as mensagens da equipe e mudar a situação sozinho": { es: "Leer los mensajes del equipo y cambiar la situación automáticamente" },
+  "Orçamento com R$ vira Orçamento enviado; agendado com data e hora vira Agendou; pagamento confirmado vira Fechou. A marcação feita à mão sempre vale.": { es: "Un presupuesto con R$ pasa a Presupuesto enviado; agendado con fecha y hora pasa a Agendó; pago confirmado pasa a Cerró. La marca hecha a mano siempre prevalece." },
+  "Levar a situação ao negócio no funil": { es: "Llevar la situación al negocio en el embudo" },
+  "Agendou move o negócio aberto para a etapa Agendado; Fechou ganha o negócio com o valor; Não fechou o perde com o motivo. As regras de Configurações › Conversões enviam esses passos ao Google Ads e à Meta.": { es: "Agendó mueve el negocio abierto a la etapa Agendado; Cerró gana el negocio con el valor; No cerró lo pierde con el motivo. Las reglas de Configuración › Conversiones envían estos pasos a Google Ads y a Meta." },
+  "Auditoria do atendimento": { es: "Auditoría de la atención" },
+  "Auditar as conversas uma vez por semana com o Claude": { es: "Auditar las conversaciones una vez por semana con Claude" },
+  "Até 40 conversas da semana ganham nota, achados e próxima mensagem sugerida, e a equipe recebe de 3 a 5 sugestões de melhoria. Usa a chave da Anthropic de IA › Provedores; nome e telefone do cliente não vão para a IA.": { es: "Hasta 40 conversaciones de la semana reciben nota, hallazgos y próximo mensaje sugerido, y el equipo recibe de 3 a 5 sugerencias de mejora. Usa la clave de Anthropic de IA › Proveedores; el nombre y el teléfono del cliente no van a la IA." },
+  "Quais conversas": { es: "Qué conversaciones" },
+  "Só as de anúncio e do site": { es: "Solo las de anuncios y del sitio" },
+  "Última auditoria": { es: "Última auditoría" },
+  "Esperando a equipe desde": { es: "Esperando al equipo desde" },
+  "Cliente sem responder": { es: "Cliente sin responder" },
+  "Retorno marcado para": { es: "Respuesta programada para" },
+  "Sugestão copiada. Cole na conversa e ajuste se precisar.": { es: "Sugerencia copiada. Pégala en la conversación y ajústala si hace falta." },
+  "Não consegui copiar. Selecione o texto e copie.": { es: "No pude copiar. Selecciona el texto y cópialo." },
+  "chegou em": { es: "llegó el" },
+  "Sugestão": { es: "Sugerencia" },
+  "Copiar sugestão": { es: "Copiar sugerencia" },
+  "Ninguém aqui agora.": { es: "Nadie aquí ahora." },
+  "Lista atualizada em": { es: "Lista actualizada el" },
+  "Situações": { es: "Situaciones" },
+  "Nenhum contato.": { es: "Ningún contacto." },
+  "chegou": { es: "llegó" },
+  "Venda": { es: "Venta" },
+  "Agendou em": { es: "Agendó el" },
+  "Lido da agenda do CRM": { es: "Leído de la agenda del CRM" },
+  "Lido da conversa": { es: "Leído de la conversación" },
+  "Contatos recebidos": { es: "Contactos recibidos" },
+  "Vendas efetuadas": { es: "Ventas realizadas" },
+  "Taxa de conversão": { es: "Tasa de conversión" },
+  "Receita registrada": { es: "Ingresos registrados" },
+  "Evolução por período": { es: "Evolución por período" },
+  "Agrupar por": { es: "Agrupar por" },
+  "Semanas": { es: "Semanas" },
+  "Meses": { es: "Meses" },
+  "Taxa": { es: "Tasa" },
+  "Receita": { es: "Ingresos" },
+  "Contatos são as conversas novas do período. Vendas e receita são as marcadas como Fechou, pela conversa ou na tela. *Período incompleto.": { es: "Los contactos son las conversaciones nuevas del período. Las ventas y los ingresos son los marcados como Cerró, por la conversación o en la pantalla. *Período incompleto." },
+  "Para onde vão os contatos": { es: "A dónde van los contactos" },
+  "Sem retorno: a equipe respondeu e o cliente não voltou. Conversa abandonada: o cliente chamou e ficou mais de 24 horas sem resposta.": { es: "Sin respuesta: el equipo respondió y el cliente no volvió. Conversación abandonada: el cliente escribió y pasó más de 24 horas sin respuesta." },
+  "Valor inválido. Use, por exemplo, 1800 ou 1.800,00.": { es: "Valor inválido. Usa, por ejemplo, 1800 o 1.800,00." },
+  "Situação salva. O contato não tem negócio aberto no funil.": { es: "Situación guardada. El contacto no tiene un negocio abierto en el embudo." },
+  "Situação salva.": { es: "Situación guardada." },
+  "Valor do fechamento (R$)": { es: "Valor del cierre (R$)" },
+  "Quem precisa de retorno, em que pé está cada contato que veio de anúncio e a auditoria do atendimento.": { es: "Quién necesita respuesta, en qué punto está cada contacto que vino de un anuncio y la auditoría de la atención." },
+  "Auditar o atendimento": { es: "Auditar la atención" },
+  "Lê as conversas da semana e dá a cada atendimento uma nota de 0 a 10, os achados e a próxima mensagem sugerida, na aba Auditoria do Follow-up.": { es: "Lee las conversaciones de la semana y da a cada atención una nota de 0 a 10, los hallazgos y el próximo mensaje sugerido, en la pestaña Auditoría del Follow-up." },
+  "A auditoria semanal não traz notas, e a aba Auditoria do Follow-up fica vazia.": { es: "La auditoría semanal no trae notas y la pestaña Auditoría del Follow-up queda vacía." },
+  "Sugerir melhorias ao atendimento": { es: "Sugerir mejoras a la atención" },
+  "Junta os achados da auditoria da semana e escreve de 3 a 5 sugestões de melhoria para a equipe.": { es: "Reúne los hallazgos de la auditoría de la semana y escribe de 3 a 5 sugerencias de mejora para el equipo." },
+  "As notas da semana aparecem, mas a lista de sugestões de melhoria fica vazia.": { es: "Las notas de la semana aparecen, pero la lista de sugerencias de mejora queda vacía." },
+  // Risco de bloqueio dos avisos à equipe (docs/specs/avisos-e-relatorios-da-equipe.md, seção 2.1)
+  "Mais de 20 pessoas no mesmo aviso. Pelo número pessoal, divida em grupos menores ou em dias diferentes.": {
+    es: "Más de 20 personas en el mismo aviso. Desde el número personal, divídelo en grupos más pequeños o en días diferentes.",
+  },
+  "Mais de 10 pessoas no mesmo aviso. Prefira grupos menores.": {
+    es: "Más de 10 personas en el mismo aviso. Prefiere grupos más pequeños.",
+  },
+  "O mesmo texto para várias pessoas. Use {nome} para cada mensagem sair diferente.": {
+    es: "El mismo texto para varias personas. Usa {nome} para que cada mensaje salga diferente.",
+  },
+  "O texto tem link. Link repetido para várias pessoas é o que mais leva a denúncia e bloqueio.": {
+    es: "El texto tiene un enlace. Un enlace repetido para varias personas es lo que más lleva a denuncias y bloqueos.",
+  },
+  "Fora do horário comercial (8h às 21h). Mensagem de madrugada ou tarde da noite parece automática.": {
+    es: "Fuera del horario comercial (8 h a 21 h). Un mensaje de madrugada o muy tarde parece automático.",
+  },
+  "Aviso todo dia para mais de 5 pessoas. Para rotina, prefira semanal ou mensal.": {
+    es: "Aviso todos los días para más de 5 personas. Para rutinas, prefiere semanal o mensual.",
+  },
+  "A repetição sai sempre no mesmo minuto. Ligue a variação de horário.": {
+    es: "La repetición sale siempre en el mismo minuto. Activa la variación de horario.",
+  },
+  "O mesmo arquivo para mais de 10 pessoas. Prefira mandar o arquivo só a quem precisa.": {
+    es: "El mismo archivo para más de 10 personas. Prefiere enviarlo solo a quien lo necesita.",
+  },
+  "Mais de 60 mensagens agendadas para este dia. Mude a data ou divida o aviso.": {
+    es: "Más de 60 mensajes programados para este día. Cambia la fecha o divide el aviso.",
+  },
+  "Mais de 30 mensagens agendadas para este dia. Considere outra data.": {
+    es: "Más de 30 mensajes programados para este día. Considera otra fecha.",
+  },
+  "Risco alto de bloqueio do número": {
+    es: "Riesgo alto de bloqueo del número",
+  },
+  "Atenção ao risco de bloqueio": {
+    es: "Atención al riesgo de bloqueo",
+  },
+  "Risco baixo de bloqueio": {
+    es: "Riesgo bajo de bloqueo",
+  },
+  "Poucas pessoas, texto personalizado, horário comercial e envio espaçado: é o uso seguro do número pessoal.": {
+    es: "Pocas personas, texto personalizado, horario comercial y envío espaciado: es el uso seguro del número personal.",
+  },
+  "Este aviso tem risco alto de bloqueio do número. Agendar mesmo assim?": {
+    es: "Este aviso tiene riesgo alto de bloqueo del número. ¿Programarlo de todos modos?",
+  },
+  "Variação de horário": {
+    es: "Variación de horario",
+  },
+  "Sem variação (sempre no minuto marcado)": {
+    es: "Sin variación (siempre en el minuto marcado)",
+  },
+  "minutos depois do horário": {
+    es: "minutos después del horario",
+  },
+  "Cada envio sai num minuto sorteado dentro dessa janela, para a rotina não ter cara de robô.": {
+    es: "Cada envío sale en un minuto sorteado dentro de esa ventana, para que la rutina no parezca de un robot.",
+  },
+  "Cada pessoa recebe a própria mensagem, de um a três minutos depois da anterior, para proteger o número.": {
+    es: "Cada persona recibe su propio mensaje, de uno a tres minutos después del anterior, para proteger el número.",
+  },
+  "Marcar como não lida": {
+    es: "Marcar como no leída",
+  },
+  "Escolha abaixo ou digite uma nova": {
+    es: "Elija abajo o escriba una nueva",
+  },
+  "Etiquetas criadas": {
+    es: "Etiquetas creadas",
+  },
+  "Próxima segunda": {
+    es: "Próximo lunes",
+  },
+  "Daqui 15min": {
+    es: "En 15 min",
+  },
+  "Daqui 30min": {
+    es: "En 30 min",
+  },
+  "Daqui 1h": {
+    es: "En 1 h",
+  },
+  "Próximo dia útil às 9h": {
+    es: "Próximo día hábil a las 9 h",
+  },
+  "Não consegui anexar o arquivo.": {
+    es: "No pude adjuntar el archivo.",
+  },
+  "Áudio sai como mensagem de voz, sem texto. Apague o texto ou troque o anexo.": {
+    es: "El audio sale como mensaje de voz, sin texto. Borre el texto o cambie el adjunto.",
+  },
+  "Anexar imagem ou arquivo": {
+    es: "Adjuntar imagen o archivo",
+  },
+  "Enviando o arquivo…": {
+    es: "Enviando el archivo…",
+  },
+  "Anexo": {
+    es: "Adjunto",
+  },
+  "Mostrar não lidas no ícone do app": {
+    es: "Mostrar no leídas en el ícono de la app",
+  },
+  "O ícone do CRM na barra de tarefas mostra quantas conversas têm mensagens não lidas. Vale só para este aparelho.": {
+    es: "El ícono del CRM en la barra de tareas muestra cuántas conversaciones tienen mensajes no leídos. Vale solo para este dispositivo.",
+  },
+  "Este navegador não mostra número no ícone. Instale o CRM como app pelo Chrome ou Edge para usar.": {
+    es: "Este navegador no muestra número en el ícono. Instale el CRM como app con Chrome o Edge para usarlo.",
+  },
+  "A assinatura dos atendentes está desligada em Configurações › Atendimento: o nome não aparece para o cliente.": { es: "La firma de los agentes está desactivada en Configuración › Atención: el nombre no aparece para el cliente." },
+  "A mídia desta figurinha não está mais disponível.": { es: "El archivo de esta figurita ya no está disponible." },
+  "A organização não configurou um nome alternativo.": { es: "La organización no configuró un nombre alternativo." },
+  "Assinando como": { es: "Firmando como" },
+  "Assinar como": { es: "Firmar como" },
+  "Cada vez que alguém assinou com o nome alternativo numa conversa, nos últimos 30 dias.": { es: "Cada vez que alguien firmó con el nombre alternativo en una conversación, en los últimos 30 días." },
+  "Deixar de ser grupo de gestão": { es: "Dejar de ser grupo de gestión" },
+  "Desafixar conversa": { es: "Desfijar conversación" },
+  "Enviar figurinha": { es: "Enviar figurita" },
+  "Erro ao ler a conversa.": { es: "Error al leer la conversación." },
+  "Ex.: Diógenes Fidel": { es: "Ej.: Diógenes Fidel" },
+  "Favoritar figurinha": { es: "Marcar figurita como favorita" },
+  "Figurinha não encontrada.": { es: "Figurita no encontrada." },
+  "Figurinha salva nos favoritos.": { es: "Figurita guardada en favoritos." },
+  "Figurinhas": { es: "Figuritas" },
+  "Figurinhas favoritas": { es: "Figuritas favoritas" },
+  "Fixada no topo": { es: "Fijada arriba" },
+  "Fixar no topo": { es: "Fijar arriba" },
+  "Gestão": { es: "Gestión" },
+  "Histórico do nome alternativo": { es: "Historial del nombre alternativo" },
+  "Liga todos os grupos deste número e os grupos novos entram sozinhos na primeira mensagem. Grupo desligado à mão continua fora.": { es: "Activa todos los grupos de este número y los grupos nuevos entran solos con el primer mensaje. Un grupo desactivado a mano sigue fuera." },
+  "Marcar como grupo de gestão": { es: "Marcar como grupo de gestión" },
+  "Na conversa, o atendente pode assinar com este nome por 1 hora; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": { es: "En la conversación, el agente puede firmar con este nombre durante 1 hora; después vuelve a su propio nombre. Cada uso queda registrado abajo. Vacío desactiva la opción." },
+  "Nenhuma figurinha salva. Abra o menu de uma figurinha recebida e escolha \"Favoritar figurinha\".": { es: "Ninguna figurita guardada. Abra el menú de una figurita recibida y elija \"Marcar figurita como favorita\"." },
+  "Ninguém usou o nome alternativo neste período.": { es: "Nadie usó el nombre alternativo en este período." },
+  "Nome alternativo do atendente": { es: "Nombre alternativo del agente" },
+  "Nome usado": { es: "Nombre usado" },
+  "Não consegui carregar o histórico.": { es: "No pude cargar el historial." },
+  "Não consegui enviar a figurinha.": { es: "No pude enviar la figurita." },
+  "Não consegui fixar a conversa.": { es: "No pude fijar la conversación." },
+  "Não consegui marcar como não lida.": { es: "No pude marcar como no leída." },
+  "Não consegui preparar a figurinha.": { es: "No pude preparar la figurita." },
+  "Não consegui salvar a figurinha.": { es: "No pude guardar la figurita." },
+  "Não consegui trocar o nome.": { es: "No pude cambiar el nombre." },
+  "Não consegui voltar ao nome padrão.": { es: "No pude volver al nombre predeterminado." },
+  "Não consegui ler as figurinhas.": { es: "No pude leer las figuritas." },
+  "Por 1 hora, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": { es: "Durante 1 hora, sus mensajes en esta conversación salen con este nombre. Después vuelve al suyo." },
+  "Suas mensagens nesta conversa saem assinadas com este nome.": { es: "Sus mensajes en esta conversación salen firmados con este nombre." },
+  "Só conversas de grupo podem ser grupo de gestão.": { es: "Solo las conversaciones de grupo pueden ser grupo de gestión." },
+  "Só figurinhas podem ser favoritadas.": { es: "Solo las figuritas pueden marcarse como favoritas." },
+  "Tirar dos favoritos": { es: "Quitar de favoritos" },
+  "Todos os grupos aparecem na Inbox": { es: "Todos los grupos aparecen en la Bandeja" },
+  "Voltar ao meu nome": { es: "Volver a mi nombre" },
+  "antes da hora": { es: "antes de la hora" },
+  "vez": { es: "vez" },
+  "vezes": { es: "veces" },
+  // Sincronizar com o WhatsApp e catálogo da Meta (9629).
   "Sincronizada: {n} mensagens antigas trazidas.": { es: "Sincronizada: {n} mensajes antiguos traídos." },
   "Sincronizando: {n} mensagens trazidas até agora. O restante chega em alguns minutos.": { es: "Sincronizando: {n} mensajes traídos hasta ahora. El resto llega en unos minutos." },
   "As etiquetas foram atualizadas, mas a busca das mensagens antigas parou por um erro.": { es: "Las etiquetas se actualizaron, pero la búsqueda de mensajes antiguos se detuvo por un error." },
@@ -23929,7 +24200,6 @@ export const DICIONARIO: Traducoes = {
   "Conversa marcada como não lida.": { es: "Conversación marcada como no leída." },
   "Não foi possível marcar como não lida.": { es: "No fue posible marcar como no leída." },
   "Sincronizar com o WhatsApp": { es: "Sincronizar con WhatsApp" },
-  "Marcar como não lida": { es: "Marcar como no leída" },
   "Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversas atualizadas.": { es: "Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversaciones actualizadas." },
   "Não foi possível ler as etiquetas do WhatsApp agora. Tente de novo em instantes.": { es: "No fue posible leer las etiquetas de WhatsApp ahora. Inténtalo de nuevo en unos instantes." },
   "Sincronizar todas as conversas": { es: "Sincronizar todas las conversaciones" },

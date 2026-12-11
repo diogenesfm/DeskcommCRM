@@ -96,11 +96,27 @@ esac
 ANTES_DO_FILTRO="v1.63.0"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/deskcomm-update-sh.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+# O repositório PAI, quando este é um fork e o `gh` responde; vazio senão.
+repo_pai() {
+  if [ -n "${pai:-}" ]; then printf '%s' "$pai"; return; fi
+  [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1 || return 0
+  (cd "$ROOT" && gh repo view --json parent -q '.parent | select(. != null) | .owner.login + "/" + .name' 2>/dev/null || true)
+}
 update_sh_da() {  # update_sh_da <tag> — caminho de uma cópia do update.sh da tag
   if ! git -C "$ROOT" rev-parse -q --verify "refs/tags/$1^{commit}" >/dev/null; then
-    local profundidade=""
+    local profundidade="" pai_das_tags
     [ "$(git -C "$ROOT" rev-parse --is-shallow-repository)" = true ] && profundidade="--depth=1"
-    git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1"
+    # Fork COM release própria pergunta a release ao próprio repositório, mas as
+    # tags antigas (a $ANTES_DO_FILTRO) só existem no PAI: o fork nasceu depois
+    # delas e não as copiou. Sem achar a tag na origem, busca no pai.
+    if ! git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1" 2>/dev/null; then
+      pai_das_tags="$(repo_pai)"
+      if [ -n "$pai_das_tags" ]; then
+        git -C "$ROOT" fetch -q --no-tags $profundidade "https://github.com/$pai_das_tags.git" "+refs/tags/$1:refs/tags/$1"
+      else
+        echo "  a tag $1 não está em $origem_das_tags e este repositório não tem pai conhecido" >&2
+      fi
+    fi
   fi
   git -C "$ROOT" show "$1:hostgator-setup-kit/update.sh" > "$TMP/$1"
   printf '%s' "$TMP/$1"

@@ -25200,10 +25200,8 @@ as $$
     'tenant.reactivated',
     'tenant.suspended',
     'user.profile_updated',
-    -- mensagem ('message.failed' saiu aqui na 0417: ele ganhou consumidor)
-    'message.outbound',
-    'message.sending',
-    'message.sent',
+    -- mensagem ('message.failed' saiu aqui na 0417; 'message.outbound',
+    -- 'message.sending' e 'message.sent' saíram na 9520: ganharam consumidor)
     -- LGPD
     'lgpd.export_delivered',
     'lgpd.export_generated',
@@ -86607,6 +86605,35 @@ grant execute on function public.fn_definir_acesso_ao_canal(uuid, uuid, boolean,
 -- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243) ----
 -- Espelho de supabase/migrations/20261107120001_9243_anonimizar_alcanca_fichas_fundidas.sql.
 -- O bloco de dados está no fim do arquivo: precisa de todos os gatilhos de anonimização criados.
+-- 9627: auditoria do atendimento redigida na anonimização do contato (LGPD).
+-- Antes da varredura de anon (nenhuma função nasce depois dela) e fora do bloco
+-- espelhado da fusão de fichas; a tabela é criada mais abaixo (9520), e o corpo
+-- plpgsql só a resolve ao rodar.
+create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.auditorias_de_atendimento
+     set resumo = null,
+         proxima_mensagem = null,
+         achados = '[]'::jsonb
+   where organization_id = new.organization_id
+     and contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
+
+drop trigger if exists trg_contacts_anonimizado_auditorias_de_atendimento on public.contacts;
+create trigger trg_contacts_anonimizado_auditorias_de_atendimento
+  after update of is_anonymized on public.contacts
+  for each row
+  when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
+  execute function public.fn_auditorias_de_atendimento_contato_anonimizado();
+
 -- Põe um arquivo na fila de remoção. Quem chama já provou pela forma do caminho que
 -- ele é desta organização, então a linha que exista com o mesmo caminho passa a ser
 -- dela, pendente: sem isso o ponteiro sairia e o arquivo ficaria.
@@ -93669,7 +93696,276 @@ grant select on table public.relatorios_da_equipe to authenticated;
 grant all on table public.relatorios_da_equipe_config to service_role;
 grant all on table public.relatorios_da_equipe to service_role;
 
--- 9519 — Sincronizar com o WhatsApp (por conversa e etiquetas) e catálogo da Meta.
+-- ---- programa de parceiros (migration 9519) ----
+-- Pedidos de envio e avisos de etapa da integração com o sistema de Parceiros.
+-- Ver docs/specs/integracao-parceiros.md.
+create table if not exists public.parceiros_whatsapp_pedidos (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  pedido_id        uuid not null,
+  telefone         text not null check (telefone ~ '^[0-9]{10,11}$'),
+  texto            text not null check (length(btrim(texto)) between 1 and 4096),
+  modelo           text check (modelo is null or length(modelo) <= 80),
+  parametros       jsonb not null default '[]'::jsonb check (jsonb_typeof(parametros) = 'array'),
+  origem           text not null check (origem in (
+                     'lembrete_voucher', 'circulo_boas_vindas', 'circulo_amigo_agendou',
+                     'circulo_amigo_veio', 'circulo_beneficio_vencendo', 'circulo_novo_nivel',
+                     'convite_profissional')),
+  status           text not null default 'recebido' check (status in (
+                     'recebido', 'na_fila', 'enviado', 'recusado', 'falhou')),
+  motivo           text check (motivo is null or length(motivo) <= 200),
+  tentativas       integer not null default 0 check (tentativas >= 0),
+  contact_id       uuid,
+  conversation_id  uuid,
+  message_id       uuid,
+  enviado_em       timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  unique (organization_id, pedido_id)
+);
+
+create index if not exists idx_parceiros_whatsapp_pedidos_fila
+  on public.parceiros_whatsapp_pedidos (organization_id, created_at)
+  where status = 'na_fila';
+
+create table if not exists public.parceiros_eventos (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  contact_id       uuid not null,
+  tipo             text not null check (tipo in ('contato', 'agendou', 'compareceu', 'fechou', 'perdido')),
+  corpo            jsonb not null check (jsonb_typeof(corpo) = 'object'),
+  origem_evento_id uuid,
+  status           text not null default 'pendente' check (status in ('pendente', 'enviado', 'sem_indicacao', 'desistiu')),
+  tentativas       integer not null default 0 check (tentativas >= 0),
+  ultima_resposta  text check (ultima_resposta is null or length(ultima_resposta) <= 500),
+  enviado_em       timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  -- Um aviso de cada tipo por contato: o lead que volta a "agendou" não manda
+  -- outro aviso, e o retrato gravado na primeira vez é o que sai sempre.
+  unique (organization_id, contact_id, tipo)
+);
+
+alter table public.parceiros_whatsapp_pedidos enable row level security;
+alter table public.parceiros_eventos enable row level security;
+
+drop policy if exists parceiros_whatsapp_pedidos_select on public.parceiros_whatsapp_pedidos;
+create policy parceiros_whatsapp_pedidos_select on public.parceiros_whatsapp_pedidos
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) = 'admin'
+  );
+
+drop policy if exists parceiros_eventos_select on public.parceiros_eventos;
+create policy parceiros_eventos_select on public.parceiros_eventos
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) = 'admin'
+  );
+
+revoke all on table public.parceiros_whatsapp_pedidos from public, anon, authenticated;
+revoke all on table public.parceiros_eventos from public, anon, authenticated;
+grant select on table public.parceiros_whatsapp_pedidos to authenticated;
+grant select on table public.parceiros_eventos to authenticated;
+grant all on table public.parceiros_whatsapp_pedidos to service_role;
+grant all on table public.parceiros_eventos to service_role;
+
+-- ---- follow-up de anúncios e auditoria do atendimento (migration 9520) ----
+create table if not exists public.situacoes_dos_contatos (
+  organization_id      uuid not null references public.organizations(id) on delete cascade,
+  contact_id           uuid not null,
+  situacao             text not null default 'em_andamento'
+    check (situacao in ('em_andamento', 'orcamento_enviado', 'agendou', 'fechou', 'nao_fechou', 'so_informacao')),
+  orcamento_cents      bigint check (orcamento_cents is null or orcamento_cents >= 0),
+  orcamento_texto      text check (orcamento_texto is null or length(orcamento_texto) <= 120),
+  venda_cents          bigint check (venda_cents is null or venda_cents >= 0),
+  consulta_em          timestamptz,
+  agendou_em           timestamptz,
+  fechou_em            timestamptz,
+  marcado_por          text not null default 'leitura' check (marcado_por in ('leitura', 'pessoa')),
+  marcado_por_user_id  uuid references auth.users(id) on delete set null,
+  message_id           uuid references public.messages(id) on delete set null,
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now(),
+  primary key (organization_id, contact_id),
+  foreign key (organization_id, contact_id)
+    references public.contacts (organization_id, id) on delete cascade
+);
+
+create index if not exists idx_situacoes_dos_contatos_situacao
+  on public.situacoes_dos_contatos (organization_id, situacao, updated_at desc);
+
+create table if not exists public.followup_de_anuncios_config (
+  organization_id     uuid primary key references public.organizations(id) on delete cascade,
+  dias_para_sair      smallint not null default 15 check (dias_para_sair between 1 and 120),
+  horas_para_retomar  smallint not null default 20 check (horas_para_retomar between 1 and 720),
+  texto_de_retomada   text check (texto_de_retomada is null or length(texto_de_retomada) <= 1000),
+  leitura_automatica  boolean not null default true,
+  mover_no_funil      boolean not null default false,
+  auditoria_ativa     boolean not null default false,
+  auditoria_dia       smallint not null default 1 check (auditoria_dia between 1 and 7),
+  auditoria_origens   text not null default 'anuncios' check (auditoria_origens in ('anuncios', 'todos')),
+  ultima_auditoria    date,
+  tz                  text not null default 'America/Sao_Paulo' check (length(tz) between 1 and 64),
+  configurado_por     uuid references auth.users(id) on delete set null,
+  updated_at          timestamptz not null default now()
+);
+
+create table if not exists public.auditorias_de_atendimento (
+  id                          uuid primary key default gen_random_uuid(),
+  organization_id             uuid not null references public.organizations(id) on delete cascade,
+  conversation_id             uuid not null references public.conversations(id) on delete cascade,
+  contact_id                  uuid references public.contacts(id) on delete set null,
+  atendente_user_id           uuid references auth.users(id) on delete set null,
+  semana                      date not null,
+  nota                        smallint not null check (nota between 0 and 10),
+  primeira_resposta_segundos  integer check (primeira_resposta_segundos is null or primeira_resposta_segundos >= 0),
+  achados                     jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(achados) = 'array' and jsonb_array_length(achados) <= 6),
+  resumo                      text check (resumo is null or length(resumo) <= 1000),
+  proxima_mensagem            text check (proxima_mensagem is null or length(proxima_mensagem) <= 1000),
+  created_at                  timestamptz not null default now(),
+  unique (organization_id, conversation_id, semana)
+);
+
+create index if not exists idx_auditorias_de_atendimento_semana
+  on public.auditorias_de_atendimento (organization_id, semana desc);
+
+create table if not exists public.sugestoes_de_melhoria (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  semana           date not null,
+  titulo           text not null check (length(titulo) between 1 and 160),
+  texto            text not null check (length(texto) between 1 and 1200),
+  status           text not null default 'nova' check (status in ('nova', 'feita', 'descartada')),
+  atualizado_por   uuid references auth.users(id) on delete set null,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+
+create index if not exists idx_sugestoes_de_melhoria_semana
+  on public.sugestoes_de_melhoria (organization_id, semana desc);
+
+alter table public.situacoes_dos_contatos enable row level security;
+alter table public.followup_de_anuncios_config enable row level security;
+alter table public.auditorias_de_atendimento enable row level security;
+alter table public.sugestoes_de_melhoria enable row level security;
+
+drop policy if exists situacoes_dos_contatos_select on public.situacoes_dos_contatos;
+create policy situacoes_dos_contatos_select on public.situacoes_dos_contatos
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) in ('manager', 'admin')
+  );
+
+drop policy if exists followup_de_anuncios_config_select on public.followup_de_anuncios_config;
+create policy followup_de_anuncios_config_select on public.followup_de_anuncios_config
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) in ('manager', 'admin')
+  );
+
+drop policy if exists auditorias_de_atendimento_select on public.auditorias_de_atendimento;
+create policy auditorias_de_atendimento_select on public.auditorias_de_atendimento
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) in ('manager', 'admin')
+  );
+
+drop policy if exists sugestoes_de_melhoria_select on public.sugestoes_de_melhoria;
+create policy sugestoes_de_melhoria_select on public.sugestoes_de_melhoria
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_user_role_in_org(organization_id) in ('manager', 'admin')
+  );
+
+revoke all on table public.situacoes_dos_contatos from public, anon, authenticated;
+revoke all on table public.followup_de_anuncios_config from public, anon, authenticated;
+revoke all on table public.auditorias_de_atendimento from public, anon, authenticated;
+revoke all on table public.sugestoes_de_melhoria from public, anon, authenticated;
+grant select on table public.situacoes_dos_contatos to authenticated;
+grant select on table public.followup_de_anuncios_config to authenticated;
+grant select on table public.auditorias_de_atendimento to authenticated;
+grant select on table public.sugestoes_de_melhoria to authenticated;
+grant all on table public.situacoes_dos_contatos to service_role;
+grant all on table public.followup_de_anuncios_config to service_role;
+grant all on table public.auditorias_de_atendimento to service_role;
+grant all on table public.sugestoes_de_melhoria to service_role;
+
+-- 9626: variação de horário da mensagem agendada
+alter table public.mensagens_agendadas
+  add column if not exists variacao_min smallint not null default 0;
+alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_variacao_min_check;
+alter table public.mensagens_agendadas
+  add constraint mensagens_agendadas_variacao_min_check check (variacao_min between 0 and 60);
+
+-- 9628: melhorias da Inbox (fixar conversa, grupo de gestão, grupos automáticos, assinatura temporária, figurinhas)
+alter table public.conversations
+  add column if not exists fixada_em timestamptz;
+create index if not exists idx_conversations_fixadas
+  on public.conversations (organization_id, fixada_em desc) where fixada_em is not null;
+
+alter table public.conversations
+  add column if not exists grupo_de_gestao boolean not null default false;
+create index if not exists idx_conversations_grupos_de_gestao
+  on public.conversations (organization_id) where grupo_de_gestao;
+
+alter table public.channel_sessions
+  add column if not exists grupos_automaticos boolean not null default false;
+
+create table if not exists public.assinaturas_temporarias (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  conversation_id  uuid not null references public.conversations(id) on delete cascade,
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  nome             text not null check (length(nome) between 1 and 120),
+  inicio           timestamptz not null default now(),
+  expira_em        timestamptz not null,
+  encerrada_em     timestamptz,
+  created_at       timestamptz not null default now(),
+  check (expira_em > inicio)
+);
+create index if not exists idx_assinaturas_temporarias_ativas
+  on public.assinaturas_temporarias (organization_id, conversation_id, user_id, expira_em desc);
+create index if not exists idx_assinaturas_temporarias_log
+  on public.assinaturas_temporarias (organization_id, inicio desc);
+
+create table if not exists public.figurinhas_favoritas (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  storage_path     text not null check (length(storage_path) between 1 and 512),
+  mime             text not null default 'image/webp' check (length(mime) between 1 and 160),
+  created_at       timestamptz not null default now(),
+  unique (organization_id, user_id, storage_path)
+);
+create index if not exists idx_figurinhas_favoritas_dono
+  on public.figurinhas_favoritas (organization_id, user_id, created_at desc);
+
+alter table public.assinaturas_temporarias enable row level security;
+alter table public.figurinhas_favoritas enable row level security;
+
+drop policy if exists assinaturas_temporarias_select on public.assinaturas_temporarias;
+create policy assinaturas_temporarias_select on public.assinaturas_temporarias
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and (user_id = auth.uid() or public.fn_user_role_in_org(organization_id) = 'admin')
+  );
+
+drop policy if exists figurinhas_favoritas_select on public.figurinhas_favoritas;
+create policy figurinhas_favoritas_select on public.figurinhas_favoritas
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and user_id = auth.uid()
+  );
+
+revoke all on table public.assinaturas_temporarias from public, anon, authenticated;
+revoke all on table public.figurinhas_favoritas from public, anon, authenticated;
+grant select on table public.assinaturas_temporarias to authenticated;
+grant select on table public.figurinhas_favoritas to authenticated;
+grant all on table public.assinaturas_temporarias to service_role;
+grant all on table public.figurinhas_favoritas to service_role;
+-- 9629 — Sincronizar com o WhatsApp (por conversa e etiquetas) e catálogo da Meta.
 --
 -- (A) `importacoes_de_historico.chat_id`: a importação de UMA conversa. Com ele
 --     preenchido, a rodada anda só aquele chat (botão "Sincronizar" da

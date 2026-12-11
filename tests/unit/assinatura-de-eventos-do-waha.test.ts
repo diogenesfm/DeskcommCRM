@@ -75,7 +75,7 @@ describe("a assinatura de eventos do canal por QR", () => {
       }
     });
 
-    // 9519: etiqueta posta ou tirada no celular chega ao CRM pelo evento próprio.
+    // 9629: etiqueta posta ou tirada no celular chega ao CRM pelo evento próprio.
     it(`${arquivo}: assina os eventos de etiqueta do chat`, () => {
       const eventos = (linha.split('"')[1] ?? "").split(",").map((e) => e.trim());
       expect(eventos).toContain("label.chat.added");

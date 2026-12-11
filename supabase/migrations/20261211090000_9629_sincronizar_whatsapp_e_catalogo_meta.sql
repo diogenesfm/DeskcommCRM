@@ -1,5 +1,5 @@
 -- manifest: **Sincronizar com o WhatsApp e catálogo da Meta.** `importacoes_de_historico.chat_id` (importação de UMA conversa, botão Sincronizar), `conversations.etiquetas_do_whatsapp` (as etiquetas do WhatsApp Business na última leitura; só elas a sincronização troca) e `catalog_feed_sources` com `formato = 'meta'` (`meta_catalog_id` e token cifrado AES-GCM, check `catalog_feed_sources_meta_completa`). Sem tabela nova. Desenho: docs/specs/sincronizar-whatsapp-e-catalogo-meta.md.
--- 9519 — Sincronizar com o WhatsApp (por conversa e etiquetas) e catálogo da Meta.
+-- 9629 — Sincronizar com o WhatsApp (por conversa e etiquetas) e catálogo da Meta.
 --
 -- (A) `importacoes_de_historico.chat_id`: a importação de UMA conversa. Com ele
 --     preenchido, a rodada anda só aquele chat (botão "Sincronizar" da

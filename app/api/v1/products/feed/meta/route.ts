@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/products/feed/meta — o catálogo do WhatsApp Business (Gerenciador
- * de Comércio da Meta) como fonte do catálogo do CRM (migration 9519).
+ * de Comércio da Meta) como fonte do catálogo do CRM (migration 9629).
  *
  * Corpo: `{ catalog_id, token?, dry_run }`. O token só é exigido na primeira vez
  * (ou para trocar): depois, a rota usa o que está guardado, cifrado.

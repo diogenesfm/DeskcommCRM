@@ -225,7 +225,7 @@ interface Importacao {
   desde?: string | null;
   ate?: string | null;
   cursor: Partial<CursorDaImportacao> | null;
-  /** Importação de UMA conversa (botão Sincronizar, migration 9519). Nulo: o número inteiro. */
+  /** Importação de UMA conversa (botão Sincronizar, migration 9629). Nulo: o número inteiro. */
   chat_id?: string | null;
   conversas_feitas: number | null;
   mensagens_gravadas: number | null;

@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/channel-sessions/[id]/sincronizar-etiquetas — "Sincronizar todas"
- * da tela de Conexões (9519): as etiquetas do WhatsApp Business de todas as
+ * da tela de Conexões (9629): as etiquetas do WhatsApp Business de todas as
  * conversas do número. Só admin, como a importação do histórico.
  */
 import { randomUUID } from "node:crypto";

@@ -740,6 +740,27 @@ beforeAll(() => {
            where a.organization_id = v_org
            limit 1;
         end if;
+
+        -- migration 9628 (melhorias de dez/2026) -- o "assinar como" temporario e a
+        -- figurinha favorita. As duas leem por dono (user_id = auth.uid()), entao a
+        -- semente grava no nome do usuario semeado de cada org.
+        if not exists (select 1 from public.assinaturas_temporarias where organization_id = v_org) then
+          insert into public.assinaturas_temporarias
+            (organization_id, conversation_id, user_id, nome, expira_em)
+          values (
+            v_org, v_conv,
+            case when v_org = '${ORG_A}'::uuid then '${USER_A}'::uuid else '${USER_B}'::uuid end,
+            'Assinatura RLS', now() + interval '1 hour'
+          );
+        end if;
+        if not exists (select 1 from public.figurinhas_favoritas where organization_id = v_org) then
+          insert into public.figurinhas_favoritas (organization_id, user_id, storage_path)
+          values (
+            v_org,
+            case when v_org = '${ORG_A}'::uuid then '${USER_A}'::uuid else '${USER_B}'::uuid end,
+            v_org::text || '/figurinhas/rls.webp'
+          );
+        end if;
       end loop;
     end
     $seed$;
@@ -766,6 +787,10 @@ export const TABLES = [
   // migration 9473 (#4431) — o histórico por ocorrência da série. A leitura segue a
   // conversa pela RLS da sessão (policy com fn_user_org_ids e conversa visível).
   "mensagens_agendadas_envios",
+  // migration 9628 (melhorias de dez/2026) -- leitura por dono (o admin lê o
+  // histórico do "assinar como"); a semente grava no nome do usuário semeado.
+  "assinaturas_temporarias",
+  "figurinhas_favoritas",
   "conversations",
   "messages",
   "contacts",

@@ -30,7 +30,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowRight, Archive, Check, Pause, Robot, X } from "@/lib/ui/icons";
+import { ArrowRight, Archive, Check, EnvelopeSimple, Pause, Robot, X } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface Props {
@@ -40,6 +40,8 @@ interface Props {
   onFechar: () => void;
   onArquivar: () => void;
   onMarcarComoLida: () => void;
+  /** Opcional: telas antigas que não passam a ação simplesmente não mostram o item. */
+  onMarcarComoNaoLida?: () => void;
   onPausarIa: () => void;
   onDevolverAoAutomatico: () => void;
   /** Abre o diálogo de destino e devolve `(to_user_id, reason)`. */
@@ -69,6 +71,7 @@ export function BarraDeAcoesEmLote({
   onFechar,
   onArquivar,
   onMarcarComoLida,
+  onMarcarComoNaoLida,
   onPausarIa,
   onDevolverAoAutomatico,
   onTransferir,
@@ -132,6 +135,12 @@ export function BarraDeAcoesEmLote({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuLabel>{t("Ações em lote")}</DropdownMenuLabel>
+          {onMarcarComoNaoLida && (
+            <DropdownMenuItem onSelect={onMarcarComoNaoLida} data-testid="lote-marcar-como-nao-lida">
+              <EnvelopeSimple size={14} className="mr-2" aria-hidden />
+              {t("Marcar como não lida")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={onArquivar}
             data-testid="lote-arquivar"

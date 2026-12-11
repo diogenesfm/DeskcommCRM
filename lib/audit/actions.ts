@@ -1806,13 +1806,35 @@ export const AUDIT_ACTIONS = [
   // Relatórios do dia: a configuração da checagem (grupos, horário). Metadata
   // leva ativo, quantidade de grupos e horário; nunca o telefone do resumo.
   "relatorios_da_equipe.config_updated",
-  // Sincronizar com o WhatsApp (9519): o botão da conversa, o "Sincronizar
+  // Follow-up de anúncios (docs/specs/followup-de-anuncios.md). A situação
+  // marcada à mão: metadata leva a situação, se há valor e o efeito no funil,
+  // nunca o texto da conversa. A configuração: os nomes dos campos alterados.
+  // A auditoria: semana, quantas conversas e quantas sugestões.
+  "followup.situacao_marcada",
+  "followup.config_updated",
+  "followup.auditoria_rodada",
+  "followup.sugestao_atualizada",
+  // Programa de Parceiros (docs/specs/integracao-parceiros.md): cada pedido de
+  // envio aceito ou recusado. Metadata leva o resultado e o código HTTP; nunca o
+  // telefone nem o texto.
+  "parceiros.whatsapp_pedido",
+  // Melhorias da Inbox (dez/2026). Metadata leva ids e o nome usado; nunca texto de mensagem.
+  "conversation.marked_unread",
+  "conversation.pinned",
+  "conversation.unpinned",
+  "message_signature.temporary_started",
+  "message_signature.temporary_ended",
+  "channel.groups_enabled_all",
+  "channel.group_management_set",
+  "sticker.favorited",
+  "sticker.unfavorited",
+  // Sincronizar com o WhatsApp (9629): o botão da conversa, o "Sincronizar
   // todas" das etiquetas do número e o "marcar como não lida". Metadata leva
   // só contagens e ids, nunca o texto das mensagens.
   "conversation.whatsapp_sincronizada",
   "conversation.marcada_nao_lida",
   "channel.etiquetas_sincronizadas",
-  // Catálogo da Meta como fonte do catálogo (9519). Metadata leva o id do
+  // Catálogo da Meta como fonte do catálogo (9629). Metadata leva o id do
   // catálogo e os 4 últimos caracteres do token, nunca o token.
   "catalog.fonte_meta_salva",
 ] as const;

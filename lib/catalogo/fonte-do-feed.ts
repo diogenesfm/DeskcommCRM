@@ -42,7 +42,7 @@ export function resumoDaFonte(bruto: unknown): ResumoDaFonte | null {
 export interface FonteDoFeedNaTela {
   /** Inteira para `manager`+; abaixo disso, só o host (`loja.com.br/…`). */
   url: string;
-  /** `meta` (9519): o catálogo do WhatsApp Business, lido pela API da Meta. */
+  /** `meta` (9629): o catálogo do WhatsApp Business, lido pela API da Meta. */
   formato: "json" | "csv" | "meta";
   /** Só na fonte `meta`: o ID do catálogo e os 4 últimos caracteres do token. */
   metaCatalogId: string | null;

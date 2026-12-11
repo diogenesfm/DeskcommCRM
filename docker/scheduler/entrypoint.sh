@@ -82,6 +82,10 @@ CRONS="
 # horário da checagem (20:30 por padrão, no fuso dela) já passou e que ainda
 # não foi checada hoje. Sem configuração ativa, lê uma tabela vazia e sai.
 */5 * * * *|120|api/v1/cron/relatorios-da-equipe
+# Auditoria semanal do atendimento (follow-up de anúncios): de hora em hora,
+# mas só age na empresa com a auditoria ligada, no dia escolhido, das 7h em
+# diante no fuso dela, uma vez por semana. Sem auditoria ligada, sai na hora.
+7 * * * *|300|api/v1/cron/auditoria-de-atendimento
 */5 * * * *|60|api/v1/cron/webhook-log-retention
 # OAuth por contato dos servidores MCP do agente (migration 9095): revoga no
 # terceiro o acesso cuja conversa encerrou (ou cujo contato foi anonimizado).

@@ -106,7 +106,7 @@ interface FonteDoFeed extends FonteDaMeta {
   organization_id: string;
   falhas_seguidas: number;
   url: string;
-  /** `meta` (9519): o catálogo da Meta, lido pela Graph API com o token cifrado. */
+  /** `meta` (9629): o catálogo da Meta, lido pela Graph API com o token cifrado. */
   formato: FormatoDoFeed | "meta";
   mapeamento: Record<string, string>;
 }

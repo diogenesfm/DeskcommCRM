@@ -1917,8 +1917,11 @@ async function handleOutboundFromUserPhone(
   // Mensagem institucional não pode alterar last_outbound_at/last_message_at/
   // last_message_preview/contacts.last_activity_at mesmo quando o webhook de
   // eco chega na janela anterior ao carimbo do external_id.
+  // O carimbo é o horário em que a mensagem foi ESCRITA (o mesmo do `sent_at`),
+  // como na entrada: com `now`, um lote atrasado do WAHA punha mensagens velhas
+  // do celular por cima da prévia e fazia a resposta do cliente parecer respondida.
   if (!(ehEco && ecoEstado.institucional)) {
-    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), now);
+    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), dataDoTimestamp(p.timestamp, now));
   }
 
   // ── A CONVERSA QUE COMEÇA PELO CELULAR NASCE NO FUNIL (#2448) ────────────
