@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { checkRateLimit, peekRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { comIdDaRequisicao } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { configDosParceiros, tokenConfere } from "@/lib/integracoes/parceiros/config";
@@ -31,9 +32,8 @@ const FALHAS_POR_MINUTO = 10;
 const TAMANHO_MAXIMO_DO_CORPO = 32 * 1024;
 
 function responder(status: number, corpo: unknown, requestId: string, extras: Record<string, string> = {}) {
-  const res = NextResponse.json(corpo, { status, headers: extras });
-  res.headers.set("X-Request-Id", requestId);
-  return res;
+  // Formato do Parceiros, não o envelope da casa; o carimbo é a régua única (#4107).
+  return comIdDaRequisicao(NextResponse.json(corpo, { status, headers: extras }), requestId);
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

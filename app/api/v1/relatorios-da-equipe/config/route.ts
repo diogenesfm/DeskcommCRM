@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { telefoneDaEquipe } from "@/lib/avisos-equipe/equipe";
 
@@ -37,7 +38,7 @@ async function gruposDaEmpresa(orgId: string) {
     .limit(100);
   return ((data ?? []) as unknown as { id: string; contact: { name: string | null; display_name: string | null } | null }[]).map((g) => ({
     id: g.id,
-    nome: g.contact?.display_name || g.contact?.name || "Grupo",
+    nome: nomeDoContato(g.contact) ?? "Grupo",
   }));
 }
 

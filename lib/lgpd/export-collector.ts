@@ -397,6 +397,23 @@ export interface ScheduledMessageRow {
 }
 
 /**
+ * Auditoria do atendimento da conversa com o titular (migrations 9520 e 9627).
+ * O resumo, a próxima mensagem sugerida e os achados são escritos pelo Claude
+ * SOBRE a conversa dele, e a anonimização os apaga; então o pedido de acesso
+ * os entrega, com a nota e a semana.
+ */
+export interface AuditoriaDeAtendimentoRow {
+  id: string;
+  semana: string;
+  nota: number;
+  primeira_resposta_segundos: number | null;
+  achados: unknown;
+  resumo: string | null;
+  proxima_mensagem: string | null;
+  created_at: string;
+}
+
+/**
  * Venda registrada no negócio do titular (#5087). A anonimização limpa
  * `observacao` e `tags`; valor, moeda e dia ficam (registro do dinheiro). O
  * pedido de acesso entrega a linha inteira — mesma régua da comanda (`sales`).
@@ -845,6 +862,8 @@ export interface ExportPayload {
   scheduled_messages?: ScheduledMessageRow[];
   /** Presente só quando há linha, como `scheduled_messages`. */
   vendas_registradas?: VendaRegistradaRow[];
+  /** Presente só quando há linha, como `scheduled_messages`. */
+  auditorias_de_atendimento?: AuditoriaDeAtendimentoRow[];
   webhook_captures: CaptureRow[];
   audit_log_extract: AuditRow[];
   meeting_deliveries: MeetingDeliveryRow[];
@@ -2057,6 +2076,28 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }
   }
 
+  // Auditoria do atendimento — contact_id direto em auditorias_de_atendimento
+  // (migration 9520). A anonimização apaga o texto (9627); o acesso o entrega.
+  let auditorias_de_atendimento: AuditoriaDeAtendimentoRow[] = [];
+  if (contactId) {
+    const { data, error } = await admin
+      .from("auditorias_de_atendimento")
+      .select("id, semana, nota, primeira_resposta_segundos, achados, resumo, proxima_mensagem, created_at")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .order("semana", { ascending: false })
+      .limit(500);
+    if (error) {
+      logger.warn("[lgpd-export-worker] service audits load failed", {
+        request_id: requestId,
+        error: error.message,
+      });
+    } else if (data) {
+      conferirTeto("auditorias_de_atendimento", data, 500);
+      auditorias_de_atendimento = data;
+    }
+  }
+
   // Vendas registradas — contact_id direto em vendas_registradas (#5087). A
   // venda de negócio herda o contato do negócio ao nascer (POST /api/v1/vendas),
   // e é por esse contact_id que a anonimização a limpa.
@@ -2785,6 +2826,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     tasks,
     ...(scheduled_messages.length > 0 ? { scheduled_messages } : {}),
     ...(vendas_registradas.length > 0 ? { vendas_registradas } : {}),
+    ...(auditorias_de_atendimento.length > 0 ? { auditorias_de_atendimento } : {}),
     webhook_captures,
     audit_log_extract,
     reply_drafts,

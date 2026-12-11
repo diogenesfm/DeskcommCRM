@@ -86605,6 +86605,35 @@ grant execute on function public.fn_definir_acesso_ao_canal(uuid, uuid, boolean,
 -- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243) ----
 -- Espelho de supabase/migrations/20261107120001_9243_anonimizar_alcanca_fichas_fundidas.sql.
 -- O bloco de dados está no fim do arquivo: precisa de todos os gatilhos de anonimização criados.
+-- 9627: auditoria do atendimento redigida na anonimização do contato (LGPD).
+-- Antes da varredura de anon (nenhuma função nasce depois dela) e fora do bloco
+-- espelhado da fusão de fichas; a tabela é criada mais abaixo (9520), e o corpo
+-- plpgsql só a resolve ao rodar.
+create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.auditorias_de_atendimento
+     set resumo = null,
+         proxima_mensagem = null,
+         achados = '[]'::jsonb
+   where organization_id = new.organization_id
+     and contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
+
+drop trigger if exists trg_contacts_anonimizado_auditorias_de_atendimento on public.contacts;
+create trigger trg_contacts_anonimizado_auditorias_de_atendimento
+  after update of is_anonymized on public.contacts
+  for each row
+  when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
+  execute function public.fn_auditorias_de_atendimento_contato_anonimizado();
+
 -- Põe um arquivo na fila de remoção. Quem chama já provou pela forma do caminho que
 -- ele é desta organização, então a linha que exista com o mesmo caminho passa a ser
 -- dela, pendente: sem isso o ponteiro sairia e o arquivo ficaria.

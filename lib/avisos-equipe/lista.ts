@@ -5,6 +5,7 @@
  * a tela mostra como exemplo, sem tentar reconstruir o `{nome}`.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 
 export interface ResumoDoLote {
   lote_id: string;
@@ -82,7 +83,7 @@ export async function listarLotes(
     r.destinatarios.push({
       agendamento_id: l.id,
       contact_id: l.contact_id,
-      nome: l.contato?.display_name || l.contato?.name || null,
+      nome: nomeDoContato(l.contato),
       status: l.status,
       scheduled_at: l.scheduled_at,
     });

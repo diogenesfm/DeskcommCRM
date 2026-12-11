@@ -10,6 +10,7 @@ import type { NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 
@@ -61,8 +62,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         conversation_id: l.conversation_id,
         user_id: l.user_id,
         atendente: nomes.get(l.user_id) ?? null,
-        contato:
-          l.conversa?.contacts?.display_name ?? l.conversa?.contacts?.name ?? l.conversa?.contacts?.phone_number ?? null,
+        contato: l.conversa?.contacts ? rotuloDoContato(l.conversa.contacts) : null,
         nome_usado: l.nome,
         inicio: l.inicio,
         fim: l.encerrada_em ?? l.expira_em,

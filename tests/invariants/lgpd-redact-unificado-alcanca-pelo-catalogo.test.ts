@@ -255,6 +255,11 @@ const DECISOES: Record<string, Decisao> = {
       "`trg_vendas_do_contato_anonimizado`, em `contacts` AFTER UPDATE OF is_anonymized, zera as duas. " +
       "Valor, moeda e dia FICAM: são o registro do dinheiro, e o painel de vendas continua somando.",
   },
+  auditorias_de_atendimento: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "9627: fn_auditorias_de_atendimento_contato_anonimizado apaga resumo, proxima_mensagem e achados na virada de is_anonymized — são textos que o Claude escreve SOBRE a conversa (migration 9520) e costumam nomear a pessoa e citar o que ela disse. Nota, semana, primeira resposta e atendente ficam: são a medida do atendimento, sem texto do cliente. Efeito provado em tests/invariants/lgpd-auditoria-do-atendimento-anonimizado.test.ts.",
+  },
   mensagens_agendadas: {
     decidida: "redigir",
     caminho: "gatilho",
@@ -336,6 +341,14 @@ const DECISOES: Record<string, Decisao> = {
     razao: "Doc 199 (pergunta 2 = A): ctwa_clid liga a pessoa ao anúncio em que clicou na Meta; fn_apaga_cliques_ctwa_de_contato_anonimizado (0806) APAGA as linhas do contato na virada de is_anonymized. Custo aceito: clique antigo reenviado pela Meta seria contado de novo.",
   },
   // ── manter: a linha e o conteúdo ficam, por decisão ───────────────────────
+  equipe_avisos: {
+    decidida: "manter",
+    razao: "Cadastro de FUNCIONÁRIO para avisos e relatórios da equipe (migration 9517), mantido pelo admin com base na relação de trabalho — não é dado do cliente. `contact_id` só liga a pessoa à própria conversa no WhatsApp e é `on delete set null (contact_id)`; anonimizar o contato não desfaz o cadastro da equipe, que tem tela própria para arquivar.",
+  },
+  situacoes_dos_contatos: {
+    decidida: "manter",
+    razao: "Situação comercial do contato no follow-up (migration 9520): vocabulário fechado, valores em centavos e datas — o registro do funil e do dinheiro que o relatório soma. `orcamento_texto` é montado pelo CRM só com os valores lidos da mensagem da equipe ('R$ 1.200,00 ou R$ 900,00', lib/followup-de-anuncios/leitura.ts), sem texto do cliente. A linha sai com o contato (FK composta on delete cascade).",
+  },
   satisfacao_do_atendimento: {
     decidida: "manter",
     razao:
