@@ -220,6 +220,7 @@
       "POST /api/v1/products/[id]/ai-presentation/audio",
       "POST /api/v1/products/[id]/fotos",
       "POST /api/v1/products/feed",
+      "POST /api/v1/products/feed/meta",
       "POST /api/v1/products/import",
       "PUT /api/v1/message-templates/[id]/ordem",
       "PUT /api/v1/products/[id]/fotos"
@@ -344,6 +345,7 @@
       "POST /api/v1/conversations/[id]/pause-ai",
       "POST /api/v1/conversations/[id]/reactivate-bot",
       "POST /api/v1/conversations/[id]/reopen",
+      "POST /api/v1/conversations/[id]/sincronizar-whatsapp",
       "POST /api/v1/conversations/[id]/snooze",
       "POST /api/v1/conversations/[id]/transfer",
       "POST /api/v1/conversations/[id]/transferir-agente",
@@ -1609,6 +1611,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "261d3a9e62eb1c1f"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/products/feed/meta": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "bde4509700e7a2d0"
         }
       ],
       "resposta": []
