@@ -169,9 +169,9 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
         { timeoutMs: 60_000 },
       );
       toast.success(
-        t("Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversas atualizadas.")
-          .replace("{etiquetas}", String(r.data.etiquetas))
-          .replace("{conversas}", String(r.data.conversasAtualizadas)),
+        t("Etiquetas sincronizadas: {nEtiquetas} etiquetas, {nConversas} conversas atualizadas.")
+          .replace("{nEtiquetas}", String(r.data.etiquetas))
+          .replace("{nConversas}", String(r.data.conversasAtualizadas)),
       );
     } catch {
       toast.error(t("Não foi possível ler as etiquetas do WhatsApp agora. Tente de novo em instantes."));

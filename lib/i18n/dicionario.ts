@@ -24200,7 +24200,7 @@ export const DICIONARIO: Traducoes = {
   "Conversa marcada como não lida.": { es: "Conversación marcada como no leída." },
   "Não foi possível marcar como não lida.": { es: "No fue posible marcar como no leída." },
   "Sincronizar com o WhatsApp": { es: "Sincronizar con WhatsApp" },
-  "Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversas atualizadas.": { es: "Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversaciones actualizadas." },
+  "Etiquetas sincronizadas: {nEtiquetas} etiquetas, {nConversas} conversas atualizadas.": { es: "Etiquetas sincronizadas: {nEtiquetas} etiquetas, {nConversas} conversaciones actualizadas." },
   "Não foi possível ler as etiquetas do WhatsApp agora. Tente de novo em instantes.": { es: "No fue posible leer las etiquetas de WhatsApp ahora. Inténtalo de nuevo en unos instantes." },
   "Sincronizar todas as conversas": { es: "Sincronizar todas las conversaciones" },
   "Atualiza as etiquetas do WhatsApp Business em todas as conversas e prepara a importação das mensagens antigas do período escolhido.": { es: "Actualiza las etiquetas de WhatsApp Business en todas las conversaciones y prepara la importación de los mensajes antiguos del período elegido." },

@@ -10374,7 +10374,7 @@
   "Conversa marcada como não lida.": "Conversation marked as unread.",
   "Não foi possível marcar como não lida.": "Could not mark as unread.",
   "Sincronizar com o WhatsApp": "Sync with WhatsApp",
-  "Etiquetas sincronizadas: {etiquetas} etiquetas, {conversas} conversas atualizadas.": "Labels synced: {etiquetas} labels, {conversas} conversations updated.",
+  "Etiquetas sincronizadas: {nEtiquetas} etiquetas, {nConversas} conversas atualizadas.": "Labels synced: {nEtiquetas} labels, {nConversas} conversations updated.",
   "Não foi possível ler as etiquetas do WhatsApp agora. Tente de novo em instantes.": "Could not read the WhatsApp labels right now. Try again in a moment.",
   "Sincronizar todas as conversas": "Sync all conversations",
   "Atualiza as etiquetas do WhatsApp Business em todas as conversas e prepara a importação das mensagens antigas do período escolhido.": "Updates the WhatsApp Business labels on every conversation and prepares the import of older messages for the chosen period.",
