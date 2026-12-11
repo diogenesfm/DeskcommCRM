@@ -583,8 +583,11 @@ test.describe("atender pelo celular", () => {
     // área de acerto no toque é de 44. A medida é `elementFromPoint` a 20px do
     // centro nas quatro direções: a caixa do botão não enxerga o `::before`.
     const opcoes = page.getByTestId("message-bubble").first().getByRole("button", { name: "Opções da mensagem" });
-    await opcoes.evaluate((b) => b.scrollIntoView({ block: "center" }));
+    // Rolar e medir no MESMO passo: rolagem por script não é gesto, então o fio
+    // continua "seguindo o fim" (useThreadAutoScroll) e qualquer mudança de
+    // altura entre dois evaluate o devolve ao fim — a medida caía fora da tela.
     const acerto = await opcoes.evaluate((b) => {
+      b.scrollIntoView({ block: "center" });
       const r = b.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
