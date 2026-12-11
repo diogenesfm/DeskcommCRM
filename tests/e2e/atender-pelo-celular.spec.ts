@@ -615,8 +615,10 @@ test.describe("atender pelo celular", () => {
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
       "base64",
     );
+    // O seletor exato é o do anexo do composer (AttachMenu): a foto do perfil,
+    // no menu do usuário, também é `input[type=file]` de imagem e mora na página.
     await page
-      .locator('input[type="file"][accept^="image/"]')
+      .locator('input[type="file"][accept="image/*,video/*"]')
       .setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: png });
     const dialogo = page.getByRole("dialog");
     await expect(dialogo).toBeVisible();
