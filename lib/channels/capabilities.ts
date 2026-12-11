@@ -43,6 +43,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     reportaConversao: false,
     // O visto azul por id de mensagem (#5015): o NOWEB sem store só marca assim.
     marcaLidasPorMensagem: true,
+    sincronizaComOCelular: true,
   },
   // Hetero-restrição: não me banem, mas a Meta me proíbe e me cobra.
   meta_cloud: {
@@ -70,6 +71,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     // (conjunto de dados + token). Declarar `true` ofereceria uma chave que não envia nada.
     reportaConversao: false,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
   // Mesma hetero-restrição do canal oficial, por baixo: é um BSP: a WABA é da
   // Meta, os templates são aprovados pela Meta e a janela de 24h é da Meta. O
@@ -134,6 +136,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     // (conjunto de dados + token). Declarar `true` ofereceria uma chave que não envia nada.
     reportaConversao: false,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
   zernio: {
     freeformOutsideWindow: false,
@@ -162,6 +165,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     // conversa (`reportConversion` no adapter, `../zernio/conversoes.ts`).
     reportaConversao: true,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
   // Parceiro homologado pela Meta que espelha a Cloud API (recorte do #1130):
   // a WABA, a janela de 24h e o custo são da Meta. O parceiro muda o TRANSPORTE
@@ -195,6 +199,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     // (conjunto de dados + token). Declarar `true` ofereceria uma chave que não envia nada.
     reportaConversao: false,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
   /**
    * Bot do Telegram (Bot API, o robô do @BotFather — issue #3440).
@@ -250,6 +255,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     // Telegram não tem ponte, e `true` ofereceria uma chave que não envia nada.
     reportaConversao: false,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
   /**
    * Chat no site (Spec 36, F1): o widget no próprio site da empresa.
@@ -276,6 +282,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     statusUpdates: false,
     reportaConversao: false,
     marcaLidasPorMensagem: false,
+    sincronizaComOCelular: false,
   },
 };
 
@@ -617,4 +624,17 @@ export function capabilitiesOf(provider: ChannelProvider): ChannelCapabilities {
  */
 export function ingestaoLeCitacaoDoAviso(provider: string | null | undefined): boolean {
   return provider === "waha";
+}
+
+/**
+ * A conversa deste canal pode ser sincronizada com o celular (9629)? Falso para
+ * provider fora da matriz: na dúvida, o menu não oferece o que não funciona.
+ */
+export function canalSincronizaComOCelular(provider: string | null | undefined): boolean {
+  if (!transportaMensagem(provider)) return false;
+  try {
+    return capabilitiesOf(provider as ProviderDeMensagem).sincronizaComOCelular;
+  } catch {
+    return false;
+  }
 }

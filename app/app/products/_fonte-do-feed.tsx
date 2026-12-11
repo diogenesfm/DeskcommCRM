@@ -33,8 +33,14 @@ interface PlanoConferido {
 export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | null; podeEditar: boolean }) {
   const t = useT();
   const router = useRouter();
-  const [url, setUrl] = React.useState(fonte?.url ?? "");
-  const [formato, setFormato] = React.useState<"json" | "csv">(fonte?.formato ?? "json");
+  const ehMeta = fonte?.formato === "meta";
+  const [origem, setOrigem] = React.useState<"url" | "meta">(ehMeta ? "meta" : "url");
+  const [url, setUrl] = React.useState(ehMeta ? "" : (fonte?.url ?? ""));
+  const [formato, setFormato] = React.useState<"json" | "csv">(fonte?.formato === "csv" ? "csv" : "json");
+  // Catálogo do WhatsApp Business (9629): o ID e o token. O token nunca volta
+  // do servidor; em branco, a rota usa o que está guardado para este catálogo.
+  const [catalogId, setCatalogId] = React.useState(fonte?.metaCatalogId ?? "");
+  const [token, setToken] = React.useState("");
   const [conferido, setConferido] = React.useState<PlanoConferido | null>(null);
   const [ocupado, setOcupado] = React.useState(false);
 
@@ -42,8 +48,11 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
     setOcupado(true);
     try {
       const corpo = await apiClient.post<{ data: { resumo: Omit<PlanoConferido, "recusa">; recusa?: string | null } }>(
-        "/api/v1/products/feed",
-        { url: url.trim(), formato, dry_run: dryRun },
+        origem === "meta" ? "/api/v1/products/feed/meta" : "/api/v1/products/feed",
+        origem === "meta"
+          ? { catalog_id: catalogId.trim(), ...(token.trim() ? { token: token.trim() } : {}), dry_run: dryRun }
+          : { url: url.trim(), formato, dry_run: dryRun },
+        { timeoutMs: 120_000 },
       );
       if (dryRun) {
         setConferido({ ...corpo.data.resumo, recusa: corpo.data.recusa ?? null });
@@ -70,9 +79,16 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
 
       {fonte ? (
         <div className="mt-3 space-y-1" data-testid="estado-do-feed">
-          <p className="break-all">
-            <span className="text-muted-foreground">{t("Endereço:")}</span> {fonte.url}
-          </p>
+          {fonte.formato === "meta" ? (
+            <p className="break-all" data-testid="fonte-meta">
+              <span className="text-muted-foreground">{t("Catálogo do WhatsApp Business:")}</span> {fonte.metaCatalogId}
+              {fonte.metaTokenFinal ? ` · ${t("token terminado em")} ${fonte.metaTokenFinal}` : null}
+            </p>
+          ) : (
+            <p className="break-all">
+              <span className="text-muted-foreground">{t("Endereço:")}</span> {fonte.url}
+            </p>
+          )}
           <p>
             <span className="text-muted-foreground">{t("Última leitura:")}</span>{" "}
             {fonte.ultimaLeitura ?? t("ainda não leu")}
@@ -101,6 +117,49 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
 
       {podeEditar ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          <select
+            value={origem}
+            onChange={(e) => {
+              setOrigem(e.target.value === "meta" ? "meta" : "url");
+              setConferido(null);
+            }}
+            aria-label={t("De onde vem o catálogo")}
+            className="h-9 rounded-md border px-2"
+            data-testid="origem-do-feed"
+          >
+            <option value="url">{t("Endereço (JSON ou CSV)")}</option>
+            <option value="meta">{t("Catálogo do WhatsApp Business (Meta)")}</option>
+          </select>
+          {origem === "meta" ? (
+            <>
+              <input
+                value={catalogId}
+                onChange={(e) => {
+                  setCatalogId(e.target.value);
+                  setConferido(null);
+                }}
+                inputMode="numeric"
+                placeholder={t("ID do catálogo")}
+                aria-label={t("ID do catálogo")}
+                className="h-9 w-48 rounded-md border px-3"
+                data-testid="meta-catalog-id"
+              />
+              <input
+                value={token}
+                onChange={(e) => {
+                  setToken(e.target.value);
+                  setConferido(null);
+                }}
+                type="password"
+                autoComplete="off"
+                placeholder={fonte?.metaTokenFinal ? t("Token guardado (cole outro para trocar)") : t("Token de acesso")}
+                aria-label={t("Token de acesso da Meta")}
+                className="h-9 w-full max-w-xs rounded-md border px-3"
+                data-testid="meta-token"
+              />
+            </>
+          ) : (
+          <>
           <input
             value={url}
             onChange={(e) => {
@@ -125,9 +184,11 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
             <option value="json">JSON</option>
             <option value="csv">CSV</option>
           </select>
+          </>
+          )}
           <Button
             variant="outline"
-            disabled={ocupado || url.trim() === ""}
+            disabled={ocupado || (origem === "meta" ? catalogId.trim() === "" : url.trim() === "")}
             onClick={() => void enviar(true)}
             data-testid="conferir-feed"
           >
@@ -137,6 +198,14 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
             {t("Sincronizar")}
           </Button>
         </div>
+      ) : null}
+
+      {podeEditar && origem === "meta" ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t(
+            "No Gerenciador de Comércio da Meta, copie o ID do catálogo ligado ao WhatsApp Business. O token é de um usuário do sistema do Gerenciador de Negócios com permissão catalog_management. Ele fica guardado cifrado e substitui o feed por endereço.",
+          )}
+        </p>
       ) : null}
 
       {conferido ? (

@@ -75,6 +75,7 @@ import {
 import { aplicarPlano, type BancoDoFeed, type CamposDoUpdate, type LinhaDoProduto } from "@/lib/catalogo/feed-aplicacao";
 import { REF_DO_AVISO } from "@/lib/catalogo/fonte-do-feed";
 import { buscarFeedDaUrl } from "@/lib/catalogo/feed-remoto";
+import { lerFonteDaMeta, type FonteDaMeta } from "@/lib/channels/catalogo-da-meta";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
 import { recursoOcioso } from "@/lib/cron/piso-ocioso";
 import { moduloLigado } from "@/lib/instalacao/modulos";
@@ -100,12 +101,13 @@ export const LIMITE_DE_FALHAS = 3;
 const PASSOS_DEPOIS_DO_PORTAO = ["try"] as const;
 void PASSOS_DEPOIS_DO_PORTAO;
 
-interface FonteDoFeed {
+interface FonteDoFeed extends FonteDaMeta {
   id: string;
   organization_id: string;
   falhas_seguidas: number;
   url: string;
-  formato: FormatoDoFeed;
+  /** `meta` (9629): o catálogo da Meta, lido pela Graph API com o token cifrado. */
+  formato: FormatoDoFeed | "meta";
   mapeamento: Record<string, string>;
 }
 
@@ -137,7 +139,7 @@ export async function sincronizarFontes(
 
   const { data: fontes, error } = await admin
     .from("catalog_feed_sources")
-    .select("id,organization_id,url,formato,mapeamento,falhas_seguidas")
+    .select("id,organization_id,url,formato,mapeamento,falhas_seguidas,meta_catalog_id,meta_token_cifrado,meta_token_iv,meta_token_tag")
     .eq("ativo", true)
     .limit(MAXIMO_DE_FONTES);
   if (error) throw new Error(`fonte_do_catalogo_leitura_falhou: ${error.message}`);
@@ -191,7 +193,7 @@ export async function sincronizarFontes(
     };
 
     try {
-      const remoto = await buscarFeedDaUrl(fonte.url);
+      const remoto = fonte.formato === "meta" ? await lerFonteDaMeta(fonte) : await buscarFeedDaUrl(fonte.url);
       if (!remoto.ok) throw new Error(remoto.motivo);
 
       const leitura = lerFeed(remoto.texto, fonte.formato === "csv" ? "csv" : "json");

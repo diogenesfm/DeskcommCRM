@@ -75,6 +75,13 @@ describe("a assinatura de eventos do canal por QR", () => {
       }
     });
 
+    // 9629: etiqueta posta ou tirada no celular chega ao CRM pelo evento próprio.
+    it(`${arquivo}: assina os eventos de etiqueta do chat`, () => {
+      const eventos = (linha.split('"')[1] ?? "").split(",").map((e) => e.trim());
+      expect(eventos).toContain("label.chat.added");
+      expect(eventos).toContain("label.chat.deleted");
+    });
+
     it(`${arquivo}: assina \`call.received\``, () => {
       // Sem o evento o WAHA nunca avisa da ligação, e "Bloquear chamadas
       // recebidas" (lib/organizacao/bloqueio-de-chamadas.ts) liga e não recusa nada.
