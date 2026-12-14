@@ -94046,6 +94046,13 @@ revoke all on function public.fn_minhas_permissoes(uuid) from public, anon;
 grant execute on function public.fn_minhas_permissoes(uuid) to authenticated, service_role;
 
 -- ---- gerente adiciona canal (migration 9630) ----
+-- Troca de aparelho (revisão I3): quem pode adicionar canal abre o QR e, por
+-- 15 minutos, a trava do número aceita OUTRO aparelho nesta conexão
+-- (lib/permissoes/exigir.ts grava; lib/channels/numero-da-reconexao.ts lê).
+alter table public.channel_sessions add column if not exists troca_de_numero_liberada_ate timestamptz;
+comment on column public.channel_sessions.troca_de_numero_liberada_ate is
+  'Até quando a reconexão aceita outro número nesta conexão (aberta por quem pode adicionar canal).';
+
 create or replace function public.fn_pode_adicionar_canal(p_org uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select auth.uid() is not null

@@ -22,6 +22,22 @@ vi.mock("@/lib/auth/require-role", () => ({
   })),
 }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
+const liberacoes = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: () => {
+      const q = {
+        update: (v: Record<string, unknown>) => {
+          liberacoes.push(v);
+          return q;
+        },
+        eq: () => q,
+        then: (ok: (x: unknown) => void) => ok({ error: null }),
+      };
+      return q;
+    },
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     rpc: async (nome: string) => {
@@ -46,13 +62,14 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { audit } from "@/lib/audit";
 
-import { exigirAcao } from "./exigir";
+import { exigirAcao, liberarTrocaDeNumero } from "./exigir";
 
 const CANAL = "0b6f3c1e-2a4d-4e8f-9c1a-3d5e7f9a1b2c";
 const status = async (r: Awaited<ReturnType<typeof exigirAcao>>) => (r.ok ? 200 : r.response.status);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  liberacoes.length = 0;
   Object.assign(estado, {
     cargo: "agent",
     pessoa: {},
@@ -120,5 +137,42 @@ describe("exigirAcao", () => {
   it("falha_ao_ler_a_grade_fecha_com_503", async () => {
     estado.falhaAoLer = true;
     expect(await status(await exigirAcao("canais.reconectar", { canalId: CANAL }))).toBe(503);
+  });
+});
+
+describe("troca de aparelho (revisão I3)", () => {
+  it("conferir_nao_grava_nada", async () => {
+    estado.cargo = "admin";
+    await exigirAcao("canais.reconectar", { canalId: CANAL });
+    expect(liberacoes).toEqual([]);
+  });
+
+  it("quem_adiciona_canal_libera_a_troca_de_numero", async () => {
+    estado.cargo = "manager";
+    await liberarTrocaDeNumero("org-1", CANAL);
+    expect(liberacoes).toEqual([{ troca_de_numero_liberada_ate: expect.any(String) }]);
+    const ate = Date.parse(String(liberacoes[0]?.troca_de_numero_liberada_ate));
+    expect(ate - Date.now()).toBeGreaterThan(14 * 60_000);
+    expect(ate - Date.now()).toBeLessThanOrEqual(15 * 60_000);
+  });
+
+  it("administrador_tambem_libera", async () => {
+    estado.cargo = "admin";
+    await liberarTrocaDeNumero("org-1", CANAL);
+    expect(liberacoes).toHaveLength(1);
+  });
+
+  it("atendente_e_gerente_sem_adicionar_nao_liberam", async () => {
+    await liberarTrocaDeNumero("org-1", CANAL);
+    estado.cargo = "manager";
+    estado.pessoa = { "canais.adicionar": "nenhum" };
+    await liberarTrocaDeNumero("org-1", CANAL);
+    expect(liberacoes).toEqual([]);
+  });
+
+  it("falha_ao_ler_mantem_a_trava", async () => {
+    estado.falhaAoLer = true;
+    await liberarTrocaDeNumero("org-1", CANAL);
+    expect(liberacoes).toEqual([]);
   });
 });

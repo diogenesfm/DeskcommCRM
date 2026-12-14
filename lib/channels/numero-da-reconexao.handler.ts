@@ -17,7 +17,7 @@ import { conexaoVoltou, EVENTO_STATUS_DA_CONEXAO } from "@/lib/messaging/fila-ao
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getWahaClient, type WahaClient } from "@/lib/waha/client";
 
-import { lerCanalDaConferencia, mesmoNumero, recusarOutroNumero } from "./numero-da-reconexao";
+import { lerCanalDaConferencia, mesmoNumero, recusarOutroNumero, numeroQueValeAgora, trocaLiberada } from "./numero-da-reconexao";
 
 const CONSUMER_KEY = "channels.numero_da_reconexao";
 
@@ -51,11 +51,11 @@ export async function tratarNumeroDaReconexao(
   if (!canal || canal.provider !== "waha" || !canal.waha_session_name || !canal.phone_number) {
     return resultado("skipped", "sem_numero_gravado");
   }
+  if (trocaLiberada(canal)) return resultado("ok", "troca_liberada");
 
   let jid: string | null;
   try {
-    const remoto = await waha.getVerifiedSession(canal.waha_session_name);
-    jid = typeof remoto?.me?.id === "string" ? remoto.me.id : null;
+    jid = numeroQueValeAgora(await waha.getVerifiedSession(canal.waha_session_name));
   } catch (e) {
     return tentarDeNovo(e instanceof Error ? e.message : "leitura do transporte falhou");
   }

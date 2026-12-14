@@ -7,10 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireRole } from "@/lib/auth/require-role";
 import { audit } from "@/lib/audit";
+import { invalidarOrg } from "@/lib/auth/cache-curto";
 
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
+vi.mock("@/lib/auth/cache-curto", () => ({ invalidarOrg: vi.fn() }));
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const OUTRA = "22222222-2222-4222-8222-222222222222";
@@ -128,6 +130,16 @@ describe("/api/v1/permissoes", () => {
         metadata: expect.objectContaining({ alvo: "cargo", cargo: "manager", recurso: "/app/metrics", antes: "gerenciar", depois: "ver" }),
       }),
     );
+  });
+});
+
+describe("troca na grade vale na hora", () => {
+  it("toda_escrita_derruba_o_cache_da_empresa", async () => {
+    await PUT(req("/api/v1/permissoes", "PUT", { recurso: "/app/metrics", cargo: "manager", nivel: "nenhum" }));
+    await DELETE();
+    await PUT_PESSOA(req("/api/v1/permissoes/pessoa", "PUT", { user_id: AGENTE, recurso: "/app/kanban", nivel: "nenhum" }));
+    await DELETE_PESSOA(req(`/api/v1/permissoes/pessoa?user_id=${AGENTE}&recurso=/app/kanban`, "DELETE"));
+    expect(vi.mocked(invalidarOrg).mock.calls).toEqual([[ORG], [ORG], [ORG], [ORG]]);
   });
 });
 

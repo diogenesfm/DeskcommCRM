@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const auditado = vi.fn();
 vi.mock("@/lib/audit", () => ({ audit: (e: unknown) => auditado(e) }));
 
+import { esquecerTudo } from "@/lib/auth/cache-curto";
+
 import { portaDasPermissoes, publicaMasComSessao } from "./porta-do-proxy";
 
 const ORG_A = "aaaaaaaa-0000-4000-8000-000000000001";
 const ORG_B = "bbbbbbbb-0000-4000-8000-000000000002";
+const ORG_ALHEIA = "cccccccc-0000-4000-8000-000000000003";
 
 type Linhas = Record<string, unknown>;
 
@@ -16,7 +19,7 @@ function banco(porOrg: Record<string, Linhas | null>, opts: { falha?: boolean; o
   const rpc = vi.fn(async (nome: string, args?: { p_org?: string }) => {
     chamadas.push(`${nome}:${args?.p_org ?? ""}`);
     if (opts.falha) return { data: null, error: { message: "fora do ar" } };
-    if (nome === "fn_user_org_ids") return { data: opts.orgs ?? [], error: null };
+    if (nome === "fn_user_org_ids") return { data: opts.orgs ?? Object.keys(porOrg), error: null };
     return { data: porOrg[args?.p_org ?? ""] ?? null, error: null };
   });
   return { supabase: { rpc } as never, chamadas };
@@ -32,7 +35,10 @@ function pedido(path: string, init: { method?: string; headers?: Record<string, 
 const agenteSemFunis = { cargo: "agent", cargo_padrao: {}, pessoa: { "/app/kanban": "nenhum" } };
 const agenteComum = { cargo: "agent", cargo_padrao: {}, pessoa: {} };
 
-beforeEach(() => auditado.mockClear());
+beforeEach(() => {
+  auditado.mockClear();
+  esquecerTudo();
+});
 
 describe("portaDasPermissoes", () => {
   it("banco_fora_do_ar_api_503_e_pagina_vai_para_sem_acesso", async () => {
@@ -54,16 +60,47 @@ describe("portaDasPermissoes", () => {
     expect(chamadas).toEqual([]);
   });
 
-  it("usa_a_empresa_da_aba_antes_do_cookie", async () => {
-    const { supabase, chamadas } = banco({ [ORG_A]: agenteComum, [ORG_B]: agenteSemFunis });
-    const r = await portaDasPermissoes(
+  it("aba_e_cookie_diferentes_vale_a_mais_restrita", async () => {
+    // A página lê o cookie; a rota, a aba. As duas têm de passar.
+    const { supabase } = banco({ [ORG_A]: agenteComum, [ORG_B]: agenteSemFunis });
+    const aba = await portaDasPermissoes(
       pedido("/app/kanban", { headers: { "X-Org-Da-Aba": ORG_B }, cookies: { active_org: ORG_A } }),
       supabase,
       "u",
       "r",
     );
+    expect(aba?.headers.get("location")).toContain("motivo=sem_permissao");
+    const cookie = await portaDasPermissoes(
+      pedido("/app/kanban", { headers: { "X-Org-Da-Aba": ORG_A }, cookies: { active_org: ORG_B } }),
+      supabase,
+      "u2",
+      "r",
+    );
+    expect(cookie?.headers.get("location")).toContain("motivo=sem_permissao");
+  });
+
+  it("cookie_de_empresa_alheia_nao_abre_a_grade", async () => {
+    const { supabase } = banco({ [ORG_B]: agenteSemFunis });
+    const r = await portaDasPermissoes(pedido("/app/kanban", { cookies: { active_org: ORG_ALHEIA } }), supabase, "u", "r");
     expect(r?.headers.get("location")).toContain("motivo=sem_permissao");
-    expect(chamadas).toEqual([`fn_minhas_permissoes:${ORG_B}`]);
+  });
+
+  it("cabecalho_de_empresa_alheia_nao_abre_a_grade", async () => {
+    const { supabase } = banco({ [ORG_B]: agenteSemFunis });
+    const r = await portaDasPermissoes(
+      pedido("/api/v1/pipelines", { method: "POST", headers: { "X-Org-Da-Aba": ORG_ALHEIA }, cookies: { active_org: ORG_B } }),
+      supabase,
+      "u",
+      "r",
+    );
+    expect(r?.status).toBe(403);
+  });
+
+  it("le_as_permissoes_uma_vez_por_janela", async () => {
+    const { supabase, chamadas } = banco({ [ORG_A]: agenteComum });
+    await portaDasPermissoes(pedido("/app/kanban", { cookies: { active_org: ORG_A } }), supabase, "u", "r");
+    await portaDasPermissoes(pedido("/app/kanban", { cookies: { active_org: ORG_A } }), supabase, "u", "r");
+    expect(chamadas.filter((c) => c.startsWith("fn_minhas_permissoes"))).toHaveLength(1);
   });
 
   it("permissao_de_uma_empresa_nao_vale_na_outra", async () => {

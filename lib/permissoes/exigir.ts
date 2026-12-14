@@ -19,19 +19,23 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole, type RoleCheck } from "@/lib/auth/require-role";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 
 import { lerMinhasPermissoes, nivelDe, type MinhasPermissoes } from "./ler";
-import { MENSAGEM_PERMISSOES_INDISPONIVEIS, MENSAGEM_SEM_PERMISSAO } from "./porta";
+import { MENSAGEM_PERMISSOES_INDISPONIVEIS } from "./porta";
 import { ACAO_ADICIONAR_CANAL, ACAO_RECONECTAR } from "./recursos";
 
 export type AcaoDeCanal = typeof ACAO_RECONECTAR | typeof ACAO_ADICIONAR_CANAL;
 
 export const MENSAGEM_EXIGE_ADICIONAR_CANAL =
   "Esta conexão ainda não tem número. Para conectar um número novo, peça a um Gerente ou Administrador.";
+
+/** Por quanto tempo a troca de aparelho fica liberada depois que quem pode adicionar canal abre o QR. */
+export const JANELA_DA_TROCA_DE_NUMERO_MS = 15 * 60_000;
 
 export async function exigirAcao(
   acao: AcaoDeCanal,
@@ -77,11 +81,11 @@ export async function conferirAcaoNaEmpresa(
       requestId,
       metadata: { reason: motivo, acao },
     });
-    return fail(codigo, t(mensagem), 403, { requestId });
+    return fail(codigo, mensagem, 403, { requestId });
   };
 
   if (!ehAdmin && nivelDe(permissoes!, acao) !== "gerenciar") {
-    return recusar("sem_permissao", MENSAGEM_SEM_PERMISSAO, "grade");
+    return recusar("sem_permissao", t("Você não tem acesso a este recurso."), "grade");
   }
 
   if (canalId) {
@@ -99,9 +103,33 @@ export async function conferirAcaoNaEmpresa(
       if (!linha?.can_view) return naoAchado();
       const semNumero = !(canal as { phone_number: string | null }).phone_number;
       if (acao === ACAO_RECONECTAR && semNumero && nivelDe(permissoes!, ACAO_ADICIONAR_CANAL) !== "gerenciar") {
-        return recusar("exige_adicionar_canal", MENSAGEM_EXIGE_ADICIONAR_CANAL, "sem_numero_gravado");
+        return recusar(
+          "exige_adicionar_canal",
+          t("Esta conexão ainda não tem número. Para conectar um número novo, peça a um Gerente ou Administrador."),
+          "sem_numero_gravado",
+        );
       }
     }
   }
   return null;
+}
+
+/**
+ * Quem pode adicionar canal pode ligar OUTRO aparelho nesta conexão: a trava do
+ * número (lib/channels/numero-da-reconexao.ts) aceita outro número enquanto a
+ * janela vale. A rota chama isto só quando segue adiante (QR, código ou
+ * reconexão de fato pedidos). Falha ao ler ou gravar só mantém a trava.
+ */
+export async function liberarTrocaDeNumero(orgId: string, canalId: string): Promise<void> {
+  try {
+    const p = await lerMinhasPermissoes(await createClient(), orgId);
+    if (p && p.cargo !== "admin" && nivelDe(p, ACAO_ADICIONAR_CANAL) !== "gerenciar") return;
+    await createAdminClient()
+      .from("channel_sessions")
+      .update({ troca_de_numero_liberada_ate: new Date(Date.now() + JANELA_DA_TROCA_DE_NUMERO_MS).toISOString() })
+      .eq("organization_id", orgId)
+      .eq("id", canalId);
+  } catch {
+    // A trava continua: outro número é recusado, como antes.
+  }
 }

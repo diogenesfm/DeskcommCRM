@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { invalidarOrg } from "@/lib/auth/cache-curto";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { linhaDaPessoa, validarEscrita, type RecusaDaEscrita } from "@/lib/permissoes/escrita";
@@ -107,6 +108,7 @@ export async function PUT(req: NextRequest) {
         );
   if (escrita.error) return fail("internal_error", "Não foi possível salvar a exceção.", 500, { requestId });
 
+  invalidarOrg(org);
   void audit({
     action: "team.permission_changed",
     organizationId: org,
@@ -140,6 +142,7 @@ export async function DELETE(req: NextRequest) {
     .eq("user_id", userId)
     .eq("recurso", recurso);
   if (error) return fail("internal_error", "Não foi possível tirar a exceção.", 500, { requestId });
+  invalidarOrg(org);
   void audit({
     action: "team.permission_changed",
     organizationId: org,

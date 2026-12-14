@@ -80,7 +80,7 @@ const v1 = (...p: string[]) => p.map((x) => `/api/v1/${x}`);
 const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: string[] }>> = {
   "/app/inbox": {
     api: v1("mensagens-agendadas", "assinaturas-temporarias", "demandas"),
-    compartilhada: v1("conversations", "messages", "conversation-tags"),
+    compartilhada: v1("conversations", "messages", "conversation-tags", "ai/replies"),
   },
   "/app/followup-de-anuncios": { api: v1("followup-de-anuncios") },
   "/app/agenda": { compartilhada: v1("agenda") },
@@ -110,7 +110,7 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/ai/followups": { api: v1("ai/followups", "ai/followup-flows") },
   "/app/ai/routers": { api: v1("ai/routers", "ai/routing-results", "settings/routing") },
   "/app/ai/credentials": { api: v1("ai/credentials", "ai/credit-health") },
-  "/app/ai/providers": { api: v1("ai/providers") },
+  "/app/ai/providers": { api: v1("ai/providers", "ai/jev", "ai/mapas", "ai/voz") },
   "/app/ai/knowledge/sources": { api: v1("ai/knowledge") },
   "/app/ai/memory": { api: v1("ai/memory") },
   "/app/ai/skills": { api: v1("ai/skills") },
@@ -119,7 +119,9 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/ai/runs": { api: v1("ai/runs", "ai/turn-traces") },
   "/app/ai/usage": { api: v1("ai/usage", "ai/budget", "ai/pacing") },
   "/app/ai/evolution": { api: v1("ai/evolution", "ai/operator-metrics") },
-  "/app/connections": { compartilhada: v1("channel-sessions", "channels", "channel-schedules", "phone-numbers") },
+  "/app/connections": {
+    compartilhada: v1("channel-sessions", "channels", "channel-schedules", "phone-numbers", "voice/events", "voice/opt-in", "voice/sessions"),
+  },
   "/app/integrations/amigo": { api: v1("integrations/amigo") },
   "/app/integrations/nuvemshop": { api: v1("integrations/nuvemshop") },
   "/app/webhooks": { api: v1("webhooks", "webhook-sources") },
@@ -132,7 +134,7 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/operacao": { api: v1("operacao") },
   "/app/audit": { api: v1("audit") },
   "/app/team": { compartilhada: v1("team", "attendants") },
-  "/app/settings/atendimento": { api: v1("settings/atendimento") },
+  "/app/settings/atendimento": { api: v1("settings/atendimento", "settings/assinatura") },
   "/app/settings/automacoes": { api: v1("automation-rules") },
   "/app/settings/tags": { compartilhada: v1("tags") },
   "/app/settings/links-de-contato": { api: v1("settings/links-de-contato") },

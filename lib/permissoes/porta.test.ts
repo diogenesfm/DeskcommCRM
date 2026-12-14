@@ -35,11 +35,10 @@ describe("decidirNaPorta", () => {
     });
   });
 
-  it("server_action_conta_como_escrita", () => {
-    const r = porta("/app/kanban", "POST", agente({ "/app/kanban": "ver" }), true);
-    expect(r).toMatchObject({ passa: false, codigo: "somente_leitura" });
-    // Página aberta com POST sem ser server action (formulário nativo) também escreve.
-    expect(porta("/app/kanban", "GET", agente({ "/app/kanban": "ver" }), true)).toMatchObject({ passa: false });
+  it("server_action_pede_ver_e_formulario_nativo_pede_gerencia", () => {
+    expect(porta("/app/kanban", "POST", agente({ "/app/kanban": "ver" }), true).passa).toBe(true);
+    // Página com POST sem ser server action (formulário nativo) escreve.
+    expect(porta("/app/kanban", "POST", agente({ "/app/kanban": "ver" }))).toMatchObject({ passa: false, codigo: "somente_leitura" });
   });
 
   it("compartilhada_leitura_passa_mesmo_com_nenhum", () => {
@@ -131,6 +130,57 @@ describe("decidirNaPorta nas rotas de canal", () => {
   });
 
   it("gerente_nao_apaga_conexao_403", () => {
-    expect(porta(CANAL, "DELETE", gerente())).toMatchObject({ passa: false, status: 403, codigo: "somente_leitura" });
+    // Sem linha na grade quem recusa é a rota (requireRole("admin") no DELETE);
+    // com a tela Conexões gravada em "Só vê", a porta também recusa.
+    expect(porta(CANAL, "DELETE", gerente()).passa).toBe(true);
+    expect(porta(CANAL, "DELETE", { ...gerente(), cargoPadrao: { "/app/connections": "ver" } })).toMatchObject({
+      passa: false,
+      status: 403,
+      codigo: "somente_leitura",
+    });
+  });
+});
+
+describe("decidirNaPorta: a fábrica não fecha rota que o cargo já usa (revisão C2)", () => {
+  const como = (cargo: MinhasPermissoes["cargo"], cargoPadrao: MinhasPermissoes["cargoPadrao"] = {}, pessoa: MinhasPermissoes["pessoa"] = {}) =>
+    ({ cargo, cargoPadrao, pessoa }) as MinhasPermissoes;
+
+  it("sem_linha_na_grade_a_rota_decide_pelo_cargo_dela", () => {
+    expect(porta("/api/v1/attendants/sectors", "POST", como("manager")).passa).toBe(true);
+    expect(porta("/api/v1/vendas", "POST", como("agent")).passa).toBe(true);
+    expect(porta("/api/v1/voice/calls/1/accept", "POST", como("agent")).passa).toBe(true);
+    expect(porta("/api/v1/phone-numbers", "POST", como("manager")).passa).toBe(true);
+    expect(porta("/api/v1/messages/1/texto-retido", "POST", como("viewer")).passa).toBe(true);
+  });
+
+  it("linha_do_cargo_continua_tirando_acesso", () => {
+    expect(porta("/api/v1/vendas", "POST", como("agent", { "/app/vendas": "ver" }))).toMatchObject({ passa: false, codigo: "somente_leitura" });
+    expect(porta("/api/v1/vendas", "GET", como("agent", { "/app/vendas": "nenhum" }))).toMatchObject({ passa: false, codigo: "sem_permissao" });
+  });
+
+  it("excecao_da_pessoa_continua_tirando_acesso", () => {
+    expect(porta("/api/v1/vendas", "POST", como("agent", {}, { "/app/vendas": "ver" }))).toMatchObject({ passa: false });
+  });
+
+  it("presenca_e_disponibilidade_nao_seguem_a_tela_equipe", () => {
+    const semEquipe = como("agent", { "/app/team": "nenhum" });
+    expect(porta("/api/v1/attendants/presence", "POST", semEquipe).passa).toBe(true);
+    expect(porta("/api/v1/attendants/availability/1", "PATCH", semEquipe).passa).toBe(true);
+  });
+
+  it("acao_de_canal_segue_a_fabrica", () => {
+    expect(porta("/api/v1/channel-sessions", "POST", como("agent")).passa).toBe(false);
+    expect(porta("/api/v1/channel-sessions/1/reconnect", "POST", como("viewer")).passa).toBe(true);
+  });
+});
+
+describe("decidirNaPorta: ações do shell em tela \"Só vê\" (revisão C3)", () => {
+  it("server_action_passa_em_tela_so_ve", () => {
+    // Sair da conta, trocar de empresa, idioma e menu são server actions na URL da tela.
+    expect(porta("/app/inbox", "POST", agente({ "/app/inbox": "ver" }), true).passa).toBe(true);
+  });
+
+  it("server_action_em_tela_sem_acesso_continua_recusada", () => {
+    expect(porta("/app/inbox", "POST", agente({ "/app/inbox": "nenhum" }), true)).toMatchObject({ passa: false, codigo: "sem_permissao" });
   });
 });

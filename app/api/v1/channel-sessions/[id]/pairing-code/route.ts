@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { exigirAcao } from "@/lib/permissoes/exigir";
+import { exigirAcao, liberarTrocaDeNumero } from "@/lib/permissoes/exigir";
 import { mfaEmDivida } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail } from "@/lib/api/wrappers";
@@ -43,6 +43,7 @@ export async function POST(
       400,
       { requestId, headers },
     );
+  await liberarTrocaDeNumero(authz.org.orgId, path.data.id);
   try {
     const result = await requestChannelPairingCode(
       await createClient(),

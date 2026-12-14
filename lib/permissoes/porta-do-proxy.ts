@@ -2,14 +2,21 @@
  * A porta das permissões dentro de `proxy.ts`: escolhe a empresa, lê as
  * permissões (só quando a rota pede) e devolve a recusa pronta, ou `null`.
  *
- * Empresa: a da aba (`X-Org-Da-Aba`), senão o cookie `active_org`. Sem nenhum
- * dos dois a rota usa a primeira empresa da pessoa; aqui vale a MAIS RESTRITA
- * entre as empresas dela, para nunca abrir por falta de cookie.
+ * Empresa: só as empresas de que a pessoa é membro contam. A página lê o cookie
+ * `active_org` e a rota pode ler a aba (`X-Org-Da-Aba`); quando os dois
+ * existem e são da pessoa, os dois passam pela grade. Cookie ausente ou de
+ * empresa alheia: a rota cai na primeira empresa da pessoa; aqui vale a MAIS
+ * RESTRITA entre as empresas dela. Empresa alheia nunca abre a grade.
+ *
+ * Leitura com o cache curto do projeto (`lib/auth/cache-curto.ts`): a troca na
+ * grade derruba a entrada da empresa neste processo (`invalidarOrg`); nos
+ * outros, vale no máximo a janela de `JANELA_DAS_PERMISSOES_MS`.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { audit } from "@/lib/audit";
+import { comCacheCurto, etiquetaDeOrg, etiquetaDeUsuario } from "@/lib/auth/cache-curto";
 import { HEADER_ORG_DA_ABA } from "@/lib/auth/org-da-aba";
 
 import { lerMinhasPermissoes, type MinhasPermissoes } from "./ler";
@@ -18,6 +25,7 @@ import { recursoDaRota } from "./rotas";
 
 export const CAMINHO_SEM_ACESSO = "/app/sem-acesso";
 const COOKIE_DA_EMPRESA = "active_org";
+export const JANELA_DAS_PERMISSOES_MS = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A rota pede as permissões? (mapeada, e não é leitura de rota compartilhada nem OPTIONS) */
@@ -41,14 +49,39 @@ export function publicaMasComSessao(request: NextRequest, nomeDoCookie: string):
   return portaPrecisaLer(request.nextUrl.pathname, request.method, serverAction);
 }
 
-async function empresasDaRequisicao(request: NextRequest, supabase: SupabaseClient): Promise<string[]> {
+async function empresasDaPessoa(supabase: SupabaseClient, userId: string): Promise<string[]> {
+  return comCacheCurto<string[]>({
+    chave: `permissoes:orgs:${userId}`,
+    etiquetas: [etiquetaDeUsuario(userId)],
+    ttlMs: JANELA_DAS_PERMISSOES_MS,
+    carregar: async () => {
+      const { data, error } = await supabase.rpc("fn_user_org_ids");
+      if (error) throw new Error(`fn_user_org_ids: ${error.message}`);
+      return ((data ?? []) as unknown[])
+        .map((x) => (typeof x === "string" ? x : String((x as Record<string, unknown>).fn_user_org_ids ?? "")))
+        .filter((x) => UUID.test(x));
+    },
+  });
+}
+
+async function empresasDaRequisicao(request: NextRequest, supabase: SupabaseClient, userId: string): Promise<string[]> {
+  const minhas = await empresasDaPessoa(supabase, userId);
   const daAba = request.headers.get(HEADER_ORG_DA_ABA)?.trim();
-  if (daAba && UUID.test(daAba)) return [daAba];
   const doCookie = request.cookies.get(COOKIE_DA_EMPRESA)?.value;
-  if (doCookie && UUID.test(doCookie)) return [doCookie];
-  const { data, error } = await supabase.rpc("fn_user_org_ids");
-  if (error) throw new Error(`fn_user_org_ids: ${error.message}`);
-  return ((data ?? []) as unknown[]).map((x) => (typeof x === "string" ? x : String((x as Record<string, unknown>).fn_user_org_ids ?? ""))).filter((x) => UUID.test(x));
+  const escolhidas = new Set<string>();
+  if (daAba && minhas.includes(daAba)) escolhidas.add(daAba);
+  if (doCookie && minhas.includes(doCookie)) escolhidas.add(doCookie);
+  else for (const org of minhas) escolhidas.add(org);
+  return [...escolhidas];
+}
+
+function lerComJanela(supabase: SupabaseClient, userId: string, org: string): Promise<MinhasPermissoes | null> {
+  return comCacheCurto<MinhasPermissoes | null>({
+    chave: `permissoes:${userId}:${org}`,
+    etiquetas: [etiquetaDeUsuario(userId), etiquetaDeOrg(org)],
+    ttlMs: JANELA_DAS_PERMISSOES_MS,
+    carregar: () => lerMinhasPermissoes(supabase, org),
+  });
 }
 
 function recusa(request: NextRequest, d: Exclude<DecisaoDaPorta, { passa: true }>, requestId: string): NextResponse {
@@ -78,8 +111,8 @@ export async function portaDasPermissoes(
   let decisao: DecisaoDaPorta = { passa: true };
   let orgDaRecusa: string | null = null;
   try {
-    for (const org of await empresasDaRequisicao(request, supabase)) {
-      const p: MinhasPermissoes | null = await lerMinhasPermissoes(supabase, org);
+    for (const org of await empresasDaRequisicao(request, supabase, userId)) {
+      const p: MinhasPermissoes | null = await lerComJanela(supabase, userId, org);
       const d = decidirNaPorta({ pathname, method: request.method, serverAction, permissoes: p });
       if (!d.passa) {
         decisao = d;

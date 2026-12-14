@@ -33,6 +33,9 @@ export const ROTAS_SEM_DONO: readonly string[] = [
   "/api/v1/lead-captures", // captura de lead de formulário externo, público
   "/api/v1/integrations/parceiros", // integração com o Programa de Parceiros, por token
   "/api/v1/permissoes", // a própria grade: só admin, e o admin nunca é barrado por ela
+  "/api/v1/attendants/presence", // presença da própria pessoa (sinal do navegador), não a tela Equipe
+  "/api/v1/attendants/availability", // disponibilidade da própria pessoa no atendimento
+  "/api/v1/settings/sons", // sons da campainha: todo membro lê; a escrita fica com a checagem de cargo da rota
 ];
 
 export interface RecursoDaRota {

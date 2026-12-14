@@ -8,7 +8,7 @@ vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 
 import { audit } from "@/lib/audit";
 
-import { conferirNumeroDaConexao, mesmoNumero } from "./numero-da-reconexao";
+import { conferirNumeroDaConexao, mesmoNumero, trocaLiberadaNaConexao } from "./numero-da-reconexao";
 import { tratarNumeroDaReconexao } from "./numero-da-reconexao.handler";
 
 describe("mesmoNumero", () => {
@@ -64,10 +64,10 @@ const CANAL = { id: "canal-1", provider: "waha", waha_session_name: "org_x_1", p
 
 describe("tratarNumeroDaReconexao", () => {
   const logout = vi.fn(async () => undefined);
-  const waha = (jid: string | null, falha = false) => ({
+  const waha = (jid: string | null, falha = false, status = "WORKING") => ({
     getVerifiedSession: vi.fn(async () => {
       if (falha) throw new Error("fora do ar");
-      return { status: "WORKING", me: jid ? { id: jid } : null };
+      return { status, me: jid ? { id: jid } : null };
     }),
     logoutSession: logout,
   });
@@ -81,6 +81,47 @@ describe("tratarNumeroDaReconexao", () => {
     expect(logout).toHaveBeenCalledWith("org_x_1");
     expect(atualizacoes).toContainEqual(expect.objectContaining({ status: "STOPPED", status_reason: "numero_diferente" }));
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: "channel.reconnect_refused_other_number" }));
+  });
+
+  it("sessao_fora_do_ar_com_me_antigo_nao_e_julgada", async () => {
+    // O transporte serve o me do último pareamento com a sessão caída (numero-observado.ts).
+    const { admin, atualizacoes } = fakeAdmin(CANAL);
+    for (const status of ["FAILED", "STOPPED", "SCAN_QR_CODE", "STARTING"]) {
+      await tratarNumeroDaReconexao(evento("SCAN_QR_CODE", "WORKING"), { admin, waha: waha("5511988887777@c.us", false, status) as never });
+    }
+    expect(logout).not.toHaveBeenCalled();
+    expect(atualizacoes).toEqual([]);
+  });
+
+  it("conferencia_da_fila_so_julga_sessao_funcionando", async () => {
+    const { admin } = fakeAdmin(CANAL);
+    expect(await conferirNumeroDaConexao(admin, waha("5511988887777@c.us", false, "FAILED") as never, "org", "canal-1")).toBe("sem_referencia");
+    expect(await conferirNumeroDaConexao(admin, waha("5511988887777@c.us") as never, "org", "canal-1")).toBe("diferente");
+  });
+
+  it("troca_liberada_por_quem_adiciona_canal_aceita_outro_numero", async () => {
+    const futuro = new Date(Date.now() + 60_000).toISOString();
+    const { admin, atualizacoes } = fakeAdmin({ ...CANAL, troca_de_numero_liberada_ate: futuro });
+    const r = await tratarNumeroDaReconexao(evento("SCAN_QR_CODE", "WORKING"), { admin, waha: waha("5511988887777@c.us") as never });
+    expect(r.status).toBe("ok");
+    expect(logout).not.toHaveBeenCalled();
+    expect(atualizacoes).toEqual([]);
+    expect(await conferirNumeroDaConexao(admin, waha("5511988887777@c.us") as never, "org", "canal-1")).toBe("sem_referencia");
+  });
+
+  it("troca_liberada_na_conexao_le_a_janela_e_fecha_no_erro", async () => {
+    const futuro = new Date(Date.now() + 60_000).toISOString();
+    expect(await trocaLiberadaNaConexao(fakeAdmin({ ...CANAL, troca_de_numero_liberada_ate: futuro }).admin, "org", "canal-1")).toBe(true);
+    expect(await trocaLiberadaNaConexao(fakeAdmin(CANAL).admin, "org", "canal-1")).toBe(false);
+    const quebrado = { from: () => { throw new Error("fora do ar"); } } as never;
+    expect(await trocaLiberadaNaConexao(quebrado, "org", "canal-1")).toBe(false);
+  });
+
+  it("troca_vencida_volta_a_recusar", async () => {
+    const passado = new Date(Date.now() - 60_000).toISOString();
+    const { admin } = fakeAdmin({ ...CANAL, troca_de_numero_liberada_ate: passado });
+    await tratarNumeroDaReconexao(evento("SCAN_QR_CODE", "WORKING"), { admin, waha: waha("5511988887777@c.us") as never });
+    expect(logout).toHaveBeenCalled();
   });
 
   it("mesmo_numero_nao_faz_nada", async () => {

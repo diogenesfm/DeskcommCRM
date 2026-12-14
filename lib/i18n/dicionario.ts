@@ -52,6 +52,7 @@ type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>
 
 export const DICIONARIO: Traducoes = {
   // Permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md).
+  "Esta conexão está funcionando. Só um Administrador pode reiniciá-la.": { es: "Esta conexión está funcionando. Solo un Administrador puede reiniciarla." },
   "Esta conexão ainda não tem número. Para conectar um número novo, peça a um Gerente ou Administrador.": { es: "Esta conexión aún no tiene número. Para conectar un número nuevo, pide a un Gerente o Administrador." },
   "+ Adicionar exceção": { es: "+ Agregar excepción" },
   "A grade voltou ao padrão.": { es: "La tabla volvió al valor por defecto." },

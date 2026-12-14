@@ -50,12 +50,22 @@ interface CanalDaConferencia {
   provider: string | null;
   waha_session_name: string | null;
   phone_number: string | null;
+  troca_de_numero_liberada_ate?: string | null;
+}
+
+/**
+ * Quem pode adicionar canal abriu o QR (ou o código, ou a reconexão) há pouco:
+ * outro aparelho nesta conexão é troca pedida, não engano (lib/permissoes/exigir.ts).
+ */
+export function trocaLiberada(canal: { troca_de_numero_liberada_ate?: string | null } | null, agora = Date.now()): boolean {
+  const ate = canal?.troca_de_numero_liberada_ate ? Date.parse(canal.troca_de_numero_liberada_ate) : Number.NaN;
+  return Number.isFinite(ate) && ate > agora;
 }
 
 async function lerCanal(admin: SupabaseClient, org: string, canalId: string): Promise<CanalDaConferencia | null> {
   const { data, error } = await admin
     .from("channel_sessions")
-    .select("id, provider, waha_session_name, phone_number")
+    .select("id, provider, waha_session_name, phone_number, troca_de_numero_liberada_ate")
     .eq("organization_id", org)
     .eq("id", canalId)
     .maybeSingle();
@@ -102,14 +112,32 @@ export async function conferirNumeroDaConexao(
   if (!waha) return "sem_referencia";
   const canal = await lerCanal(admin, org, canalId);
   if (!canal || canal.provider !== "waha" || !canal.waha_session_name || !canal.phone_number) return "sem_referencia";
-  const remoto = await waha.getVerifiedSession(canal.waha_session_name);
-  const jid = typeof remoto?.me?.id === "string" ? remoto.me.id : null;
-  return mesmoNumero(canal.phone_number, jid);
+  if (trocaLiberada(canal)) return "sem_referencia";
+  return mesmoNumero(canal.phone_number, numeroQueValeAgora(await waha.getVerifiedSession(canal.waha_session_name)));
+}
+
+/**
+ * O número da sessão só vale com ela FUNCIONANDO: caída, o transporte serve o
+ * `me` do último pareamento (medição em `numero-observado.ts`). Fora de
+ * WORKING não há o que julgar, e o logout é irreversível.
+ */
+export function numeroQueValeAgora(remoto: { status?: string | null; me?: { id?: unknown } | null } | null): string | null {
+  if ((remoto?.status ?? "").toUpperCase() !== "WORKING") return null;
+  return typeof remoto?.me?.id === "string" ? remoto.me.id : null;
 }
 
 /** A mesma conferência, com o transporte da instalação (para quem fica fora de `lib/channels`). */
 export async function conferirNumeroAoVivo(admin: SupabaseClient, org: string, canalId: string): Promise<ConferenciaDoNumero> {
   return conferirNumeroDaConexao(admin, getWahaClient(), org, canalId);
+}
+
+/** A janela de troca gravada nesta conexão. Erro de leitura mantém a trava. */
+export async function trocaLiberadaNaConexao(admin: SupabaseClient, org: string, canalId: string): Promise<boolean> {
+  try {
+    return trocaLiberada(await lerCanal(admin, org, canalId));
+  } catch {
+    return false;
+  }
 }
 
 export { lerCanal as lerCanalDaConferencia };

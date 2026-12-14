@@ -47,7 +47,9 @@ import { sincronizarRecebimentoDeGrupos } from "@/lib/grupos/sincronizar-filtro"
 import { mfaEmDivida } from "@/lib/auth/server";
 import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
-import { exigirAcao } from "@/lib/permissoes/exigir";
+import { exigirAcao, liberarTrocaDeNumero } from "@/lib/permissoes/exigir";
+import { reconexaoPermitida } from "@/lib/permissoes/reconexao";
+import { escreveComoPlatformAdmin } from "@/lib/auth/types";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { createClient } from "@/lib/supabase/server";
 import { getWahaClient, wahaFriendlyError } from "@/lib/waha/client";
@@ -107,6 +109,14 @@ export async function POST(
     metadata?: Record<string, unknown> | null;
   } | null;
   if (!session) return fail("not_found", t("Canal não encontrado."), 404, { requestId });
+  if (!reconexaoPermitida({ cargo: escreveComoPlatformAdmin(user) ? "admin" : activeOrg.role, status: session.status })) {
+    return fail(
+      "conexao_funcionando",
+      t("Esta conexão está funcionando. Só um Administrador pode reiniciá-la."),
+      409,
+      { requestId },
+    );
+  }
   if (session.archived_at) {
     return fail(
       "channel_archived",
@@ -179,6 +189,7 @@ export async function POST(
       if (limite) return fail(limite.code, limite.message, 409, { requestId, details: limite.details });
       return fail("internal_error", t("Não foi possível concluir a conexão. Tente novamente."), 500, { requestId });
     }
+    await liberarTrocaDeNumero(activeOrg.orgId, id);
     await waha.stopSession(nomeParaOTransporte);
     // Só no modo forçado: descartar a credencial é irreversível — obriga a
     // reescanear o QR mesmo que ela ainda estivesse boa.

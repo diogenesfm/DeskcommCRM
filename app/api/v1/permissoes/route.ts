@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { invalidarOrg } from "@/lib/auth/cache-curto";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { linhaDoCargo, montarGrade, validarEscrita, type RecusaDaEscrita } from "@/lib/permissoes/escrita";
@@ -91,6 +92,7 @@ export async function PUT(req: NextRequest) {
   if (escrita.error) return fail("internal_error", "Não foi possível salvar a permissão.", 500, { requestId });
 
   const depois = linha.acao === "apagar" ? r!.fabrica[cargo] : linha.nivel;
+  invalidarOrg(org);
   void audit({
     action: "team.permission_changed",
     organizationId: org,
@@ -115,6 +117,7 @@ export async function DELETE() {
   if (antes.error) return fail("internal_error", "Não foi possível ler as permissões.", 500, { requestId });
   const { error } = await db.from("permissoes_do_cargo").delete().eq("organization_id", org);
   if (error) return fail("internal_error", "Não foi possível voltar ao padrão.", 500, { requestId });
+  invalidarOrg(org);
   void audit({
     action: "team.permission_changed",
     organizationId: org,

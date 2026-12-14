@@ -192,3 +192,12 @@ describe("fn_pode_adicionar_canal (migration 9630)", () => {
     expect((await comoPessoa(ADMIN_DE_FORA, "select public.fn_pode_adicionar_canal($1) as pode", [org])).rows[0].pode).toBe(false);
   });
 });
+
+describe("troca de aparelho (migration 9630)", () => {
+  it("coluna_da_janela_existe", async () => {
+    const r = await query(
+      "select data_type from information_schema.columns where table_schema='public' and table_name='channel_sessions' and column_name='troca_de_numero_liberada_ate'",
+    );
+    expect(r.rows[0]?.data_type).toBe("timestamp with time zone");
+  });
+});
