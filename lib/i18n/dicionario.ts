@@ -24188,6 +24188,23 @@ export const DICIONARIO: Traducoes = {
   "antes da hora": { es: "antes de la hora" },
   "vez": { es: "vez" },
   "vezes": { es: "veces" },
+  "Você não tem permissão para assinar com outro nome.": { es: "No tiene permiso para firmar con otro nombre." },
+  "Escolha um dos nomes cadastrados.": { es: "Elija uno de los nombres registrados." },
+  "Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": { es: "Durante el tiempo indicado, sus mensajes en esta conversación salen con este nombre. Después vuelve al suyo." },
+  "Nomes alternativos do atendente": { es: "Nombres alternativos del agente" },
+  "Um nome por linha, até 10. Na conversa, quem tem permissão escolhe um destes nomes para assinar por um tempo; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": { es: "Un nombre por línea, hasta 10. En la conversación, quien tiene permiso elige uno de estos nombres para firmar por un tiempo; después vuelve a su propio nombre. Cada uso queda registrado abajo. Vacío desactiva la opción." },
+  "Os nomes não podem ter asterisco nem passar de 120 letras.": { es: "Los nombres no pueden tener asterisco ni pasar de 120 letras." },
+  "No máximo 10 nomes.": { es: "Como máximo 10 nombres." },
+  "Por quanto tempo vale a troca": { es: "Por cuánto tiempo vale el cambio" },
+  "30 minutos": { es: "30 minutos" },
+  "2 horas": { es: "2 horas" },
+  "4 horas": { es: "4 horas" },
+  "8 horas": { es: "8 horas" },
+  "12 horas": { es: "12 horas" },
+  "Quem pode assinar com outro nome": { es: "Quién puede firmar con otro nombre" },
+  "Só gerentes e administradores": { es: "Solo gerentes y administradores" },
+  "Só as pessoas escolhidas (e os administradores)": { es: "Solo las personas elegidas (y los administradores)" },
+  "Não consegui carregar a equipe.": { es: "No pude cargar el equipo." },
 };
 
 /**

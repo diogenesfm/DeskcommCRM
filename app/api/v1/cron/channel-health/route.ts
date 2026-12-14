@@ -25,14 +25,17 @@
  * ─── E o watchdog do worker, que RELIGA? ───────────────────────────────────
  *
  * `lib/agent-engine/edge/crm/session-reconciler.ts` religa — e as duas regras
- * não se contradizem porque falam de estados diferentes. Ele retoma APENAS
- * `STOPPED`, que é a sessão que o transporte não iniciou (contêiner reiniciado,
- * com a credencial intacta no volume), e NUNCA `FAILED` nem `SCAN_QR_CODE`, que
- * são justamente os estados de sessão derrubada pela plataforma ou deslogada. É
- * sobre esses dois que o parágrafo acima fala, e sobre eles nada religa sozinho.
+ * não se contradizem porque falam de estados diferentes. Ele retoma `STOPPED`
+ * (o transporte não iniciou; a credencial está no volume) e NUNCA `SCAN_QR_CODE`
+ * (deslogada: tem de haver alguém com o celular).
  *
- * Se alguém for afrouxar aquele filtro, é este parágrafo que precisa cair
- * primeiro — e a razão dele continua de pé.
+ * `FAILED` mudou em dez/2026 (`lib/channels/religar-failed.ts`): em 14/12 o
+ * WhatsApp derrubou dois números com `stream:error 503`, o transporte desistiu
+ * e deixou `FAILED` com a credencial intacta, e eles ficaram 10 horas sem
+ * receber até um clique em Reconectar, que bastou, sem QR. Agora o watchdog
+ * faz o mesmo clique, com TETO: até 3 vezes, espaçadas (10, 20, 40 min). A razão
+ * do parágrafo acima continua de pé e é ela que impõe o teto: conta banida não
+ * volta com o religar, e o vigia não insiste — para e deixa o aviso.
  *
  * Auth: Bearer INTERNAL_CRON_SECRET|INTERNAL_SECRET (fail-closed), como os demais.
  *

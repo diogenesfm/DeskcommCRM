@@ -53,14 +53,60 @@ export interface ConfigAssinatura {
   /** A IA assina com o nome de cada agente que enviou quando `true` (#3310). */
   porAgente: boolean;
   /**
-   * O nome que o atendente pode usar por 1 hora numa conversa ("Assinar como…"),
-   * no lugar do próprio. `null` = a organização não configurou, e o botão não aparece.
+   * O PRIMEIRO dos nomes alternativos, ou `null` quando não há nenhum. Fica para
+   * quem só pergunta "a opção existe?"; a lista inteira está em `nomesAlternativos`.
    */
   nomeAlternativo: string | null;
+  /**
+   * Os nomes que o atendente pode usar numa conversa ("Assinar como…"), no lugar
+   * do próprio, por `duracaoMin` minutos. Vazia = a opção não aparece.
+   */
+  nomesAlternativos: string[];
+  /** Quanto tempo vale cada troca de nome, em minutos (um de `DURACOES_DA_TROCA_MIN`). */
+  duracaoMin: number;
+  /**
+   * Quem pode trocar de nome: todo atendente, só gerente para cima, ou só as
+   * pessoas escolhidas (`usuariosQueTrocam`). Administrador sempre pode.
+   */
+  quemTroca: QuemTroca;
+  /** As pessoas autorizadas quando `quemTroca` é `"escolhidos"`. */
+  usuariosQueTrocam: string[];
 }
 
-/** Quanto tempo vale a troca de nome numa conversa, em minutos. */
+export type QuemTroca = "todos" | "gerentes" | "escolhidos";
+
+/** Quanto tempo vale a troca de nome numa conversa, em minutos, quando a organização não escolheu. */
 export const DURACAO_DA_ASSINATURA_TEMPORARIA_MIN = 60;
+
+/** As durações que a tela oferece: de 15 minutos a 12 horas. */
+export const DURACOES_DA_TROCA_MIN = [15, 30, 60, 120, 240, 480, 720] as const;
+
+/** Teto de nomes alternativos por organização: o menu da conversa precisa caber na tela. */
+export const LIMITE_DE_NOMES_ALTERNATIVOS = 10;
+
+/**
+ * A régua de UM nome: sem `*` nem quebra de linha, que desmontam a linha
+ * `*Nome*\n` (o negrito sai torto e `semAssinatura` deixa de reconhecê-la).
+ */
+const NOME_VALIDO = /^[^*\r\n]+$/;
+
+/** Limpa a lista gravada: só nomes válidos, sem repetir, até o teto. Nunca lança. */
+function nomesLimpos(bruto: unknown): string[] {
+  if (!Array.isArray(bruto)) return [];
+  const vistos = new Set<string>();
+  const nomes: string[] = [];
+  for (const item of bruto) {
+    if (typeof item !== "string") continue;
+    const nome = item.trim();
+    if (!nome || nome.length > 120 || !NOME_VALIDO.test(nome)) continue;
+    const chave = nome.toLocaleLowerCase("pt-BR");
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    nomes.push(nome);
+    if (nomes.length >= LIMITE_DE_NOMES_ALTERNATIVOS) break;
+  }
+  return nomes;
+}
 
 const assinaturaSchema = z
   .object({
@@ -69,12 +115,19 @@ const assinaturaSchema = z
     nome_ia: z.string().trim().min(1).max(120).catch("Assistente Virtual"),
     por_agente: z.boolean().catch(false),
     nome_alternativo: z.string().trim().min(1).max(120).regex(/^[^*\r\n]+$/).nullable().optional().catch(null),
+    nomes_alternativos: z.unknown().optional(),
+    duracao_min: z.unknown().optional(),
+    quem_troca: z.enum(["todos", "gerentes", "escolhidos"]).optional().catch(undefined),
+    usuarios_que_trocam: z.array(z.uuid()).max(500).optional().catch(undefined),
   })
   .catch({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false, nome_alternativo: null });
 
 /**
  * Lê a config de `organizations.settings`. Nunca lança: um jsonb torto não pode
  * derrubar um envio — degrada para o padrão (tudo desligado).
+ *
+ * Compatível com a gravação anterior a dez/2026, que tinha UM nome só
+ * (`nome_alternativo`): sem a lista `nomes_alternativos`, aquele nome vira a lista.
  */
 export function configAssinatura(settings: unknown): ConfigAssinatura {
   const raiz =
@@ -82,13 +135,40 @@ export function configAssinatura(settings: unknown): ConfigAssinatura {
       ? (settings as Record<string, unknown>)
       : undefined;
   const parsed = assinaturaSchema.parse(raiz?.assinatura_mensagens ?? {});
+  const nomesAlternativos =
+    parsed.nomes_alternativos !== undefined
+      ? nomesLimpos(parsed.nomes_alternativos)
+      : parsed.nome_alternativo
+        ? [parsed.nome_alternativo]
+        : [];
+  const duracao = Number(parsed.duracao_min);
   return {
     humanos: parsed.humanos,
     ia: parsed.ia,
     nomeIa: parsed.nome_ia,
     porAgente: parsed.por_agente,
-    nomeAlternativo: parsed.nome_alternativo ?? null,
+    nomeAlternativo: nomesAlternativos[0] ?? null,
+    nomesAlternativos,
+    duracaoMin: (DURACOES_DA_TROCA_MIN as readonly number[]).includes(duracao)
+      ? duracao
+      : DURACAO_DA_ASSINATURA_TEMPORARIA_MIN,
+    quemTroca: parsed.quem_troca ?? "todos",
+    usuariosQueTrocam: parsed.usuarios_que_trocam ?? [],
   };
+}
+
+/**
+ * Esta pessoa pode usar o "Assinar como…"? Administrador sempre pode; os demais
+ * seguem `quemTroca`. Papel abaixo de atendente nunca chega aqui (a rota já exige `agent`).
+ */
+export function podeTrocarDeNome(
+  config: Pick<ConfigAssinatura, "quemTroca" | "usuariosQueTrocam">,
+  pessoa: { userId: string; papel: string | null | undefined },
+): boolean {
+  if (pessoa.papel === "admin") return true;
+  if (config.quemTroca === "gerentes") return pessoa.papel === "manager";
+  if (config.quemTroca === "escolhidos") return config.usuariosQueTrocam.includes(pessoa.userId);
+  return true;
 }
 
 /**
@@ -164,7 +244,7 @@ export const assinaturaEntradaSchema = z
       .regex(/^[^*\r\n]+$/),
     /** Ausente = mantém o que está gravado (cliente da API anterior ao #3310). */
     por_agente: z.boolean().optional(),
-    /** Nome do "Assinar como…" por 1 hora. Vazio/`null` desliga; ausente mantém o gravado. */
+    /** Legado (um nome só). Vazio/`null` desliga; ausente mantém o gravado. */
     nome_alternativo: z
       .string()
       .trim()
@@ -172,6 +252,21 @@ export const assinaturaEntradaSchema = z
       .regex(/^[^*\r\n]*$/)
       .nullable()
       .optional(),
+    /** Os nomes do "Assinar como…". Lista vazia desliga; ausente mantém o gravado. */
+    nomes_alternativos: z
+      .array(z.string().trim().min(1).max(120).regex(/^[^*\r\n]+$/))
+      .max(LIMITE_DE_NOMES_ALTERNATIVOS)
+      .optional(),
+    /** Minutos que cada troca vale. Ausente mantém o gravado. */
+    duracao_min: z
+      .number()
+      .int()
+      .refine((n) => (DURACOES_DA_TROCA_MIN as readonly number[]).includes(n))
+      .optional(),
+    /** Quem pode trocar de nome. Ausente mantém o gravado. */
+    quem_troca: z.enum(["todos", "gerentes", "escolhidos"]).optional(),
+    /** As pessoas autorizadas com `quem_troca = "escolhidos"`. Ausente mantém o gravado. */
+    usuarios_que_trocam: z.array(z.uuid()).max(500).optional(),
   })
   .strict();
 

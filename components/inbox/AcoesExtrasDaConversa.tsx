@@ -2,7 +2,7 @@
 /**
  * Ações da conversa acrescentadas nas melhorias de dez/2026, para o menu "Mais
  * ações" do cabeçalho: marcar como não lida, fixar no topo, marcar o grupo como
- * grupo de gestão e "Assinar como…" por 1 hora. E o selo que mostra, no
+ * grupo de gestão e "Assinar como…" (um item por nome cadastrado). E o selo que mostra, no
  * cabeçalho, que a troca de nome está valendo.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,17 @@ interface ConversaDoMenu {
   is_group?: boolean | null;
   fixada_em?: string | null;
   grupo_de_gestao?: boolean | null;
+}
+
+/** "15 min", "1h", "12h": a duração da troca no rótulo do menu. */
+export function duracaoLegivel(minutos: number): string {
+  return minutos < 60 ? `${minutos} min` : `${Math.round(minutos / 60)}h`;
+}
+
+/** A lista do menu; resposta de uma versão anterior da API traz só `nome_alternativo`. */
+function nomesDoMenu(estado: { nomes_alternativos?: string[]; nome_alternativo: string | null }): string[] {
+  if (estado.nomes_alternativos && estado.nomes_alternativos.length > 0) return estado.nomes_alternativos;
+  return estado.nome_alternativo ? [estado.nome_alternativo] : [];
 }
 
 function hora(iso: string) {
@@ -88,20 +99,23 @@ export function AcoesExtrasDaConversa({
           {ehGestao ? t("Deixar de ser grupo de gestão") : t("Marcar como grupo de gestão")}
         </DropdownMenuItem>
       )}
-      {assinatura?.disponivel && !assinatura.ativa && (
-        <DropdownMenuItem
-          data-testid="acao-assinar-como"
-          title={t("Por 1 hora, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.")}
-          onSelect={() =>
-            ligar.mutate(undefined, {
-              onError: () => toast.error(t("Não consegui trocar o nome.")),
-            })
-          }
-        >
-          <Signature size={16} aria-hidden className="mr-2" />
-          {`${t("Assinar como")} ${assinatura.nome_alternativo ?? ""} (1h)`}
-        </DropdownMenuItem>
-      )}
+      {assinatura?.disponivel &&
+        !assinatura.ativa &&
+        nomesDoMenu(assinatura).map((nome) => (
+          <DropdownMenuItem
+            key={nome}
+            data-testid="acao-assinar-como"
+            title={t("Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.")}
+            onSelect={() =>
+              ligar.mutate(nome, {
+                onError: () => toast.error(t("Não consegui trocar o nome.")),
+              })
+            }
+          >
+            <Signature size={16} aria-hidden className="mr-2" />
+            {`${t("Assinar como")} ${nome} (${duracaoLegivel(assinatura.duracao_min ?? 60)})`}
+          </DropdownMenuItem>
+        ))}
     </>
   );
 }
