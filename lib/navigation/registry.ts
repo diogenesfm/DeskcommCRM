@@ -1,6 +1,7 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { type Role } from "@/lib/auth/types";
+import type { MinhasPermissoes } from "@/lib/permissoes/ler";
 import {
   Bell,
   BookOpen,
@@ -169,9 +170,10 @@ export function sidebarGroups(
   modulos?: readonly ModuloOpcional[],
   capacidades?: readonly CapacidadeDaOrganizacao[],
   modulosConectados?: readonly ModuloConectadoNoMenu[],
+  permissoes?: MinhasPermissoes | null,
 ): Array<{ group: NavGroup; items: NavDestination[] }> {
   const visible = new Set<string>(
-    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades).map((d) => d.href),
+    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades, permissoes).map((d) => d.href),
   );
   const grupos = NAV_GROUPS.map((group) => ({
     group,
@@ -206,10 +208,11 @@ export function hubSections(
   settings?: InterfaceSettings,
   modulos?: readonly ModuloOpcional[],
   capacidades?: readonly CapacidadeDaOrganizacao[],
+  permissoes?: MinhasPermissoes | null,
 ): Array<{ section: string; items: NavDestination[] }> {
   const porSecao = new Map<string, NavDestination[]>();
   const visible = new Set<string>(
-    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades).map((d) => d.href),
+    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades, permissoes).map((d) => d.href),
   );
   for (const d of NAV_DESTINATIONS) {
     if (d.group !== group || !visible.has(d.href)) continue;
@@ -229,9 +232,10 @@ export function searchable(
   modulos?: readonly ModuloOpcional[],
   capacidades?: readonly CapacidadeDaOrganizacao[],
   modulosConectados?: readonly ModuloConectadoNoMenu[],
+  permissoes?: MinhasPermissoes | null,
 ): NavDestination[] {
   const visible = new Set<string>(
-    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades).map((d) => d.href),
+    destinosDaInterface(settings, isPlatformAdmin, role, modulos, capacidades, permissoes).map((d) => d.href),
   );
   const base = NAV_DESTINATIONS.filter((d) => visible.has(d.href));
   const itensDosModulos = destinosDosModulosConectados(modulosConectados);

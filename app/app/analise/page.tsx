@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NavHub } from "@/components/shell/NavHub";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -38,6 +39,7 @@ export default async function AnaliseHubPage() {
       isPlatformAdmin={user.is_platform_admin && !user.support}
       role={activeOrg?.role ?? null}
       interfaceSettings={activeOrg?.interface_settings}
+      permissoes={await minhasPermissoesNaPagina(activeOrg?.orgId)}
       modulosLigados={await modulosLigados(createAdminClient(), activeOrg?.orgId)}
       title={traduzir("Análise", idioma)}
       subtitle={traduzir(
