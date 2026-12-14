@@ -94055,7 +94055,10 @@ comment on column public.channel_sessions.troca_de_numero_liberada_ate is
 
 create or replace function public.fn_pode_adicionar_canal(p_org uuid)
 returns boolean language sql stable security definer set search_path = public as $$
-  select auth.uid() is not null
+  -- coalesce(..., false): sem cargo na empresa, fn_user_role_in_org é null e o
+  -- resultado não pode ser null (o "not (... or null)" da reserva não recusaria).
+  select coalesce(
+     auth.uid() is not null
      and public.fn_user_role_in_org(p_org) = 'manager'
      and coalesce(
            (select p.nivel from public.permissoes_da_pessoa p
@@ -94063,7 +94066,8 @@ returns boolean language sql stable security definer set search_path = public as
            (select c.nivel from public.permissoes_do_cargo c
              where c.organization_id = p_org and c.cargo = 'manager' and c.recurso = 'canais.adicionar'),
            'gerenciar'
-         ) = 'gerenciar';
+         ) = 'gerenciar',
+     false);
 $$;
 revoke all on function public.fn_pode_adicionar_canal(uuid) from public, anon;
 grant execute on function public.fn_pode_adicionar_canal(uuid) to authenticated;
@@ -94072,7 +94076,7 @@ create or replace function public.fn_reserve_channel_connection(p_org uuid,p_key
 returns jsonb language plpgsql security definer set search_path=public as $$
 declare receipt public.channel_connection_requests; channel public.channel_sessions; token uuid:=gen_random_uuid();
 begin
- if auth.uid() is null or not (public.fn_role_at_least(p_org,'admin') or public.fn_pode_adicionar_canal(p_org))
+ if auth.uid() is null or not coalesce(public.fn_role_at_least(p_org,'admin') or public.fn_pode_adicionar_canal(p_org), false)
    or not public.fn_support_write_allowed(p_org)
  then raise exception 'connection_forbidden' using errcode='42501';end if;
  if not public.fn_session_mfa_proven() then raise exception 'connection_mfa_required' using errcode='42501';end if;

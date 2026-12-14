@@ -188,6 +188,19 @@ describe("fn_pode_adicionar_canal (migration 9630)", () => {
     }
   });
 
+  it("pessoa_de_fora_nao_reserva_conexao_aqui", async () => {
+    // Sem cargo na empresa, fn_pode_adicionar_canal não pode virar null e abrir a reserva.
+    await expect(
+      comoPessoa(ADMIN_DE_FORA, "select public.fn_reserve_channel_connection($1, gen_random_uuid(), repeat('a', 64))", [org]),
+    ).rejects.toThrow(/connection_forbidden/);
+  });
+
+  it("atendente_nao_reserva_conexao", async () => {
+    await expect(
+      comoPessoa(agente, "select public.fn_reserve_channel_connection($1, gen_random_uuid(), repeat('a', 64))", [org]),
+    ).rejects.toThrow(/connection_forbidden/);
+  });
+
   it("gerente_de_outra_org_nao_adiciona_aqui", async () => {
     expect((await comoPessoa(ADMIN_DE_FORA, "select public.fn_pode_adicionar_canal($1) as pode", [org])).rows[0].pode).toBe(false);
   });
