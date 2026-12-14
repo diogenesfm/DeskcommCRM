@@ -16,7 +16,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mfaEmDivida } from "@/lib/auth/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { loadAuthUser } from "@/lib/auth/server";
-import { orgAtivaDaApi, requireRole } from "@/lib/auth/require-role";
+import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { exigirAcao } from "@/lib/permissoes/exigir";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { extractBearer } from "@/lib/mcp/auth";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
@@ -115,11 +116,10 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const authz = await requireRole("admin", {
-    requestId,
-    resource: "channel_sessions",
-    allowPlatformAdmin: true,
-  });
+  // "Adicionar canal" da grade: de fábrica, Gerente e Administrador
+  // (docs/specs/permissoes-por-cargo.md). A reserva no banco confere o mesmo
+  // (`fn_pode_adicionar_canal`, migration 9630).
+  const authz = await exigirAcao("canais.adicionar", { requestId });
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { user, org: activeOrg } = authz;

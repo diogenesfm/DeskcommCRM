@@ -25,6 +25,7 @@ import { NextResponse } from "next/server";
 
 import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { conferirAcaoNaEmpresa } from "@/lib/permissoes/exigir";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { createClient } from "@/lib/supabase/server";
 import { comIdDaRequisicao } from "@/lib/api/wrappers";
@@ -45,6 +46,9 @@ export async function GET(
   if (!ativa.ok) return ativa.response;
   const activeOrg = ativa.org;
   if (!activeOrg) return comIdDaRequisicao(new NextResponse(null, { status: 403 }), _req);
+  // "Reconectar canais" da grade, em canal que a pessoa vê (docs/specs/permissoes-por-cargo.md).
+  const negada = await conferirAcaoNaEmpresa({ user, org: activeOrg }, "canais.reconectar", { canalId: id });
+  if (negada) return negada;
 
   const supabase = await createClient();
   const buscar = (colunas: string) =>

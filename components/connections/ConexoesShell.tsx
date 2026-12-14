@@ -52,6 +52,8 @@ export function ConexoesShell({
   graphParceiro = null,
   bot = null,
   chat = null,
+  soReconectar = false,
+  podeAdicionar = true,
 }: {
   wahaConfigured: boolean;
   wacallsConfigured: boolean;
@@ -73,6 +75,13 @@ export function ConexoesShell({
    * `null`, e a aba nem é montada, nem por `?aba=`. O rótulo vem do servidor pelo mesmo motivo.
    */
   chat?: { label: string } | null;
+  /**
+   * Quem não gerencia Conexões mas pode reconectar (docs/specs/permissoes-por-cargo.md):
+   * só os números por QR, com estado, QR e Reconectar. Sem abas, sem configurar.
+   */
+  soReconectar?: boolean;
+  /** "Adicionar canal" da grade: mostra "Conectar novo WhatsApp" e "Gerar novo QR". */
+  podeAdicionar?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -107,6 +116,18 @@ export function ConexoesShell({
     // usuário para o topo a cada clique faz a tela parecer que recarregou.
     router.replace(qs ? `/app/connections?${qs}` : "/app/connections", { scroll: false });
   };
+
+  if (soReconectar) {
+    return (
+      <ConnectionsClient
+        wahaConfigured={wahaConfigured}
+        qrInicial={qrDaUrl(params.get("qr"))}
+        aoFecharQrInicial={() => irPara("numeros")}
+        soReconectar
+        podeAdicionar={podeAdicionar}
+      />
+    );
+  }
 
   return (
     <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-4">

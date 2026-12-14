@@ -1,6 +1,7 @@
 "use client";
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { MOTIVO_OUTRO_NUMERO } from "@/lib/channels/motivo-outro-numero";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -213,8 +214,14 @@ export function ConnectionsClient({
   wahaConfigured,
   qrInicial,
   aoFecharQrInicial,
+  soReconectar = false,
+  podeAdicionar = true,
 }: {
   wahaConfigured: boolean;
+  /** Modo de quem só reconecta (docs/specs/permissoes-por-cargo.md): sem configurar, pausar, renomear nem excluir. */
+  soReconectar?: boolean;
+  /** "Adicionar canal" da grade. */
+  podeAdicionar?: boolean;
   /**
    * Sessão que chega pedindo QR pela URL (`/app/connections?qr=<id>`), vinda da
    * faixa de conexão caída. Abre o diálogo de pareamento direto, sem passar
@@ -465,7 +472,7 @@ export function ConnectionsClient({
               : `${list.length} ${list.length === 1 ? t("número conectado") : t("números conectados")}.`}
         </p>
         <div className="flex flex-wrap gap-2">
-          {list.length > 0 && (
+          {!soReconectar && list.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -488,7 +495,7 @@ export function ConnectionsClient({
               WhatsApp: pausar é gravar `metadata.disabled`, nada de transporte.
               O total no rótulo é o mesmo que o toast confirma depois — o
               operador vê a conta antes e depois do clique. */}
-          {paraPausar.length > 0 && (
+          {!soReconectar && paraPausar.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -503,7 +510,7 @@ export function ConnectionsClient({
               {t("Pausar todas")} ({paraPausar.length})
             </Button>
           )}
-          {paraRetomar.length > 0 && (
+          {!soReconectar && paraRetomar.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -522,7 +529,8 @@ export function ConnectionsClient({
               automática. Ela fica ao lado dos dois botões de lote de propósito:
               os três são a mesma escrita (`metadata.disabled`), e a diferença é
               quando — agora, ou quando o operador escolher. */}
-          <AgendaDePausa canais={list} />
+          {!soReconectar && <AgendaDePausa canais={list} />}
+          {podeAdicionar && (
           <Button size="sm" disabled={creating || !wahaConfigured} onClick={handleConnectNew}>
             {creating ? (
               <CircleNotch size={14} className="animate-spin" aria-hidden />
@@ -531,6 +539,7 @@ export function ConnectionsClient({
             )}
             {t("Conectar novo WhatsApp")}
           </Button>
+          )}
         </div>
       </div>
 
@@ -538,7 +547,7 @@ export function ConnectionsClient({
         {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
       </p>
 
-      {list.length > 0 ? (
+      {!soReconectar && list.length > 0 ? (
         <ParaIntegrar
           campos={[]}
           ajuda={
@@ -567,7 +576,7 @@ export function ConnectionsClient({
         if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
         else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
       }}>{t("Copiar detalhes")}</Button></details>}
-      <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+      {!soReconectar && <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>}
       {!wahaConfigured && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
@@ -682,11 +691,17 @@ export function ConnectionsClient({
                   {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
                 </div>
                 <DefeitoDoNumero status={c.status} motivo={c.status_reason} />
+                {c.status !== "WORKING" && c.status_reason === MOTIVO_OUTRO_NUMERO && (
+                  <p role="alert" className="rounded-md border border-warning bg-warning-bg p-2 text-xs text-warning-fg">
+                    {t("Este QR code foi lido por outro número. Para conectar um número novo, peça a um Gerente ou Administrador.")}
+                  </p>
+                )}
                 <p className="text-[11px] text-muted-foreground">
                   {c.last_health_check_at
                     ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
                     : t("Ainda não verificado")}
                 </p>
+                {!soReconectar && (<>
                 <ChannelAiAccess channelId={c.id} />
                 <ChannelAccess channelId={c.id} />
                 {/* #4670: a chave é POR CONEXÃO — o cartão de cada número tem o
@@ -702,13 +717,14 @@ export function ConnectionsClient({
                 <FunilDeEntradaDoCartao channelId={c.id} />
                 {dependeDoTransporte(c) && <ChannelAcervo channelId={c.id} />}
                 {dependeDoTransporte(c) && <ChannelHistorico channelId={c.id} />}
-                <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
+                </>)}
+                {!soReconectar && <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>}
                 <div className="mt-auto flex flex-wrap gap-2">
-                  <RenomearConexao
+                  {!soReconectar && <RenomearConexao
                     channelId={c.id}
                     currentName={c.display_name}
                     onSaved={() => qc.invalidateQueries({ queryKey: ["channel-sessions"] })}
-                  />
+                  />}
                   {/* Some no canal oficial em vez de aparecer desabilitado: não é
                       indisponibilidade passageira (como o Excluir sem o serviço no
                       ar), é uma ação que não existe para esse canal — e o clique
@@ -739,7 +755,7 @@ export function ConnectionsClient({
                       guarda de `phone_number` é o que impede isto de alcançar um
                       número já pareado. Perguntar nos DOIS lugares — no render
                       e no clique — é de propósito: a UI pode mudar, a guarda não. */}
-                  {vivaNoTransporte && c.phone_number == null
+                  {podeAdicionar && vivaNoTransporte && c.phone_number == null
                     && (c.status === "FAILED" || c.status === "STOPPED") && (
                     <Button
                       variant="outline"
@@ -755,6 +771,7 @@ export function ConnectionsClient({
                       {t("Gerar novo QR")}
                     </Button>
                   )}
+                  {!soReconectar && (<>
                   <Button variant="outline" size="sm" onClick={() => setAntiBanId(c.id)}>
                     <ShieldCheck size={14} aria-hidden />
                     {t("Proteção de envio")}
@@ -799,6 +816,7 @@ export function ConnectionsClient({
                   >
                     <Trash size={14} aria-hidden />
                   </Button>
+                  </>)}
                 </div>
               </Card>
             );

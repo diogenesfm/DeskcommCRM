@@ -11,6 +11,7 @@
  */
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { logger } from "@/lib/logger";
+import { conferirNumeroAoVivo, type ConferenciaDoNumero } from "@/lib/channels/numero-da-reconexao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -40,7 +41,12 @@ interface LinhaNaFila {
 
 export async function tratarFilaAoReconectar(
   row: EventRow,
-  deps: { admin?: SupabaseClient; agora?: () => number; pedir?: typeof pedirReenvioDoDesacelerado } = {},
+  deps: {
+    admin?: SupabaseClient;
+    agora?: () => number;
+    pedir?: typeof pedirReenvioDoDesacelerado;
+    conferirNumero?: (admin: SupabaseClient, org: string, canalId: string) => Promise<ConferenciaDoNumero>;
+  } = {},
 ): Promise<HandlerResult> {
   const p = (row.payload ?? {}) as Record<string, unknown>;
   if (!conexaoVoltou(p)) return resultado("skipped", "nao_e_volta_da_conexao");
@@ -50,6 +56,17 @@ export async function tratarFilaAoReconectar(
   const agora = deps.agora?.() ?? Date.now();
   const admin = deps.admin ?? createAdminClient();
   const org = row.organization_id;
+
+  // Conexão ligada a OUTRO número (docs/specs/permissoes-por-cargo.md) vai ser
+  // desfeita por `channels.numero_da_reconexao`: nada da fila sai por ela.
+  try {
+    const conferir = deps.conferirNumero ?? conferirNumeroAoVivo;
+    if ((await conferir(admin, org, sessao)) === "diferente") {
+      return resultado("skipped", "outro_numero");
+    }
+  } catch (e) {
+    return resultado("retry", `conferência do número falhou: ${e instanceof Error ? e.message : "erro"}`, agora + 30_000);
+  }
 
   // A ordem de criação é a ordem em que o pedido nasce; a ordem de SAÍDA quem
   // garante é o consumidor do reenvio (a de trás espera a da frente).

@@ -37,6 +37,7 @@ import { resolverSaudeDaConexaoRemovida } from "@/lib/channels/health";
 import { sincronizarAvisoDePausa } from "@/lib/channels/central-de-pausa";
 import { desfazerWebhookDoNumero } from "@/lib/channels/meta/webhook-override";
 import { numeroObservadoDaSessao } from "@/lib/channels/numero-observado";
+import { MOTIVO_OUTRO_NUMERO, mesmoNumero, recusarOutroNumero } from "@/lib/channels/numero-da-reconexao";
 import { apagarAssinaturaSocial } from "@/lib/channels/social/store";
 import { isChannelStatus } from "@/lib/schemas/channels";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -250,6 +251,33 @@ async function responderGet(
     });
   } catch {
     return fail("connection_status_failed", "Não foi possível conferir a conexão. Tente novamente.", 502, { requestId });
+  }
+
+  // QR lido por OUTRO número (docs/specs/permissoes-por-cargo.md): não grava o
+  // número novo por cima do antigo — desfaz a ligação, como o consumidor do
+  // evento faz. Conexão que nunca teve número fica fora (é conexão nova).
+  if (session.phone_number && mesmoNumero(session.phone_number as string, phoneNumber) === "diferente") {
+    try {
+      await recusarOutroNumero(createAdminClient(), waha, {
+        organizationId,
+        canalId: id,
+        sessao: nomeSessao,
+        gravado: session.phone_number as string,
+        conectado: phoneNumber,
+      });
+    } catch {
+      return fail("connection_status_failed", "Não foi possível conferir a conexão. Tente novamente.", 502, { requestId });
+    }
+    return ok(
+      comImpacto({
+        ...session,
+        status: "STOPPED",
+        status_reason: MOTIVO_OUTRO_NUMERO,
+        waha_configured: true,
+        phone_number_conflict: false,
+      }),
+      { requestId },
+    );
   }
 
   // Sincroniza o DB: sempre carimba o health check; atualiza status/telefone só se válido.

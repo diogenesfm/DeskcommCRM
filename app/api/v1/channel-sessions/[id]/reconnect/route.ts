@@ -29,7 +29,11 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * tem sessão no transporte para parar e subir — `waha_session_name` é NULL nele
  * por CHECK. Reiniciar não é a operação dele; trocar a credencial é.
  *
- * Admin only. organization_id vem da sessão — nunca do path/body.
+ * Quem pode: a ação "Reconectar canais" da grade (docs/specs/permissoes-por-cargo.md;
+ * de fábrica, todos os cargos), em canal que a pessoa vê; conexão que nunca teve
+ * número exige também "Adicionar canal". organization_id vem da sessão — nunca do
+ * path/body. Como a política de escrita de `channel_sessions` é só do admin, as
+ * gravações daqui usam o cliente de serviço, sempre depois da checagem.
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -43,7 +47,7 @@ import { sincronizarRecebimentoDeGrupos } from "@/lib/grupos/sincronizar-filtro"
 import { mfaEmDivida } from "@/lib/auth/server";
 import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
-import { requireRole } from "@/lib/auth/require-role";
+import { exigirAcao } from "@/lib/permissoes/exigir";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { createClient } from "@/lib/supabase/server";
 import { getWahaClient, wahaFriendlyError } from "@/lib/waha/client";
@@ -73,11 +77,7 @@ export async function POST(
   const parsedBody = reconnectSchema.safeParse(rawBody ?? {});
   const force = parsedBody.success ? (parsedBody.data.force ?? false) : false;
 
-  const authz = await requireRole("admin", {
-    requestId,
-    resource: "channel_sessions",
-    allowPlatformAdmin: true,
-  });
+  const authz = await exigirAcao("canais.reconectar", { requestId, canalId: id });
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { user, org: activeOrg } = authz;
@@ -193,7 +193,7 @@ export async function POST(
       : waha.startSession(nomeParaOTransporte))) as { status?: string };
     const nextStatus = remote.status ?? "STARTING";
     const patch = { status: nextStatus, status_reason: null, last_status_change_at: new Date().toISOString(), consecutive_health_fails: 0 };
-    const { error: syncError } = await supabase.from("channel_sessions").update(patch).eq("organization_id", activeOrg.orgId).eq("id", id);
+    const { error: syncError } = await createAdminClient().from("channel_sessions").update(patch).eq("organization_id", activeOrg.orgId).eq("id", id);
 
     if (syncError) throw new Error("connection_sync_failed");
 
@@ -219,7 +219,7 @@ export async function POST(
     return ok({ id, status: nextStatus, force }, { requestId });
   } catch (err) {
     if (err instanceof ChannelConnectionError) return fail(err.code, "Uma conexão está em andamento. Aguarde e tente novamente.", err.status, { requestId });
-    await supabase.from("channel_sessions").update({ status: "FAILED", status_reason: "connection_repair_required", last_status_change_at: new Date().toISOString() })
+    await createAdminClient().from("channel_sessions").update({ status: "FAILED", status_reason: "connection_repair_required", last_status_change_at: new Date().toISOString() })
       .eq("organization_id", activeOrg.orgId).eq("id", id);
     return fail("waha_error", wahaFriendlyError(err), 502, { requestId });
   }
