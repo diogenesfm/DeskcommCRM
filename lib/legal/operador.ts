@@ -104,11 +104,17 @@ const sistemaDaInstalacao = async (): Promise<string> => (await marcaDaSaida(nul
  * `resolverOperador`, que já era assíncrona — o alcance foi medido antes de
  * mudar a assinatura.
  */
+/**
+ * Quem opera a instalação, para o visitante SEM sessão (a Meta e o Google analisam
+ * o app lendo a política sem login). Vem da configuração da INSTALAÇÃO, que só o
+ * administrador da plataforma grava, e nunca de uma organização: numa rota pública
+ * resolver "alguma" organização publicaria dados de um tenant (ver abaixo).
+ */
 const SEM_SESSAO = async (): Promise<Operador> => ({
   sistema: await sistemaDaInstalacao(),
   nome: null,
-  razaoSocial: null,
-  cnpj: null,
+  razaoSocial: (await valorDaInstalacao("LGPD_OPERADOR_RAZAO_SOCIAL")).valor?.trim() || null,
+  cnpj: (await valorDaInstalacao("LGPD_OPERADOR_CNPJ")).valor?.trim() || null,
   dpoEmail: (await valorDaInstalacao("LGPD_DPO_EMAIL")).valor?.trim() || null,
   politicaPropria: null,
   resolvido: false,

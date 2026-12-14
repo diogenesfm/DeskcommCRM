@@ -170,6 +170,23 @@ export const CATALOGO_DA_INSTALACAO: readonly ChaveDaInstalacao[] = [
     natureza: "texto",
     controle: "edita",
   },
+  {
+    chave: "LGPD_OPERADOR_RAZAO_SOCIAL",
+    rotulo: "Razão social de quem opera esta instalação",
+    explicacao:
+      "Aparece como controlador na política de privacidade para quem a lê sem entrar no sistema (por exemplo, quem analisa o app na Meta ou no Google).",
+    grupo: "seguranca",
+    natureza: "texto",
+    controle: "edita",
+  },
+  {
+    chave: "LGPD_OPERADOR_CNPJ",
+    rotulo: "CNPJ de quem opera esta instalação",
+    explicacao: "Aparece ao lado da razão social na política de privacidade pública.",
+    grupo: "seguranca",
+    natureza: "texto",
+    controle: "edita",
+  },
 
   // ── COBRANÇA DOS SEUS CLIENTES (spec cobrança do revendedor §10) ─────────
   // Moram em /admin/cobranca. A Conexão é a ÚNICA escritora do provedor e das
