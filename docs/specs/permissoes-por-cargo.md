@@ -1,6 +1,6 @@
 # Permissões por cargo e por pessoa
 
-Estado: desenho aprovado em conversa com o dono em 14/12/2026 (opção A). Ramo `feat/permissoes-por-cargo`.
+Estado: implementado no ramo `feat/permissoes-por-cargo` (14/12/2026), aguardando revisão e publicação. Desenho aprovado em conversa com o dono em 14/12/2026 (opção A). Decisões de implementação: o "Só vê" é uma faixa no topo de qualquer tela em "ver" (as escritas são recusadas pela porta); as ferramentas do MCP não passam pela grade porque o login OAuth do MCP só existe para Administrador.
 
 ## Intenção
 

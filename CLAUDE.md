@@ -187,6 +187,7 @@ DeskcommCRM é um sistema operacional de vendas open source com agentes de IA na
 | `lib/api/errors.ts` | Códigos de erro canônicos |
 | `lib/env.ts` | Validação Zod das env vars (lança no startup se faltar crítica) |
 | `lib/supabase/{browser,server,admin}.ts` | Clients canônicos |
+| `lib/permissoes/` | Grade de permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md). A porta central em `proxy.ts` confere a grade antes de toda tela e rota `/api/v1` mapeada (`rotas.ts`); a rota continua com a checagem de cargo dela. Tela ou rota nova: mapear o prefixo em `recursos.ts` (o teste de `rotas.test.ts` cobra) ou listar em `ROTAS_SEM_DONO` com o motivo. Ação especial (reconectar, adicionar canal): `exigirAcao` em `exigir.ts` |
 | `app/api/v1/health/route.ts` | Health check (Supabase + Redis + WAHA) |
 | `supabase/migrations/` | Schema versionado |
 | `docs/runbooks/deploy.md` | **Deploy em produção — leia ANTES de mexer na VPS** |
