@@ -39,12 +39,14 @@ export function portaPrecisaLer(pathname: string, method: string, serverAction: 
 
 /**
  * Rota pública do proxy (aceita sessão OU token de API) que, nesta requisição,
- * vem com a sessão do navegador e sem token, para escrever: passa pela porta.
+ * vem com a sessão do navegador e sem token: passa pela porta, na escrita e na
+ * leitura ("tirar um recurso bloqueia tela e API"). Leitura de rota
+ * compartilhada fica de fora (portaPrecisaLer). Com a sessão vencida, a leitura
+ * segue pública como antes (proxy.ts).
  */
 export function publicaMasComSessao(request: NextRequest, nomeDoCookie: string): boolean {
   if (request.headers.has("authorization")) return false;
   const serverAction = request.headers.has("next-action");
-  if (!ehEscrita(request.method, serverAction)) return false;
   if (!request.cookies.getAll().some((c) => c.name.startsWith(nomeDoCookie))) return false;
   return portaPrecisaLer(request.nextUrl.pathname, request.method, serverAction);
 }

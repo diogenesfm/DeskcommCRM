@@ -16,6 +16,7 @@ import {
   IMPERSONATE_COOKIE_NAME_EDGE,
 } from "@/lib/impersonate/cookie-edge";
 import { portaDasPermissoes, publicaMasComSessao } from "@/lib/permissoes/porta-do-proxy";
+import { ehEscrita } from "@/lib/permissoes/porta";
 
 const COOKIE_NAME = "sb-deskcomm-auth";
 
@@ -146,6 +147,11 @@ export async function proxy(request: NextRequest) {
   } = await validarIdentidade(() => supabase.auth.getUser(), request.cookies.getAll());
 
   if (!user) {
+    // Leitura de rota pública que só entrou aqui pelo cookie (publicaMasComSessao):
+    // com a sessão vencida, segue pública como antes; a rota decide a autenticação.
+    if (isPublicPath(pathname) && ehEscrita(request.method, request.headers.has("next-action")) === false) {
+      return response;
+    }
     // API routes must respond with JSON envelope (contract: {error:{code,message}})
     // — never redirect HTML to JSON consumers. UI routes redirect to /login as before.
     if (pathname.startsWith("/api/")) {

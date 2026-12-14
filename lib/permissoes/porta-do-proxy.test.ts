@@ -130,7 +130,23 @@ describe("publicaMasComSessao", () => {
   it("escrita_com_sessao_e_sem_token_passa_pela_porta", () => {
     expect(publicaMasComSessao(pedido("/api/v1/messages", { method: "POST", cookies: { "sb-deskcomm-auth": "x" } }), "sb-deskcomm-auth")).toBe(true);
   });
-  it("com_token_ou_sem_sessao_ou_leitura_fica_como_esta", () => {
+  it("leitura_com_sessao_em_rota_com_dono_passa_pela_porta", () => {
+    // "Tirar Desempenho do Gerente bloqueia tela e API": a leitura da API também.
+    expect(publicaMasComSessao(pedido("/api/v1/metrics/funil", { cookies: { "sb-deskcomm-auth": "x" } }), "sb-deskcomm-auth")).toBe(true);
+  });
+
+  it("leitura_de_rota_compartilhada_ou_com_token_fica_como_esta", () => {
+    expect(publicaMasComSessao(pedido("/api/v1/ai/replies", { cookies: { "sb-deskcomm-auth": "x" } }), "sb-deskcomm-auth")).toBe(false);
+    expect(
+      publicaMasComSessao(
+        pedido("/api/v1/metrics/funil", { headers: { authorization: "Bearer dsk_x" }, cookies: { "sb-deskcomm-auth": "x" } }),
+        "sb-deskcomm-auth",
+      ),
+    ).toBe(false);
+    expect(publicaMasComSessao(pedido("/api/v1/metrics/funil"), "sb-deskcomm-auth")).toBe(false);
+  });
+
+  it("com_token_ou_sem_sessao_fica_como_esta", () => {
     expect(
       publicaMasComSessao(
         pedido("/api/v1/messages", { method: "POST", headers: { authorization: "Bearer dsk_x" }, cookies: { "sb-deskcomm-auth": "x" } }),
