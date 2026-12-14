@@ -11,6 +11,7 @@ import { TeamMembersClient } from "./_components/TeamMembersClient";
 import { TeamInvitesClient } from "./_components/TeamInvitesClient";
 import { AttendantsClient } from "./_components/AttendantsClient";
 import { SectorsClient } from "./_components/SectorsClient";
+import { PermissoesClient } from "./_components/PermissoesClient";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,7 +47,11 @@ export default async function TeamPage({
   const abas = setoresLigado ? { ...ABAS, setores: "sectors" } : ABAS;
   // Valor desconhecido cai na aba padrão em vez de deixar as duas fechadas —
   // link velho ou digitado errado não pode devolver uma tela sem conteúdo.
-  const abaInicial = abas[aba ?? ""] ?? "members";
+  const activeOrgDaAba = await resolveActiveOrg(user);
+  // Permissões (docs/specs/permissoes-por-cargo.md): aba só do Administrador.
+  const veAPermissoes = !!activeOrgDaAba && ROLE_RANK[activeOrgDaAba.role] >= ROLE_RANK.admin;
+  const abasVisiveis = veAPermissoes ? { ...abas, permissoes: "permissoes" } : abas;
+  const abaInicial = abasVisiveis[aba ?? ""] ?? "members";
   // `t` local em vez do hook: esta página é componente de SERVIDOR, e lá o
   // idioma vem resolvido em `user.idioma` (a cadeia pessoa → organização →
   // padrão vive em `lib/auth/server.ts`).
@@ -106,6 +111,7 @@ export default async function TeamPage({
           {setoresLigado ? (
             <TabsTrigger value="sectors">{t("Setores")}</TabsTrigger>
           ) : null}
+          {veAPermissoes ? <TabsTrigger value="permissoes">{t("Permissões")}</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="members" className="mt-4 flex flex-col gap-8">
           {/*
@@ -171,6 +177,11 @@ export default async function TeamPage({
             {/* Qualquer membro lê os setores; só manager+ cadastra
                 (as rotas de escrita exigem manager). */}
             <SectorsClient canManage={isManager} setoresLigado={setoresLigado} />
+          </TabsContent>
+        ) : null}
+        {veAPermissoes ? (
+          <TabsContent value="permissoes" className="mt-4">
+            <PermissoesClient />
           </TabsContent>
         ) : null}
       </Tabs>

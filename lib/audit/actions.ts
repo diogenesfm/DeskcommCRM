@@ -118,6 +118,7 @@ export const AUDIT_ACTIONS = [
   // motivo real fica na auditoria do dono da instalação.
   "member.create_refused",
   "team.interface_changed",
+  "team.permission_changed",
   /**
    * A EMPRESA trocou as portas que mostra (issue #1341, migration 0367). É o
    * degrau acima do `team.interface_changed`: ali a pergunta é "quem tirou o
@@ -411,6 +412,7 @@ export const AUDIT_ACTIONS = [
   "channel.historico_import_failed",
   "channel.historico_analysis_started",
   "channel.reconnected",
+  "channel.reconnect_refused_other_number",
   // Duas ações distintas de propósito: `deleted` apagou a linha (canal virgem),
   // `archived` só a escondeu porque conversas/mensagens ainda a referenciam.
   // A auditoria precisa distinguir o que sumiu do que continua no banco.
