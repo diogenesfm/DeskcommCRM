@@ -41,11 +41,11 @@ O caso que motivou o pedido: o WhatsApp de um número caiu e um funcionário que
 
 - **Trancar o Administrador para fora.** A coluna Administrador é fixa em "Gerencia", não editável. A tela Equipe e a aba Permissões nunca podem ser tiradas do Administrador.
 - **Abrir algo por engano.** Na dúvida, fecha: recurso não mapeado, leitura da permissão com erro ou método desconhecido decidem pelo nível mais restrito. Subir acima da fábrica só onde o recurso estiver marcado como liberado.
-- **Afastar o fork do Deskcomm original.** As mudanças ficam concentradas: um módulo novo (`lib/permissoes/`), um ponto em `requireRole`, um ponto na projeção do menu, migrações próprias e as rotas de canal tocadas. Nada de reescrever as 460 chamadas.
+- **Afastar o fork do Deskcomm original.** As mudanças ficam concentradas: um módulo novo (`lib/permissoes/`), um ponto em `proxy.ts`, um ponto na projeção do menu, migrações próprias e as rotas de canal tocadas. Nada de reescrever as 460 chamadas.
 
 ## Abordagens consideradas
 
-- **A) Grade completa que tira acesso em tudo e dá acesso a mais recurso por recurso. Escolhida.** Tirar acesso é um filtro a mais na porta, que já é única (`requireRole`), e no menu. Dar acesso acima do cargo exige mexer nas políticas do banco de cada tabela, então isso entra aos poucos. Cerca de 2 semanas.
+- **A) Grade completa que tira acesso em tudo e dá acesso a mais recurso por recurso. Escolhida.** Tirar acesso é um filtro a mais numa porta central (`proxy.ts`), que vê toda requisição, e no menu. Dar acesso acima do cargo exige mexer nas políticas do banco de cada tabela, então isso entra aos poucos. Cerca de 2 semanas.
 - **B) Grade que dá e tira tudo desde o primeiro dia.** Exige reescrever as políticas RLS de cerca de 140 recursos para consultar a grade. Várias semanas, risco alto de abrir algo, conflitos em toda atualização do original. Descartada.
 - **C) Cargos personalizados.** Útil, mas é uma camada por cima da A. Fica para depois.
 
@@ -80,7 +80,7 @@ Exceções por pessoa                                     [+ Adicionar exceção
 
 - **Recurso** = um destino do catálogo de navegação (`lib/navigation/catalogo.ts`), mais **ações especiais** que não são telas: na primeira versão, `canais.reconectar` e `canais.adicionar`.
 - O padrão de fábrica de cada recurso por cargo vem do que o sistema já faz: `minRole` do destino decide quem acessa; os `requireRole` das rotas de escrita decidem quem gerencia. Essa tabela de fábrica fica num arquivo único (`lib/permissoes/recursos.ts`), escrito à mão a partir do catálogo e das rotas.
-- Cada recurso lista as chaves `resource` que as rotas passam a `requireRole` e os caminhos de tela que ele cobre. Um teste falha se existir chamada de `requireRole` com `resource` que não pertence a nenhum recurso, ou destino do catálogo sem recurso (mesmo estilo das cercas do projeto).
+- Cada recurso lista os prefixos de rota da API e os caminhos de tela que ele cobre (`lib/permissoes/rotas.ts`). Um teste falha se existir destino do catálogo sem recurso, ou rota da API nova que não esteja no mapa nem na lista de rotas sem dono (mesmo estilo das cercas do projeto).
 
 ### Onde vale
 
@@ -111,7 +111,7 @@ O nível efetivo é: Administrador = Gerencia sempre; senão, exceção da pesso
 ## Deixado para quem constrói
 
 - A tabela de fábrica recurso por recurso, levantada do catálogo e das rotas.
-- Como o cabeçalho do método passa de `proxy.ts` para `requireRole` com segurança.
+- Como a porta em `proxy.ts` lê o nível efetivo com cache curto sem atrasar a navegação.
 - Quais telas já escondem botões por cargo e quais precisam do ajuste para "Só vê".
 - O caminho exato da conferência de número no WAHA (evento de sessão `WORKING` com `me.id`).
 
