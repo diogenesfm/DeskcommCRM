@@ -24,6 +24,15 @@ export interface AgendamentoParaEnvio {
   id: string;
   organization_id: string;
   contact_id: string;
+  /**
+   * A conversa onde o agendamento foi criado. Em GRUPO é ela o destino: o
+   * contato de um grupo é só o "dono" do chat, sem telefone, e abrir o
+   * atendimento por ele (`beginServiceAtOrigin`) criava uma conversa individual
+   * nova, que falhava com "O contato não tem telefone para receber a mensagem".
+   */
+  conversation_id?: string | null;
+  /** A conversa do envio é de grupo (o cron sabe pela escolha da conversa). */
+  conversa_de_grupo?: boolean;
   channel_session_id: string;
   created_by_user_id: string | null;
   body: string;
@@ -83,13 +92,19 @@ export async function autorAindaTemAcesso(admin: SupabaseClient, ag: Agendamento
 
 export async function encaminharAgendamento(admin: SupabaseClient, ag: AgendamentoParaEnvio): Promise<DesfechoDoEnvio> {
   try {
-    const boundary = await beginServiceAtOrigin(admin, ag.organization_id, ag.contact_id, ag.channel_session_id);
+    // Grupo: a mensagem vai para a conversa do grupo, sem fronteira de
+    // atendimento — o mesmo caminho do envio pela caixa de entrada num grupo.
+    const doGrupo = ag.conversa_de_grupo && ag.conversation_id ? ag.conversation_id : null;
+    const boundary = doGrupo
+      ? null
+      : await beginServiceAtOrigin(admin, ag.organization_id, ag.contact_id, ag.channel_session_id);
+    const conversationId = doGrupo ?? boundary!.conversation_id;
     const serie = Boolean(ag.recorrencia) && ag.recorrencia !== "nenhuma" && Boolean(ag.scheduled_at);
     const idDaMensagem = serie ? idDaOcorrencia(ag.id, ag.scheduled_at as string) : ag.id;
     const chave = serie ? `scheduled:${ag.id}:${ag.scheduled_at}` : `scheduled:${ag.id}`;
     const ctx: HandlerCtx = {
       organization_id: ag.organization_id,
-      serviceBoundary: boundary,
+      ...(boundary ? { serviceBoundary: boundary } : {}),
       actor: { type: "webhook_source", id: chave },
       // O id da mensagem é o da ocorrência: se a rodada cair depois do envio e
       // antes de gravar o desfecho, a próxima reencontra a MESMA linha em vez de
@@ -100,10 +115,10 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
     const metadata = { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave };
     let input: SendMessageInput;
     if (ag.midia_path && ag.midia_tipo) {
-      const naConversa = await copiarMidiaParaConversa(admin, ag, boundary.conversation_id, idDaMensagem);
+      const naConversa = await copiarMidiaParaConversa(admin, ag, conversationId, idDaMensagem);
       if (!naConversa) return { desfecho: "falhou", motivo: "midia_indisponivel" };
       input = {
-        conversation_id: boundary.conversation_id,
+        conversation_id: conversationId,
         type: ag.midia_tipo,
         // Áudio sai como voz, sem legenda; nos outros, o texto vai como legenda.
         ...(ag.midia_tipo === "audio" || !ag.body.trim() ? {} : { body: ag.body }),
@@ -114,7 +129,7 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
         metadata,
       };
     } else {
-      input = { conversation_id: boundary.conversation_id, type: "text", body: ag.body, metadata };
+      input = { conversation_id: conversationId, type: "text", body: ag.body, metadata };
     }
     const message = await sendMessageHandler(admin, ctx, input);
     if (message.status === "failed") return { desfecho: "falhou", motivo: "envio_recusado" };

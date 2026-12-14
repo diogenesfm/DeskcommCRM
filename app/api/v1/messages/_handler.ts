@@ -1019,9 +1019,9 @@ export async function sendMessageHandler(
       let nomeDoAtendente: string | null = null;
       if (origemDoEmissor === "user" && ctx.actor.type === "user") {
         nomeDoAtendente = (await nomesDosAtendentes(ctx.organization_id, [ctx.actor.id])).get(ctx.actor.id) ?? null;
-        // "Assinar como…" por 1 hora nesta conversa: vence o nome do atendente
-        // enquanto não expira. Leitura que falha cai no nome de sempre.
-        if (configAss.nomeAlternativo && isServiceRoleConfigured()) {
+        // "Assinar como…" nesta conversa: vence o nome do atendente enquanto não
+        // expira. Leitura que falha cai no nome de sempre.
+        if (configAss.nomesAlternativos.length > 0 && isServiceRoleConfigured()) {
           const temporaria = await assinaturaTemporariaAtiva(createAdminClient(), {
             organizationId: ctx.organization_id,
             conversationId: input.conversation_id,

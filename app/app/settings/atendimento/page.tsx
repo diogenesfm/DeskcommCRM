@@ -27,7 +27,8 @@ import { loadChannelRoutingSettings } from "@/lib/routing/channel-policies";
 import { configAssinatura } from "@/lib/messaging/assinatura";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { regrasDeCliente, telefoneDeFichaVaziaLigado, nomeInformadoLigado, duplicadosPorNomeLigado } from "@/lib/schemas/settings";
-import { AssinaturaForm } from "./_assinatura-form";
+import { AssinaturaForm, type PessoaDaEquipe } from "./_assinatura-form";
+import { nomesDosAtendentesCom } from "@/lib/users/nome-do-atendente";
 import { HistoricoDoAssinarComo } from "./_historico-assinar-como";
 import { ClientePelaVenda } from "./_clientePelaVenda";
 import { ChannelRoutingForm } from "./_channels-form";
@@ -79,7 +80,10 @@ export default async function AtendimentoSettingsPage() {
     ia: assinatura.ia,
     nome_ia: assinatura.nomeIa,
     por_agente: assinatura.porAgente,
-    nome_alternativo: assinatura.nomeAlternativo ?? "",
+    nomes_alternativos: assinatura.nomesAlternativos.join("\n"),
+    duracao_min: assinatura.duracaoMin,
+    quem_troca: assinatura.quemTroca,
+    usuarios_que_trocam: assinatura.usuariosQueTrocam,
   };
   // #2593 — a opção lida pela MESMA régua que o servidor aplica
   // (`telefoneDeFichaVaziaLigado`): a tela não pode mostrar ligado o que o
@@ -98,6 +102,7 @@ export default async function AtendimentoSettingsPage() {
   // `/api/v1/metrics/satisfacao`, com a varredura de vencidos antes.
   const satisfacao = lerOpcaoDaSatisfacao(data?.settings);
   const admin = createAdminClient();
+  const equipe = await equipeParaAssinatura(admin, activeOrg.orgId);
   const setoresLigado = await moduloLigado(admin, "setores");
   // Fila de entrada do número (ADR-0008): o seletor só existe com o módulo
   // ligado e para quem pode defini-la (admin). Sem ele, a tela não manda o
@@ -134,7 +139,7 @@ export default async function AtendimentoSettingsPage() {
         setoresLigado={setoresLigado}
       />
       <ChannelRoutingForm initial={channels} setores={setores?.data ?? undefined} />
-      <AssinaturaForm initial={assinaturaInicial} />
+      <AssinaturaForm initial={assinaturaInicial} equipe={equipe} />
       {activeOrg.role === "admin" && <HistoricoDoAssinarComo />}
       <NomeInformado ligada={nomeInformadoLigado({ crm: settings.crm })} idioma={idioma} podeMudar={podeAdministrarEmpresa(user, activeOrg)} />
       <TelefoneDeFichaVazia
@@ -162,4 +167,32 @@ export default async function AtendimentoSettingsPage() {
       />
     </div>
   );
+}
+
+/**
+ * A equipe ativa (vínculo não revogado, atendente para cima), com o nome de
+ * exibição, para a escolha de "quem pode assinar com outro nome". Falha → lista
+ * vazia: a tela diz que não carregou, e as outras opções seguem de pé.
+ */
+async function equipeParaAssinatura(
+  admin: ReturnType<typeof createAdminClient>,
+  orgId: string,
+): Promise<PessoaDaEquipe[]> {
+  try {
+    const { data, error } = await admin
+      .from("user_organizations")
+      .select("user_id, role")
+      .eq("organization_id", orgId)
+      .is("revoked_at", null);
+    if (error) return [];
+    const ids = (data ?? [])
+      .filter((v) => ROLE_RANK[v.role as keyof typeof ROLE_RANK] >= ROLE_RANK.agent)
+      .map((v) => String(v.user_id));
+    const nomes = await nomesDosAtendentesCom(admin, orgId, ids);
+    return ids
+      .map((id) => ({ id, nome: nomes.get(id)?.trim() || "—" }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  } catch {
+    return [];
+  }
 }

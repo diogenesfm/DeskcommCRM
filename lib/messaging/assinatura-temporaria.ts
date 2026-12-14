@@ -1,10 +1,10 @@
 /**
- * "Assinar como…" por 1 hora numa conversa (item 6 das melhorias de dez/2026).
+ * "Assinar como…" numa conversa (item 6 das melhorias de dez/2026).
  *
  * A assinatura padrão do atendente é o próprio nome (`assinatura.ts`). Com
- * `assinatura_mensagens.nome_alternativo` configurado, o atendente pode trocar,
- * NUMA conversa, para esse nome por `DURACAO_DA_ASSINATURA_TEMPORARIA_MIN`
- * minutos. Depois volta sozinho ao nome dele: a linha vence pelo `expira_em`,
+ * `assinatura_mensagens.nomes_alternativos` configurado, o atendente autorizado
+ * (`podeTrocarDeNome`) pode trocar, NUMA conversa, para um desses nomes pelos
+ * minutos de `duracao_min` (padrão `DURACAO_DA_ASSINATURA_TEMPORARIA_MIN`). Depois volta sozinho ao nome dele: a linha vence pelo `expira_em`,
  * sem job nenhum. Cada troca é uma linha em `assinaturas_temporarias`, que é
  * também o histórico que o admin vê (quem, em qual conversa, quando, quantas vezes).
  *
@@ -44,9 +44,12 @@ export async function assinaturaTemporariaAtiva(
   return data as AssinaturaTemporaria;
 }
 
-/** Fim da troca começada agora. */
-export function expiracaoDaAssinaturaTemporaria(agora: Date = new Date()): Date {
-  return new Date(agora.getTime() + DURACAO_DA_ASSINATURA_TEMPORARIA_MIN * 60_000);
+/** Fim da troca começada agora, com a duração que a organização escolheu (padrão: 60 min). */
+export function expiracaoDaAssinaturaTemporaria(
+  agora: Date = new Date(),
+  duracaoMin: number = DURACAO_DA_ASSINATURA_TEMPORARIA_MIN,
+): Date {
+  return new Date(agora.getTime() + duracaoMin * 60_000);
 }
 
 /**
@@ -55,7 +58,15 @@ export function expiracaoDaAssinaturaTemporaria(agora: Date = new Date()): Date 
  */
 export async function iniciarAssinaturaTemporaria(
   admin: SupabaseClient,
-  e: { organizationId: string; conversationId: string; userId: string; nome: string; agora?: Date },
+  e: {
+    organizationId: string;
+    conversationId: string;
+    userId: string;
+    nome: string;
+    /** Minutos que a troca vale; ausente = `DURACAO_DA_ASSINATURA_TEMPORARIA_MIN`. */
+    duracaoMin?: number;
+    agora?: Date;
+  },
 ): Promise<AssinaturaTemporaria> {
   const agora = e.agora ?? new Date();
   await encerrarAssinaturaTemporaria(admin, { ...e, agora });
@@ -67,7 +78,7 @@ export async function iniciarAssinaturaTemporaria(
       user_id: e.userId,
       nome: e.nome,
       inicio: agora.toISOString(),
-      expira_em: expiracaoDaAssinaturaTemporaria(agora).toISOString(),
+      expira_em: expiracaoDaAssinaturaTemporaria(agora, e.duracaoMin).toISOString(),
     })
     .select(COLUNAS)
     .single();

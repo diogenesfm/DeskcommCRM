@@ -40,7 +40,17 @@ export async function GET(): Promise<Response> {
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
   const c = configAssinatura(lido.settings);
   return ok(
-    { humanos: c.humanos, ia: c.ia, nome_ia: c.nomeIa, por_agente: c.porAgente, nome_alternativo: c.nomeAlternativo },
+    {
+      humanos: c.humanos,
+      ia: c.ia,
+      nome_ia: c.nomeIa,
+      por_agente: c.porAgente,
+      nome_alternativo: c.nomeAlternativo,
+      nomes_alternativos: c.nomesAlternativos,
+      duracao_min: c.duracaoMin,
+      quem_troca: c.quemTroca,
+      usuarios_que_trocam: c.usuariosQueTrocam,
+    },
     { requestId },
   );
 }
@@ -65,14 +75,29 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
   // `por_agente` ausente (cliente anterior ao #3310) mantém o que está gravado.
   const gravada = configAssinatura(lido.settings);
+  // Os nomes: a lista nova manda; sem ela, o campo antigo de um nome só (cliente
+  // anterior a dez/2026); sem os dois, mantém o gravado. Vazio desliga.
+  const d = parsed.data;
+  const nomes =
+    d.nomes_alternativos !== undefined
+      ? configAssinatura({ assinatura_mensagens: { nomes_alternativos: d.nomes_alternativos } }).nomesAlternativos
+      : d.nome_alternativo !== undefined
+        ? d.nome_alternativo?.trim()
+          ? [d.nome_alternativo.trim()]
+          : []
+        : gravada.nomesAlternativos;
   const nova = {
-    ...parsed.data,
-    por_agente: parsed.data.por_agente ?? gravada.porAgente,
-    // Ausente mantém; vazio desliga o "Assinar como…".
-    nome_alternativo:
-      parsed.data.nome_alternativo === undefined
-        ? gravada.nomeAlternativo
-        : parsed.data.nome_alternativo?.trim() || null,
+    humanos: d.humanos,
+    ia: d.ia,
+    nome_ia: d.nome_ia,
+    por_agente: d.por_agente ?? gravada.porAgente,
+    // `nome_alternativo` continua gravado (o primeiro da lista): uma versão
+    // anterior do CRM, num retorno de versão, segue lendo a opção.
+    nome_alternativo: nomes[0] ?? null,
+    nomes_alternativos: nomes,
+    duracao_min: d.duracao_min ?? gravada.duracaoMin,
+    quem_troca: d.quem_troca ?? gravada.quemTroca,
+    usuarios_que_trocam: d.usuarios_que_trocam ?? gravada.usuariosQueTrocam,
   };
 
   // Cliente admin: a RLS de `organizations` só deixa platform admin escrever.

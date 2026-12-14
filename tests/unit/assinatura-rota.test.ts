@@ -86,7 +86,7 @@ describe("/api/v1/settings/assinatura", () => {
   it("GET sem a chave devolve o padrão: tudo desligado", async () => {
     sessao("manager");
     const corpo = await (await GET()).json();
-    expect(corpo.data).toEqual({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false, nome_alternativo: null });
+    expect(corpo.data).toEqual({ humanos: false, ia: false, nome_ia: "Assistente Virtual", por_agente: false, nome_alternativo: null, nomes_alternativos: [], duracao_min: 60, quem_troca: "todos", usuarios_que_trocam: [] });
   });
 
   it("PATCH grava a chave SEM apagar as outras, e audita", async () => {
@@ -96,7 +96,7 @@ describe("/api/v1/settings/assinatura", () => {
     expect(estado.settings).toEqual({
       routing: { mode: "round_robin" },
       campanhas: { x: 1 },
-      assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: false, nome_alternativo: null },
+      assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: false, nome_alternativo: null, nomes_alternativos: [], duracao_min: 60, quem_troca: "todos", usuarios_que_trocam: [] },
     });
     expect(vi.mocked(audit)).toHaveBeenCalledWith(
       expect.objectContaining({ action: "settings.message_signature_updated", organizationId: ORG }),
@@ -106,7 +106,7 @@ describe("/api/v1/settings/assinatura", () => {
   it("PATCH grava o interruptor `por_agente` (#3310), e o GET o devolve", async () => {
     sessao("manager");
     expect((await patch({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true })).status).toBe(200);
-    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true, nome_alternativo: null });
+    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: false, ia: true, nome_ia: "Bia", por_agente: true, nome_alternativo: null, nomes_alternativos: [], duracao_min: 60, quem_troca: "todos", usuarios_que_trocam: [] });
     expect((await (await GET()).json()).data.por_agente).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("/api/v1/settings/assinatura", () => {
     sessao("manager");
     estado.settings = { assinatura_mensagens: { humanos: true, ia: true, nome_ia: "Bia", por_agente: true } };
     expect((await patch({ humanos: true, ia: true, nome_ia: "Bia 2" })).status).toBe(200);
-    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: true, ia: true, nome_ia: "Bia 2", por_agente: true, nome_alternativo: null });
+    expect(estado.settings.assinatura_mensagens).toEqual({ humanos: true, ia: true, nome_ia: "Bia 2", por_agente: true, nome_alternativo: null, nomes_alternativos: [], duracao_min: 60, quem_troca: "todos", usuarios_que_trocam: [] });
   });
 
   it.each([
@@ -139,6 +139,50 @@ describe("/api/v1/settings/assinatura", () => {
   it("atendente (agent) não liga a assinatura da organização", async () => {
     sessao("agent");
     expect((await patch({ humanos: true, ia: true, nome_ia: "Bia" })).status).toBe(403);
+    expect(estado.updates).toHaveLength(0);
+  });
+
+  it("dez/2026: grava a lista de nomes, a duração e quem pode trocar; o 1º nome segue no campo antigo", async () => {
+    sessao("manager");
+    const pessoa = "5f0c9a3e-1b2c-4d5e-8f90-123456789abc";
+    const res = await patch({
+      humanos: true,
+      ia: false,
+      nome_ia: "Bia",
+      nomes_alternativos: ["Recepção", "Dra. Ana"],
+      duracao_min: 240,
+      quem_troca: "escolhidos",
+      usuarios_que_trocam: [pessoa],
+    });
+    expect(res.status).toBe(200);
+    expect(estado.settings.assinatura_mensagens).toMatchObject({
+      nome_alternativo: "Recepção",
+      nomes_alternativos: ["Recepção", "Dra. Ana"],
+      duracao_min: 240,
+      quem_troca: "escolhidos",
+      usuarios_que_trocam: [pessoa],
+    });
+  });
+
+  it("cliente antigo, que manda só `nome_alternativo`, ainda grava (vira a lista de um nome) e não perde a duração", async () => {
+    sessao("manager");
+    estado.settings = { assinatura_mensagens: { humanos: true, ia: false, nome_ia: "Bia", duracao_min: 120 } };
+    expect((await patch({ humanos: true, ia: false, nome_ia: "Bia", nome_alternativo: "Diógenes Fidel" })).status).toBe(200);
+    expect(estado.settings.assinatura_mensagens).toMatchObject({
+      nome_alternativo: "Diógenes Fidel",
+      nomes_alternativos: ["Diógenes Fidel"],
+      duracao_min: 120,
+    });
+  });
+
+  it.each([
+    ["duração fora da régua", { duracao_min: 45 }],
+    ["nome com asterisco", { nomes_alternativos: ["Bia*"] }],
+    ["onze nomes", { nomes_alternativos: Array.from({ length: 11 }, (_, i) => `Nome ${i}`) }],
+    ["quem troca inventado", { quem_troca: "ninguem" }],
+  ])("recusa %s", async (_caso, extra) => {
+    sessao("manager");
+    expect((await patch({ humanos: true, ia: false, nome_ia: "Bia", ...extra })).status).toBe(422);
     expect(estado.updates).toHaveLength(0);
   });
 });
