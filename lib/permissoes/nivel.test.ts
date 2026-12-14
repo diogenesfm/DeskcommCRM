@@ -51,6 +51,11 @@ describe("nivelEfetivo", () => {
     expect(nivelEfetivo(agentes, "agent", undefined, "gerenciar")).toBe("nenhum");
   });
 
+  it("tela_pessoal_e_fixa_nem_a_pessoa_tira", () => {
+    expect(nivelEfetivo(r("/app/settings/profile"), "agent", "nenhum", "nenhum")).toBe("gerenciar");
+    expect(r("/app/settings/security").fixo).toBe(true);
+  });
+
   it("teto_sem_podeSubir_e_a_fabrica", () => {
     const k = r("/app/kanban");
     for (const c of CARGOS) expect(teto(k, c)).toBe(k.fabrica[c]);

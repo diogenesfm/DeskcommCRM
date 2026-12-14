@@ -10,7 +10,7 @@
  * sempre. A cerca em `rotas.test.ts` obriga cada pasta de `app/api/v1` a ter
  * dono ou estar aqui, com o porquê.
  */
-import { RECURSOS, type Recurso } from "./recursos";
+import { ACAO_ADICIONAR_CANAL, ACAO_RECONECTAR, RECURSOS, recursoPorId, type Recurso } from "./recursos";
 
 export const ROTAS_SEM_DONO: readonly string[] = [
   "/api/v1/admin", // administração da plataforma: `requirePlatformAdmin`, fora das empresas
@@ -38,7 +38,22 @@ export const ROTAS_SEM_DONO: readonly string[] = [
 export interface RecursoDaRota {
   recurso: Recurso;
   compartilhada: boolean;
+  /** Rota de uma ação especial: exige "Gerencia" na ação, também no GET (o QR). */
+  acao?: boolean;
 }
+
+/**
+ * Rotas que respondem a uma AÇÃO, não à tela: reconectar (o próprio pedido, o
+ * QR e o código de pareamento) e criar conexão. Vêm antes do mapa por prefixo,
+ * que as mandaria para Conexões.
+ */
+const ROTAS_DE_ACAO: ReadonlyArray<{ casa: (pathname: string, method: string) => boolean; acao: string }> = [
+  {
+    casa: (p) => /^\/api\/v1\/channel-sessions\/[^/]+\/(reconnect|qr|pairing-code)$/.test(p),
+    acao: ACAO_RECONECTAR,
+  },
+  { casa: (p, m) => p === "/api/v1/channel-sessions" && m.toUpperCase() === "POST", acao: ACAO_ADICIONAR_CANAL },
+];
 
 interface Entrada {
   prefixo: string;
@@ -54,8 +69,12 @@ const ENTRADAS: readonly Entrada[] = RECURSOS.flatMap((r) => [
 
 const casa = (pathname: string, prefixo: string) => pathname === prefixo || pathname.startsWith(`${prefixo}/`);
 
-export function recursoDaRota(pathname: string): RecursoDaRota | null {
+export function recursoDaRota(pathname: string, method = "GET"): RecursoDaRota | null {
   if (ROTAS_SEM_DONO.some((p) => casa(pathname, p))) return null;
+  for (const a of ROTAS_DE_ACAO) {
+    const recurso = a.casa(pathname, method) ? recursoPorId(a.acao) : undefined;
+    if (recurso) return { recurso, compartilhada: false, acao: true };
+  }
   const e = ENTRADAS.find((x) => casa(pathname, x.prefixo));
   return e ? { recurso: e.recurso, compartilhada: e.compartilhada } : null;
 }

@@ -145,6 +145,9 @@ function dublarSupabase() {
         user: { id: USER_ID, email: "membro@example.com", user_metadata: {}, app_metadata: {} },
       });
     }
+    // Porta das permissões (docs/specs/permissoes-por-cargo.md): sem vínculo, passa.
+    if (url.includes("/rpc/fn_user_org_ids")) return json([]);
+    if (url.includes("/rpc/fn_minhas_permissoes")) return json(null);
     if (url.includes("/rpc/fn_is_platform_admin")) {
       estado.admins += 1;
       return json(true);

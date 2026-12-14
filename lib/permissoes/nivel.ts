@@ -16,6 +16,7 @@ export function teto(recurso: Recurso, cargo: Cargo): Nivel {
 
 export function nivelEfetivo(recurso: Recurso, cargo: Cargo, padraoDaEmpresa?: Nivel, daPessoa?: Nivel): Nivel {
   if (cargo === "admin") return "gerenciar";
+  if (recurso.fixo) return recurso.fabrica[cargo];
   const escolhido = daPessoa ?? padraoDaEmpresa ?? recurso.fabrica[cargo];
   return menorNivel(escolhido, teto(recurso, cargo));
 }

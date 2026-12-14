@@ -15,6 +15,7 @@ import {
   verifyImpersonateCookieEdge,
   IMPERSONATE_COOKIE_NAME_EDGE,
 } from "@/lib/impersonate/cookie-edge";
+import { portaDasPermissoes, publicaMasComSessao } from "@/lib/permissoes/porta-do-proxy";
 
 const COOKIE_NAME = "sb-deskcomm-auth";
 
@@ -88,7 +89,9 @@ export async function proxy(request: NextRequest) {
     if (recusa) return recusa;
   }
 
-  if (isPublicPath(pathname)) {
+  // Rota pública que aceita sessão OU token de API: com a sessão do navegador
+  // e sem token, a escrita passa pela porta das permissões (abaixo).
+  if (isPublicPath(pathname) && !publicaMasComSessao(request, COOKIE_NAME)) {
     return response;
   }
 
@@ -196,6 +199,13 @@ export async function proxy(request: NextRequest) {
         response.cookies.delete(IMPERSONATE_COOKIE_NAME_EDGE);
       }
     }
+  }
+
+  // Permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md):
+  // a grade só TIRA o que a rota já dá; a checagem de cargo de cada rota segue.
+  if (pathname.startsWith("/api/v1/") || pathname.startsWith("/app")) {
+    const negada = await portaDasPermissoes(request, supabase, user.id, requestId);
+    if (negada) return negada;
   }
 
   // /admin/* additionally requires platform_admin (early gate — authoritative

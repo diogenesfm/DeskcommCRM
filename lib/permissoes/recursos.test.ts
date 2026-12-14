@@ -25,7 +25,7 @@ describe("cerca: recursos da grade", () => {
     for (const d of NAV_CATALOG) {
       if (!d.href.startsWith("/app") || d.href === "/app/connections") continue;
       const rec = recursoPorId(d.href)!;
-      const min = (d.minRole ?? "viewer") as Role;
+      const min = ((d as { minRole?: Role }).minRole ?? "viewer") as Role;
       for (const c of CARGOS) {
         if (rec.fabrica[c] !== "nenhum") expect(ROLE_RANK[c] >= ROLE_RANK[min], `${d.href} ${c}`).toBe(true);
       }

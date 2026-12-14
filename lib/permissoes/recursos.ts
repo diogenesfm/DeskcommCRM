@@ -18,7 +18,7 @@
  * erra o rótulo da tela, nunca abre uma rota. Subir acima da fábrica só existe
  * onde o recurso declara `podeSubir`.
  */
-import { NAV_CATALOG, NAV_GROUPS } from "@/lib/navigation/catalogo";
+import { NAV_CATALOG, NAV_GROUPS, type NavMetadata } from "@/lib/navigation/catalogo";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 
 import { CARGOS, type Cargo, type Nivel } from "./tipos";
@@ -39,6 +39,8 @@ export interface Recurso {
   podeSubir?: Partial<Record<Cargo, Nivel>>;
   /** Ação especial: o recurso-tela a que ela pertence. */
   pai?: string;
+  /** Tela pessoal (perfil, segurança...): fora da grade, vale sempre a fábrica. */
+  fixo?: boolean;
 }
 
 export const ACAO_RECONECTAR = "canais.reconectar";
@@ -166,7 +168,7 @@ const rotuloDoGrupo = new Map(NAV_GROUPS.map((g) => [g.id, g.label] as const));
 /** O `minRole` efetivo da tela Conexões na grade: todos veem (para reconectar). */
 const MIN_ROLE_NA_GRADE: Readonly<Record<string, Role>> = { "/app/connections": "viewer" };
 
-const recursosDeTela: Recurso[] = NAV_CATALOG.filter((d) => d.href.startsWith("/app")).map((d) => {
+const recursosDeTela: Recurso[] = (NAV_CATALOG as readonly NavMetadata[]).filter((d) => d.href.startsWith("/app")).map((d) => {
   const minRole = MIN_ROLE_NA_GRADE[d.href] ?? ((d.minRole ?? "viewer") as Role);
   const api = API_DO_RECURSO[d.href];
   return {
@@ -177,6 +179,7 @@ const recursosDeTela: Recurso[] = NAV_CATALOG.filter((d) => d.href.startsWith("/
     api: api?.api ?? [],
     ...(api?.compartilhada ? { compartilhada: api.compartilhada } : {}),
     fabrica: fabricaDaTela(d.href, minRole),
+    ...(TELAS_PESSOAIS.includes(d.href) ? { fixo: true } : {}),
   };
 });
 
