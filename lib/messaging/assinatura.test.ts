@@ -15,10 +15,16 @@ import {
   configAssinatura,
   linhaDeAssinatura,
   podeTrocarDeNome,
+  type ConfigAssinatura,
 } from "./assinatura";
 
 /** Os campos do "Assinar como…" quando nada foi configurado. */
-const SEM_TROCA = { nomesAlternativos: [], duracaoMin: 60, quemTroca: "todos", usuariosQueTrocam: [] } as const;
+const SEM_TROCA: Pick<ConfigAssinatura, "nomesAlternativos" | "duracaoMin" | "quemTroca" | "usuariosQueTrocam"> = {
+  nomesAlternativos: [],
+  duracaoMin: 60,
+  quemTroca: "todos",
+  usuariosQueTrocam: [],
+};
 
 describe("configAssinatura", () => {
   it("degenera para tudo desligado quando não há settings (adição não muda instalação existente)", () => {
