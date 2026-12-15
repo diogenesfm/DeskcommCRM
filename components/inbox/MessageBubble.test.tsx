@@ -205,6 +205,30 @@ describe("MessageBubble — ações sobre mensagem própria", () => {
     expect(screen.getByRole("button", { name: "Ver texto retido" })).toBeInTheDocument();
   });
 
+  // Decisão do dono (15/12/2026): para o perfil autorizado o servidor manda a
+  // apagada inteira, com `apagada_visivel`, e a bolha mostra texto e mídia com
+  // o aviso — sem clique.
+  it("apagada pelo CONTATO visível: aviso, texto e mídia, sem botão de revelar", () => {
+    render(<MessageBubble message={msg({
+      direction: "inbound", type: "image", revoked_at: "2026-09-24T11:00:00Z",
+      body: "legenda que o cliente apagou", media_mime: "image/jpeg",
+      media_storage_path: "org1/c1/m1.jpg", apagada_visivel: true,
+    })} />);
+    expect(screen.getByText("Esta mensagem foi apagada pelo contato")).toBeInTheDocument();
+    expect(screen.getByText("legenda que o cliente apagou")).toBeInTheDocument();
+    expect(screen.getByText("Visível só aqui no CRM")).toBeInTheDocument();
+    expect(screen.getByTestId("midia-da-apagada")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver texto retido" })).not.toBeInTheDocument();
+  });
+
+  it("apagada pelo ATENDENTE com mídia também mostra a mídia", () => {
+    render(<MessageBubble message={msg({
+      type: "image", revoked_at: "2026-09-24T11:00:00Z", body: null,
+      media_mime: "image/jpeg", media_storage_path: "org1/c1/m1.jpg",
+    })} />);
+    expect(screen.getByTestId("midia-da-apagada")).toBeInTheDocument();
+  });
+
   it("põe o menu dentro da bolha sem ocupar uma coluna ao lado", () => {
     const { container } = render(<MessageBubble message={msg({ external_id: "ABC" })} onApagar={vi.fn(async () => undefined)} />);
     const bolha = screen.getByTestId("message-bubble");

@@ -10334,12 +10334,10 @@ export const DICIONARIO: Traducoes = {
   },
   "Não foi possível ler o texto.": { es: "No fue posible leer el texto." },
   "Permissões": { es: "Permisos" },
-  "Ver o texto de mensagens apagadas pelo contato": {
-    es: "Ver el texto de mensajes eliminados por el contacto",
-  },
-  "Quando o contato apaga uma mensagem, o texto fica guardado e escondido. Marque os perfis que podem revelá-lo na conversa. Cada clique é registrado na auditoria, inclusive quando é negado. Sem nenhum perfil marcado, ninguém vê o texto.":
+  "Ver mensagens apagadas pelo contato": { es: "Ver mensajes eliminados por el contacto" },
+  "Quando o contato apaga uma mensagem, o CRM guarda o texto e a mídia. Os perfis marcados veem a mensagem inteira na conversa, com o aviso de que o contato apagou. A IA e as integrações nunca recebem esse conteúdo. Sem nenhum perfil marcado, ninguém vê.":
     {
-      es: "Cuando el contacto elimina un mensaje, el texto queda guardado y oculto. Marca los perfiles que pueden revelarlo en la conversación. Cada clic se registra en la auditoría, incluso cuando es denegado. Sin ningún perfil marcado, nadie ve el texto.",
+      es: "Cuando el contacto elimina un mensaje, el CRM guarda el texto y el archivo. Los perfiles marcados ven el mensaje completo en la conversación, con el aviso de que el contacto lo eliminó. La IA y las integraciones nunca reciben ese contenido. Sin ningún perfil marcado, nadie lo ve.",
     },
   "Nenhum perfil autorizado.": { es: "Ningún perfil autorizado." },
   "Salvar permissões": { es: "Guardar permisos" },

@@ -132,6 +132,47 @@ describe("apagada pelo contato não entrega o corpo", () => {
   });
 });
 
+describe("apagada pelo contato vem inteira para o perfil autorizado (decisão do dono, 15/12/2026)", () => {
+  const ctxDe = (actor: Record<string, unknown>) => ({ ...CTX, actor }) as unknown as HandlerCtx;
+
+  it("pessoa com perfil autorizado recebe texto e mídia, marcados como apagada visível", async () => {
+    const apagada = mensagem({
+      type: "image",
+      media_storage_path: "org-1/foto.jpg",
+      revoked_at: "2026-11-10T12:05:00.000Z",
+    });
+
+    const r = await listMessagesHandler(cliente([apagada]), ctxDe({ type: "user", id: "u1", role: "manager" }), CONV, {
+      limit: 50,
+    });
+
+    expect(r.messages[0]!.body).toBe(TEXTO_FICTICIO);
+    expect(r.messages[0]!.media_storage_path).toBe("org-1/foto.jpg");
+    expect(r.messages[0]!.apagada_visivel).toBe(true);
+  });
+
+  it("pessoa sem perfil autorizado segue sem o corpo", async () => {
+    const apagada = mensagem({ revoked_at: "2026-11-10T12:05:00.000Z" });
+    const r = await listMessagesHandler(cliente([apagada]), ctxDe({ type: "user", id: "u1", role: "agent" }), CONV, {
+      limit: 50,
+    });
+    expect(r.messages[0]!.body).toBeNull();
+    expect(r.messages[0]!.apagada_visivel).toBeUndefined();
+  });
+
+  it("agente de IA e token nunca recebem, mesmo com papel autorizado", async () => {
+    const apagada = mensagem({ revoked_at: "2026-11-10T12:05:00.000Z" });
+    for (const actor of [
+      { type: "ai_agent", id: "run-1", role: "manager" },
+      { type: "api_token", id: "tok-1", role: "manager" },
+    ]) {
+      const r = await listMessagesHandler(cliente([apagada]), ctxDe(actor), CONV, { limit: 50 });
+      expect(r.messages[0]!.body).toBeNull();
+      expect(JSON.stringify(r)).not.toContain("combinado fictício");
+    }
+  });
+});
+
 describe("as outras linhas continuam como estavam", () => {
   it("apagada pelo ATENDENTE mantém o corpo — a equipe segue vendo", async () => {
     const apagadaPeloAtendente = mensagem({

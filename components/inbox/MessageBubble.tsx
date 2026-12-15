@@ -327,10 +327,12 @@ export function MessageBubble({
   const isBareSticker = hasMedia && message.type === "sticker" && !message.body;
   // Apagada pelo autor ("apagar para todos"). A linha continua no histórico —
   // sumir com ela deixaria a resposta seguinte respondendo ao nada —, mas o
-  // texto do CLIENTE não aparece: mostrá-lo seria expor justamente o que ele
-  // pediu para tirar do ar. A régua mora em `lib/messaging/apagada.ts`.
+  // texto do CLIENTE só aparece quando o servidor o mandou inteiro
+  // (`apagada_visivel`: o perfil de quem lê está autorizado — decisão do dono,
+  // 15/12/2026). A régua mora em `lib/messaging/apagada.ts`.
   const apagada = Boolean(message.revoked_at);
-  const textoApagadoVisivel = apagada && textoDaApagadaApareceNaInbox(message.direction);
+  const textoApagadoVisivel =
+    apagada && (textoDaApagadaApareceNaInbox(message.direction) || message.apagada_visivel === true);
   const ocultaNoCrm = Boolean(message.metadata?.crm_hidden_at);
   const editada = Boolean(message.edited_at) && !apagada;
   const enviadaPeloAtendente = isOutbound && ["user", "crm"].includes(message.sent_via)
@@ -805,9 +807,14 @@ export function MessageBubble({
         ) : apagada ? (
           <div className="space-y-1">
             <p className="italic leading-snug opacity-80">{t(marcadorDaApagada(message.direction))}</p>
-            {/* O WhatsApp revoga o envio; o CRM conserva o corpo para auditoria
-                interna. Não revelamos texto de uma mensagem apagada pelo cliente
-                (`textoDaApagadaApareceNaInbox`). */}
+            {/* O WhatsApp revoga o envio; o CRM conserva corpo e mídia. A do
+                cliente só aparece quando o servidor a mandou inteira
+                (`apagada_visivel`); o aviso de quem apagou fica sempre acima. */}
+            {textoApagadoVisivel && hasMedia && !mediaBloqueada && (
+              <div data-testid="midia-da-apagada" className="border-t border-current/20 pt-1">
+                <MediaRenderer message={message} agora={agora} />
+              </div>
+            )}
             {textoApagadoVisivel && message.body && (
               <div className="border-t border-current/20 pt-1">
                 <p className="text-[10px] opacity-70">{t("Visível só aqui no CRM")}</p>

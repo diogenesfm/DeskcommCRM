@@ -10431,5 +10431,7 @@
   "Spam, equipe e parceiros e fornecedores aparecem com uma etiqueta desta cor na lista de conversas. Contatos dessas categorias não recebem resposta da IA nem mensagens automáticas.": "Spam, team and partners, and suppliers show a label in this color in the conversation list. Contacts in these categories get no AI replies and no automatic messages.",
   "Cores salvas.": "Colors saved.",
   "Só o administrador da empresa muda estas cores.": "Only the company administrator can change these colors.",
-  "Cor inválida: use o formato #RRGGBB.": "Invalid color: use the #RRGGBB format."
+  "Cor inválida: use o formato #RRGGBB.": "Invalid color: use the #RRGGBB format.",
+  "Ver mensagens apagadas pelo contato": "See messages deleted by the contact",
+  "Quando o contato apaga uma mensagem, o CRM guarda o texto e a mídia. Os perfis marcados veem a mensagem inteira na conversa, com o aviso de que o contato apagou. A IA e as integrações nunca recebem esse conteúdo. Sem nenhum perfil marcado, ninguém vê.": "When the contact deletes a message, the CRM keeps the text and the media. The checked profiles see the whole message in the conversation, with a note that the contact deleted it. AI and integrations never receive this content. With no profile checked, nobody sees it."
 }

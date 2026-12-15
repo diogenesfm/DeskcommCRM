@@ -6,8 +6,10 @@
  * a resposta seguinte respondendo ao nada e apaga o histórico de quem atendeu
  * (`handleMessageRevoked` do ingest, que só carimba `revoked_at`).
  *
- * • apagada pelo CONTATO — o texto NÃO aparece: mostrá-lo seria expor
- *   justamente o que o cliente pediu para tirar do ar.
+ * • apagada pelo CONTATO — o texto não aparece por padrão. Desde 15/12/2026
+ *   (decisão do dono) o perfil autorizado em Permissões recebe a mensagem
+ *   inteira (`apagada_visivel`, ver `texto-retido.ts`) e a bolha mostra texto e
+ *   mídia com o aviso. A IA e as integrações nunca recebem.
  * • apagada pelo ATENDENTE (mensagem nossa) — o texto continua visível à
  *   equipe, marcado "Visível só aqui no CRM": o gerente segue vendo o que o
  *   atendente mandou e apagou.

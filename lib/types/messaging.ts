@@ -191,6 +191,12 @@ export interface Message {
    * está logo abaixo".
    */
   texto_retido?: boolean;
+  /**
+   * Apagada pelo contato que veio INTEIRA (texto e mídia), porque quem lê tem
+   * perfil autorizado (`mascararTextoRetido`). A bolha mostra o conteúdo com o
+   * aviso de que o contato apagou.
+   */
+  apagada_visivel?: boolean;
   /** A mensagem que esta responde (citação). `null` = envio solto. */
   reply_to_message_id: string | null;
   created_at: string;
