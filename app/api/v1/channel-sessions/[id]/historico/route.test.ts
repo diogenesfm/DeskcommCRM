@@ -85,6 +85,8 @@ function consulta(op: "select" | "insert" | "update", payload?: Linha) {
     select: () => q,
     eq: (k: string, v: unknown) => { vistos[k] = v; filtros.push((l) => l[k] === v); return q; },
     in: (k: string, vs: unknown[]) => { vistos[k] = vs; filtros.push((l) => vs.includes(l[k])); return q; },
+    // `is(coluna, null)`: linha sem a coluna conta como nula (as importações do número).
+    is: (k: string, v: unknown) => { vistos[k] = v; filtros.push((l) => (l[k] ?? null) === v); return q; },
     order: () => q,
     limit: () => q,
     maybeSingle: () => rodar(true),

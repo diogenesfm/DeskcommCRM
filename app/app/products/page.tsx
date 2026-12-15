@@ -130,7 +130,7 @@ export default async function ProdutosPage({
   if (await moduloLigado(createAdminClient(), "catalogo_por_feed")) {
     const { data: linha, error: erroDaFonte } = await supabase
       .from("catalog_feed_sources")
-      .select("url,formato,ultima_leitura_em,ultimo_resumo,falhas_seguidas,ultimo_erro")
+      .select("url,formato,ultima_leitura_em,ultimo_resumo,falhas_seguidas,ultimo_erro,meta_catalog_id,meta_token_last4")
       .eq("organization_id", activeOrg.orgId)
       .maybeSingle();
     if (erroDaFonte) throw new Error(`Não consegui ler a fonte do catálogo: ${erroDaFonte.message}`);

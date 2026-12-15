@@ -4864,6 +4864,11 @@ export type Database = {
           formato: string;
           id: string;
           mapeamento: Json;
+          meta_catalog_id: string | null;
+          meta_token_cifrado: string | null;
+          meta_token_iv: string | null;
+          meta_token_tag: string | null;
+          meta_token_last4: string | null;
           organization_id: string;
           ultima_leitura_em: string | null;
           ultimo_erro: string | null;
@@ -4879,6 +4884,11 @@ export type Database = {
           formato?: string;
           id?: string;
           mapeamento?: Json;
+          meta_catalog_id?: string | null;
+          meta_token_cifrado?: string | null;
+          meta_token_iv?: string | null;
+          meta_token_tag?: string | null;
+          meta_token_last4?: string | null;
           organization_id: string;
           ultima_leitura_em?: string | null;
           ultimo_erro?: string | null;
@@ -4893,6 +4903,11 @@ export type Database = {
           formato?: string;
           id?: string;
           mapeamento?: Json;
+          meta_catalog_id?: string | null;
+          meta_token_cifrado?: string | null;
+          meta_token_iv?: string | null;
+          meta_token_tag?: string | null;
+          meta_token_last4?: string | null;
           organization_id?: string;
           ultima_leitura_em?: string | null;
           ultimo_erro?: string | null;
@@ -6902,6 +6917,7 @@ export type Database = {
           contato_trava_humano: boolean;
           created_at: string;
           current_demanda_id: string | null;
+          etiquetas_do_whatsapp: string[];
           group_chat_id: string | null;
           id: string;
           is_group: boolean;
@@ -6954,6 +6970,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          etiquetas_do_whatsapp?: string[];
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;
@@ -7002,6 +7019,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          etiquetas_do_whatsapp?: string[];
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;
@@ -10097,6 +10115,7 @@ export type Database = {
       importacoes_de_historico: {
         Row: {
           channel_session_id: string;
+          chat_id: string | null;
           conversas_feitas: number;
           created_at: string;
           criada_por: string | null;
@@ -10117,6 +10136,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           channel_session_id: string;
+          chat_id?: string | null;
           conversas_feitas?: number;
           created_at?: string;
           criada_por?: string | null;
@@ -10136,6 +10156,7 @@ export type Database = {
         };
         Update: {
           channel_session_id?: string;
+          chat_id?: string | null;
           conversas_feitas?: number;
           created_at?: string;
           criada_por?: string | null;
