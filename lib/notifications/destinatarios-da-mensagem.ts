@@ -235,12 +235,15 @@ async function carregarDestinatariosSemOCanal(
 ): Promise<DestinatariosDaMensagem | null> {
   const conv = (await (db
     .from("conversations")
-    .select("assigned_to_user_id, contact_id, is_group, status, bot_silenced_until, channel_session_id, service_started_at")
+    .select("assigned_to_user_id, contact_id, is_group, status, bot_silenced_until, channel_session_id, service_started_at, categoria_do_contato")
     .eq("id", conversationId)
     .eq("organization_id", organizationId)
     .maybeSingle() as Resultado<ConversaLida>));
   if (conv.error) throw new Error(conv.error.message);
   if (!conv.data) return null;
+  // Spam não avisa ninguém (docs/specs/categorias-de-contato.md): nem toast, nem
+  // push, nem som — atribuída ou não, grupo ou não.
+  if (conv.data.categoria_do_contato === "spam") return { tipo: "ninguem" };
   // Grupo nunca é restrito: o aviso de grupo é da organização inteira.
   if (conv.data.is_group) return { tipo: "todos" };
 
@@ -295,6 +298,8 @@ interface ConversaLida {
   channel_session_id: string | null;
   /** Fronteira do atendimento corrente — a âncora do "já engajado" (#3240). */
   service_started_at?: string | null;
+  /** Categoria do contato copiada na conversa (migration 9631). */
+  categoria_do_contato?: string | null;
 }
 
 /**

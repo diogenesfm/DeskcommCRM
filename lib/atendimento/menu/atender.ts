@@ -202,6 +202,8 @@ interface ContatoDoMenu {
   force_human?: boolean | null;
   ai_opt_out?: boolean | null;
   tags?: readonly string[] | null;
+  /** Categoria do contato (migration 9631): spam, equipe e fornecedor são internos. */
+  contact_type?: string | null;
 }
 
 /** As duas listas de etiqueta da organização, lidas do `settings` já carregado. */
@@ -237,7 +239,7 @@ function motivoDoVetoDoContato(
 ): string | null {
   if (contato.force_human === true) return "force_human";
   if (contato.ai_opt_out === true) return "ai_opt_out";
-  if (ehContatoInterno(contato.tags, etiquetas.internas)) return "contato_interno";
+  if (ehContatoInterno(contato.tags, etiquetas.internas, contato.contact_type)) return "contato_interno";
   if (ehContatoDaEquipe(contato.tags, etiquetas.daEquipe)) return "contato_da_equipe";
   return null;
 }
@@ -330,7 +332,7 @@ export async function atenderMenuSemIa(
   try {
     const { data, error } = await admin
       .from("contacts")
-      .select("force_human, ai_opt_out, tags")
+      .select("force_human, ai_opt_out, tags, contact_type")
       .eq("organization_id", entrada.organizationId)
       .eq("id", entrada.contactId)
       .maybeSingle();

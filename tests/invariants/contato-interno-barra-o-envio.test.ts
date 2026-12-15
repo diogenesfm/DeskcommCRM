@@ -172,3 +172,53 @@ describe("readStopFlags — o gate `stop` da cadeia before_send", () => {
     });
   });
 });
+
+/**
+ * CATEGORIAS DE CONTATO (docs/specs/categorias-de-contato.md, migration 9631).
+ *
+ * Spam, equipe e fornecedor são contato interno: a IA e o envio automático param
+ * pela MESMA régua (`sqlContatoInterno`), e o envio manual (ramo do encontro)
+ * segue livre. Cliente não para.
+ *
+ * Sabotagem: tirar `contact_type <> 'cliente'` de `sqlContatoInterno` derruba os
+ * três casos de categoria.
+ */
+const CONTATO_SPAM = "dddddddd-2353-4000-8000-000000000301";
+const CONTATO_EQUIPE = "dddddddd-2353-4000-8000-000000000302";
+const CONTATO_FORNECEDOR = "dddddddd-2353-4000-8000-000000000303";
+
+describe("categorias de contato param a IA e o envio automático", () => {
+  beforeAll(async () => {
+    await pool.query(
+      `insert into public.contacts (id, organization_id, display_name, contact_type)
+         values ('${CONTATO_SPAM}', '${ORG_COMUM}', 'Spam', 'spam'),
+                ('${CONTATO_EQUIPE}', '${ORG_COMUM}', 'Equipe', 'equipe'),
+                ('${CONTATO_FORNECEDOR}', '${ORG_COMUM}', 'Fornecedor', 'fornecedor')
+         on conflict do nothing;`,
+    );
+  });
+
+  it.each([CONTATO_SPAM, CONTATO_EQUIPE, CONTATO_FORNECEDOR])(
+    "o contato %s para o envio com motivo 'contato_interno' e barra o turno",
+    async (contato) => {
+      await expect(readStopFlags(pool, ORG_COMUM, contato)).resolves.toEqual({
+        stopped: true,
+        motivo: "contato_interno",
+      });
+      await expect(isLeadInHandoff(pool, ORG_COMUM, contato)).resolves.toBe(true);
+    },
+  );
+
+  it("o envio manual (ramo do encontro) segue livre para as categorias", async () => {
+    await expect(readStopFlags(pool, ORG_COMUM, CONTATO_FORNECEDOR, true)).resolves.toEqual({
+      stopped: false,
+      motivo: null,
+    });
+  });
+
+  it("a régua em JS concorda: categoria fora de cliente é interno", () => {
+    expect(ehContatoInterno([], [], "spam")).toBe(true);
+    expect(ehContatoInterno([], [], "cliente")).toBe(false);
+    expect(ehContatoInterno([], [])).toBe(false);
+  });
+});

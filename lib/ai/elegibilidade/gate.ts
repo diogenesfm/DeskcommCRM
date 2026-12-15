@@ -307,6 +307,8 @@ export function montarEstadoDeElegibilidade(raw: {
   forceHuman: unknown;
   /** `contacts.tags` cru (array de `text[]`), para a régua de contato interno (#2353). */
   contactTags?: readonly string[] | null | undefined;
+  /** Categoria do contato (migration 9631): spam, equipe e fornecedor são internos. */
+  contactType?: string | null;
   /** `organizations.settings` cru; a lista interna mora em `.crm.internal_contact_tags`. */
   orgSettings?: unknown;
   /**
@@ -342,7 +344,7 @@ export function montarEstadoDeElegibilidade(raw: {
     canalDesativado: raw.canalDesativado === true,
     modo,
     forceHuman: raw.forceHuman === true,
-    contatoInterno: ehContatoInterno(raw.contactTags, tagsInternasDaOrg(raw.orgSettings)),
+    contatoInterno: ehContatoInterno(raw.contactTags, tagsInternasDaOrg(raw.orgSettings), raw.contactType),
     contatoDaEquipe: ehContatoDaEquipe(raw.contactTags, tagsDaEquipeDaOrg(raw.orgSettings)),
     aiOptOut: raw.aiOptOut === true,
     botSilencedUntil: normalizarInstante(raw.botSilencedUntil),

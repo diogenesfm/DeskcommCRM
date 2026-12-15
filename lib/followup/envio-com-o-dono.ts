@@ -180,7 +180,7 @@ export async function lerEstadoDoComandoViaSupabase(
 ): Promise<EstadoDoComando | null> {
   const { data: contato, error: erroDoContato } = await admin
     .from("contacts")
-    .select("force_human, ai_opt_out, is_blocked, tags, organizations:organization_id(settings)")
+    .select("force_human, ai_opt_out, is_blocked, tags, contact_type, organizations:organization_id(settings)")
     .eq("organization_id", p.organizationId)
     .eq("id", p.contactId)
     .maybeSingle();
@@ -194,6 +194,7 @@ export async function lerEstadoDoComandoViaSupabase(
     ai_opt_out: boolean | null;
     is_blocked: boolean | null;
     tags: string[] | null;
+    contact_type?: string | null;
     organizations: { settings?: unknown } | null;
   };
 
@@ -230,7 +231,7 @@ export async function lerEstadoDoComandoViaSupabase(
       linha.force_human === true ||
       linha.ai_opt_out === true ||
       linha.is_blocked === true ||
-      ehContatoInterno(linha.tags, tagsInternasDaOrg(linha.organizations?.settings)),
+      ehContatoInterno(linha.tags, tagsInternasDaOrg(linha.organizations?.settings), linha.contact_type),
     conversaComDono,
     conversaSilenciadaSemDono,
   };

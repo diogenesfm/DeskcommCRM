@@ -49,6 +49,8 @@ export type RoutingOutcome =
   | "skipped_contato_pessoal"
   /** #3937: contato do tipo `fornecedor` não entra na distribuição automática. */
   | "skipped_contato_fornecedor"
+  /** Spam ou equipe e parceiros (migration 9631): fora do rodízio, como o fornecedor. */
+  | "skipped_contato_categoria"
   /** #3717: o caso mais recente da conversa não pede uma pessoa agora. */
   | "skipped_caso_sem_humano"
   /**
@@ -97,6 +99,7 @@ const EMPTY_OUTCOMES = (): Record<RoutingOutcome, number> => ({
   skipped_invalid_payload: 0,
   skipped_contato_pessoal: 0,
   skipped_contato_fornecedor: 0,
+  skipped_contato_categoria: 0,
   skipped_caso_sem_humano: 0,
   waiting_ia_qualificando: 0,
   assign_lost_race: 0,
@@ -247,6 +250,12 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
   if (contatoDaConversa?.contact_type === "fornecedor") {
     await markDone(event, "skipped_contato_fornecedor");
     return "skipped_contato_fornecedor";
+  }
+  // Categorias de contato (docs/specs/categorias-de-contato.md): spam e equipe
+  // também saem da distribuição — a conversa vai para a aba Spam ou Parceiros.
+  if (contatoDaConversa?.contact_type === "spam" || contatoDaConversa?.contact_type === "equipe") {
+    await markDone(event, "skipped_contato_categoria");
+    return "skipped_contato_categoria";
   }
 
   // O CASO DA CONVERSA (#3717): a pergunta que a fila nunca fazia. Fica AQUI —

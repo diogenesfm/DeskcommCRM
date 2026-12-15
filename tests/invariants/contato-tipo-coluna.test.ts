@@ -98,7 +98,15 @@ describe("tipo de contato: coluna, default, CHECK, índice (issue 3005, fatia 1)
   });
 });
 
-describe("fornecedor CONTINUA recebendo mensagem (o tipo não é veto)", () => {
+/**
+ * Desde a migration 9631 (docs/specs/categorias-de-contato.md) a IA e o envio
+ * AUTOMÁTICO param para fornecedor, spam e equipe — pela régua do contato
+ * interno (`sqlContatoInterno`, coberta em `contato-interno-barra-o-envio.test.ts`).
+ * O que este bloco segue cobrando é o resto da issue 3005: o tipo não é
+ * BLOQUEIO — não entra em `is_blocked`/`force_human`/`is_personal`/`ai_opt_out`
+ * e o envio MANUAL continua livre.
+ */
+describe("fornecedor CONTINUA recebendo mensagem manual (o tipo não é bloqueio)", () => {
   it("o contato fornecedor não entra no predicado de stop do envio", () => {
     seedGov();
     // O MESMO predicado de `readStopFlags` (before-send.ts), palavra por

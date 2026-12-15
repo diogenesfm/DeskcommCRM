@@ -498,7 +498,7 @@ export async function garantirLeadDaConversa(
     // uma consulta a mais no caminho quente da ingestão. É por isso que o fato
     // mora numa coluna de `contacts`, e não é derivado da agenda a cada inbound.
     .select(
-      "is_blocked,is_personal,display_name,name,phone_number,source,source_metadata,first_service_at,tags,consent",
+      "is_blocked,is_personal,display_name,name,phone_number,source,source_metadata,first_service_at,tags,consent,contact_type",
     )
     .eq("organization_id", organizationId)
     .eq("id", contactId)
@@ -515,6 +515,10 @@ export async function garantirLeadDaConversa(
   // (contato sem tag) não paga consulta a mais no quente. Falha de leitura cai
   // em lista vazia — o card nasce, e o motivo do erro fica no log (fail-open,
   // como o resto do arquivo).
+  // Categorias de contato (docs/specs/categorias-de-contato.md): spam, equipe e
+  // fornecedor não são leads — não viram card, como o contato interno.
+  const categoria = (contato as { contact_type?: string | null } | null)?.contact_type;
+  if (ehContatoInterno([], [], categoria)) return { criado: false, motivo: "contato_interno" };
   const tagsDoContato = (contato as { tags?: string[] } | null)?.tags ?? [];
   if (tagsDoContato.length > 0) {
     const tagsInternas = await lerTagsInternas(db, organizationId);

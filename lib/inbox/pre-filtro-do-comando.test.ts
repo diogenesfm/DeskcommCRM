@@ -96,7 +96,14 @@ const TRES_PONTOS = [
     arquivo: "app/api/v1/conversations/counts/route.ts",
     // Contagem da Fila: o conjunto organizacional vem de `comandosDaFila` (o mesmo
     // que o `.in`), e é ele quem decide se o pré-filtro vale.
-    pedido: /comPreFiltroDoComando\(\s*countExact\(\)\.in\("comando_da_conversa", comandosFila\),\s*comandosFila,?\s*\)/,
+    // Desde as categorias de contato (9631) a Fila conta com o filtro `NA_FILA`
+    // (sem spam, equipe e fornecedor).
+    pedido: /comPreFiltroDoComando\(\s*countExact\(auxiliares, undefined, NA_FILA\)\.in\("comando_da_conversa", comandosFila\),\s*comandosFila,?\s*\)/,
+  },
+  {
+    arquivo: "app/api/v1/conversations/counts/route.ts",
+    // Contagem da aba Parceiros: o MESMO comando da Fila, só com equipe e fornecedor.
+    pedido: /comPreFiltroDoComando\(\s*countExact\(auxiliares, undefined, \{ modo: "so", categorias: \[\.\.\.CATEGORIAS_DE_PARCEIROS\] \}\)\.in\(\s*"comando_da_conversa",\s*comandosFila,?\s*\),\s*comandosFila,?\s*\)/,
   },
   {
     arquivo: "app/api/v1/conversations/counts/route.ts",
@@ -143,12 +150,12 @@ describe("o pré-filtro do comando", () => {
     for (const ponto of TRES_PONTOS) {
       expect(fonte(ponto.arquivo), `${ponto.arquivo}: pré-filtro ausente`).toMatch(ponto.pedido);
     }
-    // Duas contagens, dois pedidos: se um deles sumir, o `toMatch` acima já cai —
-    // esta linha só garante que são DOIS pedidos no arquivo das contagens.
+    // Três contagens (Fila, Automático, Parceiros), três pedidos: se um sumir, o
+    // `toMatch` acima já cai — esta linha só garante a contagem no arquivo.
     const ocorrencias = fonte("app/api/v1/conversations/counts/route.ts").match(
       /comPreFiltroDoComando\(/g,
     );
-    expect(ocorrencias).toHaveLength(2);
+    expect(ocorrencias).toHaveLength(3);
   });
 
   it.each([
