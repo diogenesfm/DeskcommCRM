@@ -4,6 +4,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
+import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
 import { useT } from "@/hooks/i18n/useT";
 import { Check, Robot, Sparkle, UsersThree, PushPin } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
@@ -424,6 +425,8 @@ export function ConversationListItem({
                 {t("Grupo")}
               </Badge>
             )}
+            {/* A categoria do contato (spam, equipe, fornecedor), na cor da empresa. */}
+            <EtiquetaDaCategoria categoria={conversation.categoria_do_contato} />
             {/*
               O SELO "MENCIONADO" (#2372), ao lado do nome.
 

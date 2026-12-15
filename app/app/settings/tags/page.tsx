@@ -38,9 +38,11 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { tagsDaEquipeDaOrg, tagsInternasDaOrg } from "@/lib/schemas/settings";
 import type { LinhaDeVocabulario } from "@/lib/schemas/tags";
 import { createClient } from "@/lib/supabase/server";
+import { coresDaOrganizacao } from "@/lib/contacts/categorias";
 
 import { PainelDeTags } from "./_painel";
 import { TagsInternasForm } from "./_tags-internas-form";
+import { CoresDasCategoriasForm } from "./_cores-das-categorias-form";
 
 export const metadata = { title: "Tags" };
 export const dynamic = "force-dynamic";
@@ -135,6 +137,12 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
 
       {/* #2353: a lista de contato interno não depende do vocabulário (que pode
           ter falhado acima) — vive em `settings` e é independente dele. */}
+      {/* Categorias de contato (spam, equipe, fornecedor): a cor da etiqueta. */}
+      <CoresDasCategoriasForm
+        cores={coresDaOrganizacao((linhaDaOrganizacao as { settings?: unknown } | null)?.settings)}
+        podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin}
+        idioma={idioma}
+      />
       <TagsInternasForm tags={tagsInternas} idioma={idioma} />
       {/* #3534: a lista da EQUIPE, ao lado e não no lugar da interna. Contato
           aqui continua sendo atendido; o que ele não tem é repasse por clima. */}

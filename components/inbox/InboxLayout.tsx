@@ -228,6 +228,13 @@ export function tabToFilter(
       // "Devolver ao automático"), então a aba vivia mostrando 2 enquanto o robô
       // atendia 47. Agora ela pergunta a régua do MOTOR.
       return { comando: ["automatico"] };
+    case "parceiros":
+      // CATEGORIAS DE CONTATO: a Fila de quem é equipe ou fornecedor — o MESMO
+      // comando da Fila, só que pedindo as duas categorias que ela exclui.
+      return { comando: comandosDaFila(automaticoDaOrg), categoria: ["equipe", "fornecedor"] };
+    case "spam":
+      // Todo spam, em qualquer status: o único lugar em que ele aparece sem busca.
+      return { categoria: ["spam"] };
     case "pessoal":
       // A ABA PESSOAL (#4434) INVERTE a exclusão da spec 21: a lista devolve SÓ
       // o pessoal de quem está olhando. Sem `status` de propósito — marcar um
@@ -249,6 +256,8 @@ const FILTER_TABS: InboxTab[] = [
   "archived",
   "ai",
   "pessoal",
+  "parceiros",
+  "spam",
 ];
 
 /**

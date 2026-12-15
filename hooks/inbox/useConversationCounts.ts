@@ -40,6 +40,9 @@ export interface ConversationCounts {
    * campo, e `undefined` some do badge em vez de virar zero.
    */
   pessoal?: number;
+  /** Categorias de contato: as abas Spam e Parceiros. Opcionais pelo mesmo motivo. */
+  spam?: number;
+  parceiros?: number;
   /**
    * Quantas conversas ESPERAM gente em cada fila (#3876), por id de setor. É o
    * número que o seletor mostra ao lado do nome de cada fila. Opcional pela

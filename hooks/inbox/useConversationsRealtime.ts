@@ -1,4 +1,5 @@
 "use client";
+import type { Categoria } from "@/lib/contacts/categorias";
 import { hashKey, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
@@ -135,6 +136,11 @@ export interface ConversationsFilters {
   /** Só os grupos de gestão (melhorias de dez/2026). */
   gestao?: boolean;
   /**
+   * Categorias de contato (docs/specs/categorias-de-contato.md): as abas Spam e
+   * Parceiros e o filtro Categoria. Ausente = régua padrão da rota.
+   */
+  categoria?: readonly Categoria[];
+  /**
    * A aba "Pessoal" (#4434). `true` INVERTE a exclusão da spec 21: a lista
    * devolve só o pessoal de quem chama. Ausente = o padrão de sempre — pessoal
    * fora da lista de trabalho.
@@ -222,6 +228,7 @@ export function useConversationsRealtime(
       if (filters.tagMode === "ou") qs.set("modo", "ou");
       if (filters.is_group !== undefined) qs.set("is_group", filters.is_group ? "true" : "false");
       if (filters.gestao) qs.set("gestao", "true");
+      for (const categoria of filters.categoria ?? []) qs.append("categoria", categoria);
       // A aba "Pessoal" (#4434). Só viaja quando LIGADA: ausente é o padrão de
       // sempre (pessoal fora da lista), e um `&pessoais=false` colado num link
       // de hoje mudaria a URL sem mudar o sentido.
