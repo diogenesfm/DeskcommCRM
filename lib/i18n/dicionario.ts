@@ -24238,6 +24238,21 @@ export const DICIONARIO: Traducoes = {
   "Só gerentes e administradores": { es: "Solo gerentes y administradores" },
   "Só as pessoas escolhidas (e os administradores)": { es: "Solo las personas elegidas (y los administradores)" },
   "Não consegui carregar a equipe.": { es: "No pude cargar el equipo." },
+  // Categorias de contato (spam, equipe e parceiros, fornecedores).
+  Spam: { es: "Spam" },
+  Parceiros: { es: "Socios" },
+  "Equipe e parceiros": { es: "Equipo y socios" },
+  "Categoria do contato": { es: "Categoría del contacto" },
+  "Não consegui mudar a categoria do contato.": { es: "No pude cambiar la categoría del contacto." },
+  "Cores salvas.": { es: "Colores guardados." },
+  "Cores das categorias de contato": { es: "Colores de las categorías de contacto" },
+  "Spam, equipe e parceiros e fornecedores aparecem com uma etiqueta desta cor na lista de conversas. Contatos dessas categorias não recebem resposta da IA nem mensagens automáticas.": {
+    es: "Spam, equipo y socios, y proveedores aparecen con una etiqueta de este color en la lista de conversaciones. Los contactos de estas categorías no reciben respuesta de la IA ni mensajes automáticos.",
+  },
+  "Só o administrador da empresa muda estas cores.": { es: "Solo el administrador de la empresa cambia estos colores." },
+  "Mais de 99 conversas no total": { es: "Más de 99 conversaciones en total" },
+  "conversa no total": { es: "conversación en total" },
+  "conversas no total": { es: "conversaciones en total" },
 };
 
 /**

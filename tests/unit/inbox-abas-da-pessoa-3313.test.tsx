@@ -84,7 +84,7 @@ describe("sem preferência, a faixa é a de hoje", () => {
     const user = userEvent.setup({ delay: null });
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
 
-    expect(faixa()).toEqual(["Automático", "Fila", "Minhas", "Todas", "Fechadas", "Arquivadas", "Pessoal"]);
+    expect(faixa()).toEqual(["Automático", "Fila", "Parceiros", "Minhas", "Todas", "Fechadas", "Arquivadas", "Spam", "Pessoal"]);
     expect(menu()).toHaveAccessibleName("Personalizar abas");
 
     await user.click(menu());
@@ -98,7 +98,9 @@ describe("com preferência, a faixa é a da pessoa", () => {
   it("a ordem é a escolhida, e as ocultas saem da faixa", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} abasIniciais={DA_AGENCIA} />);
 
-    expect(faixa()).toEqual(["Fila", "Minhas", "Automático", "Fechadas", "Pessoal"]);
+    // Parceiros e Spam não estavam na preferência salva: aba nova entra visível,
+    // ao lado da vizinha padrão (categorias de contato).
+    expect(faixa()).toEqual(["Fila", "Minhas", "Automático", "Parceiros", "Fechadas", "Spam", "Pessoal"]);
     expect(menu()).toHaveTextContent("Mais");
     // No celular a barra de baixo já tem um botão "Mais" (a navegação): este
     // tem nome próprio, que começa pelo que está escrito nele.
@@ -171,10 +173,10 @@ describe("o diálogo organiza e grava", () => {
 
     expect(h.salvar).toHaveBeenCalledTimes(1);
     const enviado = h.salvar.mock.calls[0]![0] as AbaDaPessoa[];
-    expect(enviado.map((a) => a.id)).toEqual(["unassigned", "ai", "mine", "all", "closed", "archived", "pessoal"]);
+    expect(enviado.map((a) => a.id)).toEqual(["unassigned", "ai", "parceiros", "mine", "all", "closed", "archived", "spam", "pessoal"]);
     expect(enviado.find((a) => a.id === "archived")).toEqual({ id: "archived", visivel: false });
 
-    expect(faixa()).toEqual(["Fila", "Automático", "Minhas", "Todas", "Fechadas", "Pessoal"]);
+    expect(faixa()).toEqual(["Fila", "Automático", "Parceiros", "Minhas", "Todas", "Fechadas", "Spam", "Pessoal"]);
     expect(menu()).toHaveTextContent("Mais");
   });
 
@@ -196,7 +198,7 @@ describe("o diálogo organiza e grava", () => {
   it("a última aba visível não pode ser ocultada", async () => {
     const user = userEvent.setup({ delay: null });
     const soMinhas = normalizarAbas(
-      ["mine", "ai", "unassigned", "all", "closed", "archived", "pessoal"].map((id) => ({ id, visivel: id === "mine" })),
+      ["mine", "ai", "unassigned", "parceiros", "all", "closed", "archived", "spam", "pessoal"].map((id) => ({ id, visivel: id === "mine" })),
     );
     render(<InboxFilters value={VALUE} onChange={() => {}} abasIniciais={soMinhas} />);
 

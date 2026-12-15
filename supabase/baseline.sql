@@ -87468,6 +87468,48 @@ grant select on table public.storage_redaction_queue to authenticated;
 
 
 
+-- 9631 (funções): categorias de contato. Criadas aqui, antes da VARREDURA anon;
+-- a coluna e os gatilhos ficam no apêndice da 9631, no fim do arquivo. O corpo
+-- só lê as colunas na execução (plpgsql), então pode nascer antes delas.
+
+create or replace function public.fn_conversa_copia_categoria_do_contato()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  select coalesce(c.contact_type, 'cliente')
+    into new.categoria_do_contato
+    from public.contacts c
+   where c.id = new.contact_id
+     and c.organization_id = new.organization_id;
+  if new.categoria_do_contato is null then
+    new.categoria_do_contato := 'cliente';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.fn_contato_propaga_categoria()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.conversations
+     set categoria_do_contato = new.contact_type
+   where contact_id = new.id
+     and organization_id = new.organization_id
+     and categoria_do_contato is distinct from new.contact_type;
+  return null;
+end;
+$$;
+
+revoke all on function public.fn_conversa_copia_categoria_do_contato() from public, anon, authenticated;
+revoke all on function public.fn_contato_propaga_categoria() from public, anon, authenticated;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -91025,9 +91067,10 @@ begin
     drop constraint if exists contacts_contact_type_check;
   alter table public.contacts
     add constraint contacts_contact_type_check
-      check (contact_type in ('cliente', 'fornecedor'));
+      check (contact_type in ('cliente', 'fornecedor', 'spam', 'equipe'));
 end
 $$;
+-- Vocabulário final: a 9631 ampliou com 'spam' e 'equipe' (categorias de contato).
 
 create index if not exists idx_contacts_org_fornecedor
   on public.contacts (organization_id)
@@ -94016,11 +94059,8 @@ notify pgrst, 'reload schema';
 
 -- 9631: categorias de contato (spam, equipe e parceiros; cópia na conversa)
 
-alter table public.contacts
-  drop constraint if exists contacts_contact_type_check;
-alter table public.contacts
-  add constraint contacts_contact_type_check
-    check (contact_type in ('cliente', 'fornecedor', 'spam', 'equipe'));
+-- O CHECK de contacts.contact_type ganhou 'spam' e 'equipe' no bloco único dele
+-- (o da issue 3005, acima): o apêndice não o recria.
 
 comment on column public.contacts.contact_type is
   'Categoria do contato: cliente (padrão: leads e pacientes), fornecedor, spam ou equipe (equipe e parceiros). Fora de cliente: a IA não responde, não entra no rodízio, e a conversa sai da Fila (spam vai para a aba Spam; equipe e fornecedor para Parceiros). Copiada em conversations.categoria_do_contato por gatilho. Quem mudou/quando fica em auditoria.';
@@ -94057,47 +94097,16 @@ create index if not exists idx_conversations_org_categoria
   on public.conversations (organization_id, categoria_do_contato)
   where categoria_do_contato <> 'cliente';
 
--- Conversa nasce, ou troca de contato (fusão): copia a categoria do contato.
-create or replace function public.fn_conversa_copia_categoria_do_contato()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  select coalesce(c.contact_type, 'cliente')
-    into new.categoria_do_contato
-    from public.contacts c
-   where c.id = new.contact_id
-     and c.organization_id = new.organization_id;
-  if new.categoria_do_contato is null then
-    new.categoria_do_contato := 'cliente';
-  end if;
-  return new;
-end;
-$$;
+-- Conversa nasce, ou troca de contato (fusão): copia a categoria do contato
+-- (função criada antes da VARREDURA anon).
 
 drop trigger if exists trg_conversa_copia_categoria_do_contato on public.conversations;
 create trigger trg_conversa_copia_categoria_do_contato
   before insert or update of contact_id on public.conversations
   for each row execute function public.fn_conversa_copia_categoria_do_contato();
 
--- Contato muda de categoria: todas as conversas dele mudam junto.
-create or replace function public.fn_contato_propaga_categoria()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  update public.conversations
-     set categoria_do_contato = new.contact_type
-   where contact_id = new.id
-     and organization_id = new.organization_id
-     and categoria_do_contato is distinct from new.contact_type;
-  return null;
-end;
-$$;
+-- Contato muda de categoria: todas as conversas dele mudam junto (função criada
+-- antes da VARREDURA anon).
 
 drop trigger if exists trg_contato_propaga_categoria on public.contacts;
 create trigger trg_contato_propaga_categoria
@@ -94106,7 +94115,5 @@ create trigger trg_contato_propaga_categoria
   when (old.contact_type is distinct from new.contact_type)
   execute function public.fn_contato_propaga_categoria();
 
-revoke all on function public.fn_conversa_copia_categoria_do_contato() from public, anon, authenticated;
-revoke all on function public.fn_contato_propaga_categoria() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

@@ -45,7 +45,8 @@ afterEach(() => {
   delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
 });
 
-const COM_ATENDENTE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false, assigned_to: ATENDENTE };
+// Parceiros fica entre a Fila e Minhas (categorias de contato): a seta parte dela.
+const COM_ATENDENTE: InboxFiltersValue = { tab: "parceiros", search: "", onlyUnread: false, assigned_to: ATENDENTE };
 
 describe("filtro por atendente — as setas de aba", () => {
   it("'Próxima aba' para Minhas limpa o atendente escolhido", () => {

@@ -61,7 +61,7 @@ export function CoresDasCategoriasForm({
                 value={valores[categoria]}
                 disabled={!podeEditar}
                 onChange={(e) => setValores((v) => ({ ...v, [categoria]: e.target.value.toUpperCase() }))}
-                className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent disabled:cursor-not-allowed"
+                className="h-8 w-10 cursor-pointer rounded-md border border-border bg-transparent disabled:cursor-not-allowed"
                 data-testid={`cor-da-categoria-${categoria}`}
               />
               {t(ROTULO_DA_CATEGORIA[categoria])}
