@@ -46,7 +46,9 @@ export async function getQueueStatus(
     .from("conversations")
     .select("awaiting_since")
     .eq("organization_id", organizationId)
-    .in("comando_da_conversa", naFila);
+    .in("comando_da_conversa", naFila)
+    // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
+    .eq("categoria_do_contato", "cliente");
 
   const rows = (queueRows ?? []) as Array<{ awaiting_since: string | null }>;
   const queueSize = rows.length;
@@ -87,6 +89,8 @@ export async function getQueuePositions(
     .select("id")
     .eq("organization_id", organizationId)
     .in("comando_da_conversa", naFila)
+    // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
+    .eq("categoria_do_contato", "cliente")
     .order(ORDEM_DA_ESPERA.coluna, ORDEM_DA_ESPERA.opcoes)
     .order("id", { ascending: true });
 
@@ -120,6 +124,8 @@ export async function getQueuePosition(
     .select("id", { count: "exact", head: true })
     .eq("organization_id", organizationId)
     .in("comando_da_conversa", naFila)
+    // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
+    .eq("categoria_do_contato", "cliente")
     .lte("awaiting_since", ref);
   return count ?? 1;
 }

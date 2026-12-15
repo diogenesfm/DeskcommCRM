@@ -248,6 +248,8 @@ export async function montarOperacaoDoDia(entrada: EntradaDaOperacao): Promise<O
       .eq("organization_id", orgId)
       .eq("is_group", false)
       .in("comando_da_conversa", ["aguardando", "ninguem", "humano"])
+      // Categorias de contato (9631): spam, equipe e fornecedor não esperam na fila.
+      .eq("categoria_do_contato", "cliente")
       .not("status", "in", `(${STATUS_ENCERRADOS_LISTA.join(",")})`)
       .order("awaiting_since", { ascending: true, nullsFirst: false })
       .limit(TETO_POR_SECAO),
