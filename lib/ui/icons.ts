@@ -19,6 +19,9 @@ export {
   UsersThree,
   PushPin,
   PushPinSlash,
+  // categorias de contato: abas Parceiros e Spam
+  Handshake,
+  Prohibit,
   Sticker,
   Signature,
   Storefront,

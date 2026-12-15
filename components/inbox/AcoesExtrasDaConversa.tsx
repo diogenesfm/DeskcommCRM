@@ -9,17 +9,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useAssinaturaTemporaria } from "@/hooks/inbox/useAssinaturaTemporaria";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { EnvelopeSimple, PushPin, PushPinSlash, Signature, UsersThree, X } from "@/lib/ui/icons";
+import type { Categoria } from "@/lib/contacts/categorias";
+import { opcoesDeCategoria } from "@/lib/contacts/opcoes-de-categoria";
+import { EnvelopeSimple, PushPin, PushPinSlash, Signature, Tag, UsersThree, X } from "@/lib/ui/icons";
 
 interface ConversaDoMenu {
   id: string;
   is_group?: boolean | null;
   fixada_em?: string | null;
   grupo_de_gestao?: boolean | null;
+  /** Categoria do contato copiada na conversa (migration 9631). */
+  categoria_do_contato?: string | null;
 }
 
 /** "15 min", "1h", "12h": a duração da troca no rótulo do menu. */
@@ -74,6 +78,18 @@ export function AcoesExtrasDaConversa({
     onError: () => toast.error(t("Não consegui salvar.")),
   });
 
+  // Categoria do contato (docs/specs/categorias-de-contato.md): qualquer
+  // atendente marca. A conversa muda de aba — por isso recarrega as contagens.
+  const categoria = useMutation({
+    mutationFn: (nova: Categoria) =>
+      apiClient.post(`/api/v1/conversations/${conversation.id}/categoria`, { categoria: nova }),
+    onSuccess: () => {
+      void recarregarListas();
+      void qc.invalidateQueries({ queryKey: ["conversation-counts"] });
+    },
+    onError: () => toast.error(t("Não consegui mudar a categoria do contato.")),
+  });
+
   const fixada = Boolean(conversation.fixada_em);
   const ehGestao = Boolean(conversation.grupo_de_gestao);
   const assinatura = estado.data;
@@ -98,6 +114,24 @@ export function AcoesExtrasDaConversa({
           <UsersThree size={16} aria-hidden className="mr-2" />
           {ehGestao ? t("Deixar de ser grupo de gestão") : t("Marcar como grupo de gestão")}
         </DropdownMenuItem>
+      )}
+      {!conversation.is_group && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-[11px] font-medium text-text-muted">
+            {t("Categoria do contato")}
+          </DropdownMenuLabel>
+          {opcoesDeCategoria(conversation.categoria_do_contato).map((opcao) => (
+            <DropdownMenuItem
+              key={opcao.categoria}
+              data-testid={`acao-categoria-${opcao.categoria}`}
+              onSelect={() => categoria.mutate(opcao.categoria)}
+            >
+              <Tag size={16} aria-hidden className="mr-2" />
+              {t(opcao.rotulo)}
+            </DropdownMenuItem>
+          ))}
+        </>
       )}
       {assinatura?.disponivel &&
         !assinatura.ativa &&

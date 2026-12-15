@@ -584,3 +584,30 @@ describe("carregarDestinatariosDaMensagem — fila, plantão e IA", () => {
     });
   });
 });
+
+describe("categorias de contato (docs/specs/categorias-de-contato.md)", () => {
+  // Sabotagem: tirar o `categoria_do_contato === "spam"` de
+  // `carregarDestinatariosSemOCanal` faz a conversa atribuída de spam avisar.
+  it("conversa de spam não avisa ninguém, nem atribuída", async () => {
+    const { db } = stub({
+      conversations: {
+        data: { assigned_to_user_id: "u-ana", contact_id: "ct-1", is_group: false, categoria_do_contato: "spam" },
+      },
+      user_organizations: { data: [{ user_id: ADMIN }] },
+    });
+    await expect(carregarDestinatariosDaMensagem(db, "org-1", "conv-1")).resolves.toEqual({ tipo: "ninguem" });
+  });
+
+  it("conversa de fornecedor segue a regra de sempre", async () => {
+    const { db } = stub({
+      conversations: {
+        data: { assigned_to_user_id: "u-ana", contact_id: "ct-1", is_group: false, categoria_do_contato: "fornecedor" },
+      },
+      user_organizations: { data: [{ user_id: ADMIN }] },
+    });
+    await expect(carregarDestinatariosDaMensagem(db, "org-1", "conv-1")).resolves.toEqual({
+      tipo: "restrito",
+      userIds: ["u-ana", ADMIN],
+    });
+  });
+});

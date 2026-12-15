@@ -67,7 +67,7 @@ vi.mock("@/hooks/contacts/useContactTagVocabulary", () => ({
 // com elas que o corte foi medido.
 vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({
-    data: { fila: 47, automatico: 12, mine: 8, all: 130, closed: 25, archived: 9, pessoal: 3 },
+    data: { fila: 47, automatico: 12, parceiros: 4, mine: 8, all: 130, closed: 25, archived: 9, spam: 2, pessoal: 3 },
   }),
 }));
 
@@ -103,20 +103,22 @@ describe("faixa da Inbox — quebra em vez de esconder aba (#2745)", () => {
     ).toContain("gap-x-1");
   });
 
-  it("as SETE abas estão na faixa, com os rótulos inteiros", () => {
+  it("as NOVE abas estão na faixa, com os rótulos inteiros", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     // Guarda de vacuidade do caso acima e defesa do outro lado do defeito:
     // a saída fácil para \"não cabe\" é encurtar rótulo ou tirar aba, e aí a
     // catraca de classe continua verde com a tela errada.
     const abas = screen.getAllByRole("tab");
-    expect(abas).toHaveLength(7);
+    expect(abas).toHaveLength(9);
     for (const rotulo of [
       "Automático",
       "Fila",
+      "Parceiros",
       "Minhas",
       "Todas",
       "Fechadas",
       "Arquivadas",
+      "Spam",
       "Pessoal",
     ]) {
       expect(
@@ -140,23 +142,28 @@ describe("faixa da Inbox — quebra em vez de esconder aba (#2745)", () => {
     // `visibleInboxTabs` é a fonte da ORDEM do trabalho; a largura não se paga
     // reordenando nem renomeando.
     // #4434 acrescentou "pessoal" no FIM — as seis de trabalho mantêm ordem e
-    // nome, e é isso que a catraca de #2498 continua cobrando.
+    // nome, e é isso que a catraca de #2498 continua cobrando. As categorias de
+    // contato acrescentaram "parceiros" (depois da Fila) e "spam" (antes do Pessoal).
     expect(visibleInboxTabs("manager", "all")).toEqual([
       "ai",
       "unassigned",
+      "parceiros",
       "mine",
       "all",
       "closed",
       "archived",
+      "spam",
       "pessoal",
     ]);
     expect(screen.getAllByRole("tab").map((a) => a.textContent?.replace(/\s+/g, ""))).toEqual([
       "Automático12",
       "Fila47",
+      "Parceiros4",
       "Minhas8",
       "Todas130",
       "Fechadas25",
       "Arquivadas9",
+      "Spam2",
       "Pessoal3",
     ]);
   });

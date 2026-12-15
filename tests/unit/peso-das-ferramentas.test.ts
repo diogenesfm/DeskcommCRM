@@ -53,8 +53,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   // são pequenos de propósito: um input só (o id da conversa, mais a revisão
   // opcional) e uma descrição que ensina o EFEITO, não a rota.
   "crm_update_contact": {
-    tokens: 627,
-    motivo: "ferramenta nova de edição de ficha (#4517), medida na criação (2026-11-12)",
+    tokens: 636,
+    motivo: "ferramenta nova de edição de ficha (#4517), medida na criação (2026-11-12); +9 das categorias de contato (spam, equipe) no `contact_type`, medido no PR 24 do fork",
   },
   "crm_pause_ai": {
     tokens: 243,
@@ -149,8 +149,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_reschedule_appointment": { tokens: 610, motivo: "DES-1952: ganhou `idempotency_key` opcional (+38) — repetir a remarcação com a mesma chave não remarca de novo, no local e no Amigo (pedido do DeskVoice, R7). Base: 572" },
   "crm_cancel_appointment": { tokens: 275, motivo: BASE },
   "crm_confirm_appointment": { tokens: 318, motivo: BASE },
-  "crm_set_appointment_outcome": { tokens: 263, motivo: BASE },
-  "crm_create_lead": { tokens: 1003, motivo: "referencia_externa (Spec 25 R5): +70 do item escolhido e do funil opcional; a forma é conferida por refine, sem padrão no esquema" },
+  "crm_set_appointment_outcome": { tokens: 260, motivo: BASE },
+  "crm_create_lead": { tokens: 998, motivo: "referencia_externa (Spec 25 R5): +70 do item escolhido e do funil opcional; a forma é conferida por refine, sem padrão no esquema" },
   "crm_update_lead": {
     tokens: 966,
     motivo:
@@ -298,7 +298,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +251 de `crm_list_relatorios_da_equipe` (avisos e relatórios da equipe, PR 15 do fork),
 // só leitura e só admin, e +54 de `crm_list_conversations` (filtro `grupos_de_gestao`, PR 18).
 // MEDIDO no merge com a main de 2026-12-10 (`354b904f5`, que tinha 48584): 48835 = 48584 + 251.
-const TETO_TOTAL = 48835;
+// +9 de `crm_update_contact` (categorias de contato, PR 24 do fork). MEDIDO no merge com a
+// main de 2026-12-15 (`1a6724053`): 48844.
+const TETO_TOTAL = 48844;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

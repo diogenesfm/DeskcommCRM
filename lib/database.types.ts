@@ -6486,6 +6486,7 @@ export type Database = {
           company_id: string | null;
           consent: NonNullable<Json>;
           contact_type: string;
+          usuario_da_equipe_id: string | null;
           cpf_encrypted: string | null;
           cpf_hash: string | null;
           created_at: string;
@@ -6550,6 +6551,7 @@ export type Database = {
           company_id?: string | null;
           consent?: NonNullable<Json>;
           contact_type?: string;
+          usuario_da_equipe_id?: string | null;
           cpf_encrypted?: string | null;
           cpf_hash?: string | null;
           created_at?: string;
@@ -6613,6 +6615,7 @@ export type Database = {
           company_id?: string | null;
           consent?: NonNullable<Json>;
           contact_type?: string;
+          usuario_da_equipe_id?: string | null;
           cpf_encrypted?: string | null;
           cpf_hash?: string | null;
           created_at?: string;
@@ -6897,6 +6900,7 @@ export type Database = {
       };
       conversations: {
         Row: {
+          categoria_do_contato: string;
           active_agent_set_at: string | null;
           active_agent_transfer_at: string | null;
           active_ai_agent_id: string | null;
@@ -6949,6 +6953,7 @@ export type Database = {
         };
         ComputedFields: "comando_da_conversa" | "automatico_da_conversa" | "tags_do_contato";
         Insert: {
+          categoria_do_contato?: string;
           active_agent_set_at?: string | null;
           active_agent_transfer_at?: string | null;
           active_ai_agent_id?: string | null;
@@ -6997,6 +7002,7 @@ export type Database = {
           usable_for_rag_marked_by?: string | null;
         };
         Update: {
+          categoria_do_contato?: string;
           active_agent_set_at?: string | null;
           active_agent_transfer_at?: string | null;
           active_ai_agent_id?: string | null;

@@ -279,11 +279,11 @@ test.describe("contadores do menu", () => {
     await page.goto("/app/inbox");
     await expect(page.getByText(CONTATO).first()).toBeVisible({ timeout: ESPERA });
 
-    // O número da aba Fila entra no nome acessível ("Fila 3"); sem número, a aba
-    // é só "Fila".
+    // O badge da aba mostra só as NÃO LIDAS (categorias de contato); o total da
+    // Fila, que é o número do selo do menu, vai para a dica da aba.
     const abaFila = page.getByRole("tab", { name: /^Fila/ }).first();
-    await expect(abaFila).toHaveText(/^Fila\s*\d+$/, { timeout: ESPERA });
-    const naAba = Number((await abaFila.textContent())!.replace(/\D/g, ""));
+    await expect(abaFila).toHaveAttribute("title", /^\d+ conversas? no total$/, { timeout: ESPERA });
+    const naAba = Number((await abaFila.getAttribute("title"))!.replace(/\D/g, ""));
     expect(naAba, "a conversa escalada semeada está na Fila").toBeGreaterThan(0);
 
     const seloDaFila = itemDoMenu(page, "/app/inbox").getByTestId("contador-da-fila");
@@ -306,11 +306,10 @@ test.describe("contadores do menu", () => {
     await page.reload();
     await expect(abaFila).toBeVisible({ timeout: ESPERA });
     const depois = naAba - 1;
+    await expect(abaFila).toHaveAttribute("title", new RegExp(`^${depois} conversas? no total$`), { timeout: ESPERA });
     if (depois === 0) {
-      await expect(abaFila).toHaveText(/^Fila$/, { timeout: ESPERA });
       await expect(seloDaFila, "zero não desenha nada").toHaveCount(0, { timeout: ESPERA });
     } else {
-      await expect(abaFila).toHaveText(new RegExp(`^Fila\\s*${depois}$`), { timeout: ESPERA });
       await expect(seloDaFila).toHaveText(String(depois), { timeout: ESPERA });
     }
     await captura(page, "04-inbox-depois-de-sair-da-fila");

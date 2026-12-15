@@ -166,6 +166,13 @@ export function julgarAtualizacao(
 
   const atual = mesclarConversa(anterior, atualizacao);
 
+  // Categoria do contato trocada (docs/specs/categorias-de-contato.md): a aba
+  // que a conversa pertence muda (Fila, Parceiros, Spam) por uma régua que mora
+  // na rota — quem decide de novo é ela.
+  if ((atual.categoria_do_contato ?? "cliente") !== (anterior.categoria_do_contato ?? "cliente")) {
+    return "indecidivel";
+  }
+
   if (filtros.status) {
     // `readonly string[]` e não o tipo do filtro: a linha do evento chega como
     // `string`, e o que se compara aqui é o VALOR, não o vocabulário.

@@ -311,13 +311,16 @@ describe("#4451 — nenhuma consulta das pastas pede `count`", () => {
     }
   });
 
-  it("MEDIÇÃO: quatro contagens exatas nas abas acionáveis, nenhuma estimativa", async () => {
+  it("MEDIÇÃO: seis contagens exatas nas abas acionáveis, nenhuma estimativa", async () => {
     await contar();
     const modos = contagensDasAbas().map((c) => c.count);
-    expect(modos.filter((m) => m === "exact")).toHaveLength(4);
+    // Fila, Minhas, Todas, Automático + Parceiros e Spam (categorias de contato).
+    // As duas novas contam só conversas de contato fora de `cliente`, que o índice
+    // parcial `idx_conversations_org_categoria` cobre: não leem o histórico todo.
+    expect(modos.filter((m) => m === "exact")).toHaveLength(6);
     // Nenhuma chamada deste arquivo pede `planned` — era ele que mentia "1".
     expect(modos.filter((m) => m === "planned")).toHaveLength(0);
-    expect(modos).toHaveLength(4);
+    expect(modos).toHaveLength(6);
   });
 
   it("a aba Pessoal e a contagem por FILA continuam exatas", async () => {

@@ -29,4 +29,12 @@ describe("julgarAtualizacao segue a régua da rota", () => {
     ).toBe("indecidivel");
     expect(julgarAtualizacao(base, { id: "c1", status: "pending" }, { assigned_to: "me" })).toBe("fica");
   });
+
+  it("categoria do contato trocada (virou spam, voltou a cliente): a rota decide de novo", () => {
+    // Sabotagem: tirar o teste de `categoria_do_contato` de `julgarAtualizacao`
+    // deixa a conversa marcada como spam parada na Fila até o próximo refetch.
+    const cliente = { ...base, categoria_do_contato: "cliente" } as ConversationWithContact;
+    expect(julgarAtualizacao(cliente, { id: "c1", categoria_do_contato: "spam" }, {})).toBe("indecidivel");
+    expect(julgarAtualizacao(cliente, { id: "c1", categoria_do_contato: "cliente" }, {})).toBe("fica");
+  });
 });

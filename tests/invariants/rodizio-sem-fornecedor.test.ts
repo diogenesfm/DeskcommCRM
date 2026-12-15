@@ -232,3 +232,23 @@ describe("rodízio não distribui contato do tipo fornecedor (#3937)", () => {
     expect(await conversa(CONV_FORNECEDOR)).toMatchObject({ assigned_to_user_id: null, status: "open" });
   });
 });
+
+describe("rodízio não distribui spam nem equipe (categorias de contato, 9631)", () => {
+  // Sabotagem: tirar o bloco `skipped_contato_categoria` de `lib/routing/worker.ts`
+  // faz a conversa de spam/equipe receber dono e este caso reprova no dono.
+  it.each(["spam", "equipe"])("contato %s: a conversa fica sem dono e o pedido fecha", async (categoria) => {
+    await query("update contacts set contact_type=$1 where organization_id=$2 and id=$3", [categoria, org, FORNECEDOR]);
+    await query(
+      "update conversations set assigned_to_user_id=null, assignee_kind=null, assigned_at=null, status='open' where organization_id=$1 and id=$2",
+      [org, CONV_FORNECEDOR],
+    );
+    await query("delete from event_log where organization_id=$1 and event_type='conversation.routing_requested'", [org]);
+    await query("select public.fn_request_channel_routing($1,$2)", [org, CONV_FORNECEDOR]);
+
+    const resultado = await rodarWorker();
+
+    expect(await conversa(CONV_FORNECEDOR)).toMatchObject({ assigned_to_user_id: null, status: "open" });
+    expect(resultado.outcomes.assigned).toBe(0);
+    expect(resultado.outcomes.skipped_contato_categoria).toBe(1);
+  });
+});

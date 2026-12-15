@@ -252,7 +252,7 @@ describe("medidor de clima × régua de equipe (#3534)", () => {
     // etiqueta do contato, e o veto é um só.
     const gate = semComentarios(fonte("lib", "ai", "elegibilidade", "gate.ts"));
     expect(gate).toMatch(
-      /contatoInterno:\s*ehContatoInterno\(raw\.contactTags,\s*tagsInternasDaOrg\(raw\.orgSettings\)\)/,
+      /contatoInterno:\s*ehContatoInterno\(raw\.contactTags,\s*tagsInternasDaOrg\(raw\.orgSettings\)(,\s*raw\.contactType)?\)/,
     );
     expect(gate).toMatch(/if \(e\.contatoInterno\)/);
     expect(gate).toMatch(/motivo:\s*"contato_interno"/);

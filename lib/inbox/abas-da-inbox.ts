@@ -55,10 +55,12 @@ import type { InboxTab } from "@/components/inbox/InboxFilters";
 export const ABAS_DA_INBOX = [
   "ai",
   "unassigned",
+  "parceiros",
   "mine",
   "all",
   "closed",
   "archived",
+  "spam",
   "pessoal",
 ] as const satisfies readonly InboxTab[];
 

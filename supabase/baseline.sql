@@ -86634,6 +86634,49 @@ create trigger trg_contacts_anonimizado_auditorias_de_atendimento
   when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
   execute function public.fn_auditorias_de_atendimento_contato_anonimizado();
 
+-- 9631 (funções): categorias de contato. Criadas aqui, antes da VARREDURA anon (e antes do
+-- trecho espelho da 9243, que vai até ela);
+-- a coluna e os gatilhos ficam no apêndice da 9631, no fim do arquivo. O corpo
+-- só lê as colunas na execução (plpgsql), então pode nascer antes delas.
+
+create or replace function public.fn_conversa_copia_categoria_do_contato()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  select coalesce(c.contact_type, 'cliente')
+    into new.categoria_do_contato
+    from public.contacts c
+   where c.id = new.contact_id
+     and c.organization_id = new.organization_id;
+  if new.categoria_do_contato is null then
+    new.categoria_do_contato := 'cliente';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.fn_contato_propaga_categoria()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.conversations
+     set categoria_do_contato = new.contact_type
+   where contact_id = new.id
+     and organization_id = new.organization_id
+     and categoria_do_contato is distinct from new.contact_type;
+  return null;
+end;
+$$;
+
+revoke all on function public.fn_conversa_copia_categoria_do_contato() from public, anon, authenticated;
+revoke all on function public.fn_contato_propaga_categoria() from public, anon, authenticated;
+
 -- Põe um arquivo na fila de remoção. Quem chama já provou pela forma do caminho que
 -- ele é desta organização, então a linha que exista com o mesmo caminho passa a ser
 -- dela, pendente: sem isso o ponteiro sairia e o arquivo ficaria.
@@ -91025,9 +91068,10 @@ begin
     drop constraint if exists contacts_contact_type_check;
   alter table public.contacts
     add constraint contacts_contact_type_check
-      check (contact_type in ('cliente', 'fornecedor'));
+      check (contact_type in ('cliente', 'fornecedor', 'spam', 'equipe'));
 end
 $$;
+-- Vocabulário final: a 9631 ampliou com 'spam' e 'equipe' (categorias de contato).
 
 create index if not exists idx_contacts_org_fornecedor
   on public.contacts (organization_id)
@@ -94011,5 +94055,66 @@ alter table public.catalog_feed_sources
 -- O token só é gravado e decifrado no servidor (cliente admin); a tela lê só
 -- `meta_catalog_id` e `meta_token_last4`. A cifra usa a chave da instalação, que
 -- não sai do servidor: a linha cifrada sozinha não revela o token.
+
+notify pgrst, 'reload schema';
+
+-- 9631: categorias de contato (spam, equipe e parceiros; cópia na conversa)
+
+-- O CHECK de contacts.contact_type ganhou 'spam' e 'equipe' no bloco único dele
+-- (o da issue 3005, acima): o apêndice não o recria.
+
+comment on column public.contacts.contact_type is
+  'Categoria do contato: cliente (padrão: leads e pacientes), fornecedor, spam ou equipe (equipe e parceiros). Fora de cliente: a IA não responde, não entra no rodízio, e a conversa sai da Fila (spam vai para a aba Spam; equipe e fornecedor para Parceiros). Copiada em conversations.categoria_do_contato por gatilho. Quem mudou/quando fica em auditoria.';
+
+alter table public.contacts
+  add column if not exists usuario_da_equipe_id uuid
+    references auth.users(id) on delete set null;
+
+comment on column public.contacts.usuario_da_equipe_id is
+  'Usuário do CRM que este contato de equipe é (opcional). Só identifica; não muda permissão nenhuma.';
+
+alter table public.conversations
+  add column if not exists categoria_do_contato text not null default 'cliente';
+
+alter table public.conversations
+  drop constraint if exists conversations_categoria_do_contato_check;
+alter table public.conversations
+  add constraint conversations_categoria_do_contato_check
+    check (categoria_do_contato in ('cliente', 'fornecedor', 'spam', 'equipe'));
+
+comment on column public.conversations.categoria_do_contato is
+  'Cópia de contacts.contact_type, mantida pelos gatilhos da migration 9631. Nunca escrever direto: muda o contato.';
+
+-- As conversas que já existem herdam a categoria do contato (só as que não são cliente).
+update public.conversations cv
+   set categoria_do_contato = c.contact_type
+  from public.contacts c
+ where c.id = cv.contact_id
+   and c.organization_id = cv.organization_id
+   and c.contact_type <> 'cliente'
+   and cv.categoria_do_contato is distinct from c.contact_type;
+
+create index if not exists idx_conversations_org_categoria
+  on public.conversations (organization_id, categoria_do_contato)
+  where categoria_do_contato <> 'cliente';
+
+-- Conversa nasce, ou troca de contato (fusão): copia a categoria do contato
+-- (função criada antes da VARREDURA anon).
+
+drop trigger if exists trg_conversa_copia_categoria_do_contato on public.conversations;
+create trigger trg_conversa_copia_categoria_do_contato
+  before insert or update of contact_id on public.conversations
+  for each row execute function public.fn_conversa_copia_categoria_do_contato();
+
+-- Contato muda de categoria: todas as conversas dele mudam junto (função criada
+-- antes da VARREDURA anon).
+
+drop trigger if exists trg_contato_propaga_categoria on public.contacts;
+create trigger trg_contato_propaga_categoria
+  after update of contact_type on public.contacts
+  for each row
+  when (old.contact_type is distinct from new.contact_type)
+  execute function public.fn_contato_propaga_categoria();
+
 
 notify pgrst, 'reload schema';

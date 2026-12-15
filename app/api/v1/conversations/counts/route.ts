@@ -8,6 +8,13 @@
  * `head: true`), que não devolve linha; as pastas de histórico contam LINHAS até
  * `TETO_DAS_PASTAS` (#4451) — nunca estimativa.
  */
+import { CATEGORIAS_DE_PARCEIROS } from "@/lib/contacts/categorias";
+import {
+  aplicarFiltroDeCategoria,
+  filtroDeCategoria,
+  type FiltroDeCategoria,
+} from "@/lib/inbox/categoria-na-lista";
+
 import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
@@ -23,6 +30,10 @@ import { comandosDaFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-co
 import { aplicarMarcadores, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { createClient } from "@/lib/supabase/server";
 import { idsDeContatosPessoais, idsDeContatosPessoaisVisiveis } from "../_handler";
+
+/** A régua padrão das abas (spam fora) e a da Fila (fora também equipe e fornecedor). */
+const SEM_SPAM = filtroDeCategoria({ fila: false });
+const NA_FILA = filtroDeCategoria({ fila: true });
 
 export const dynamic = "force-dynamic";
 
@@ -203,6 +214,11 @@ export async function GET(req: NextRequest): Promise<Response> {
      * aqui: quem chama responde zero sem consultar o banco.
      */
     pessoalVisivel?: readonly string[],
+    /**
+     * CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): a MESMA régua
+     * da lista (`lib/inbox/categoria-na-lista.ts`). Padrão: spam fora.
+     */
+    categoria: FiltroDeCategoria | null = SEM_SPAM,
   ) => {
     let q = supabase
       .from("conversations")
@@ -215,6 +231,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     if (pessoalVisivel) q = q.in("contact_id", [...pessoalVisivel]);
     else if (pessoais.length > 0) q = q.not("contact_id", "in", `(${pessoais.join(",")})`);
     if (soNaoLidas) q = q.gt("unread_count_for_assignee", 0);
+    q = aplicarFiltroDeCategoria(q, categoria);
     return q;
   };
   /**
@@ -227,7 +244,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   const countExact = (
     filtrosDaAba: readonly FiltroDeContagem[] = auxiliares,
     pessoalVisivel?: readonly string[],
-  ) => consultaCom({ count: "exact", head: true }, filtrosDaAba, pessoalVisivel);
+    categoria: FiltroDeCategoria | null = SEM_SPAM,
+  ) => consultaCom({ count: "exact", head: true }, filtrosDaAba, pessoalVisivel, categoria);
   /**
    * As LINHAS das pastas de histórico — no máximo `TETO_DAS_PASTAS`, sem `count`.
    *
@@ -281,7 +299,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   // seria um badge contando o pessoal de outra pessoa.
   const pessoaisVisiveis = await idsDeContatosPessoaisVisiveis(supabase, org, user.id);
 
-  const [fila, automatico, mine, all, closed, archived, pessoal] = await Promise.all([
+  const [fila, automatico, mine, all, closed, archived, pessoal, spam, parceiros] = await Promise.all([
     // A FILA DEIXOU DE SER "sem dono + status de espera".
     //
     // Aquele par contava como trabalho humano pendente tudo que o robô estava
@@ -297,7 +315,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     // avaliar a função em linha que ela recusaria. Ver
     // `comPreFiltroDoComando`.
     comPreFiltroDoComando(
-      countExact().in("comando_da_conversa", comandosFila),
+      countExact(auxiliares, undefined, NA_FILA).in("comando_da_conversa", comandosFila),
       comandosFila,
     ),
     // A aba "Automático". Antes ela pedia `status='ai_handling'`, escrito por UM
@@ -352,6 +370,16 @@ export async function GET(req: NextRequest): Promise<Response> {
     pessoaisVisiveis.length === 0
       ? Promise.resolve({ count: 0, error: null })
       : countExact(auxiliares, pessoaisVisiveis),
+    // CATEGORIAS DE CONTATO: a aba Spam conta todo spam, em qualquer status; a aba
+    // Parceiros, o que a Fila mostraria se fosse de equipe ou fornecedor.
+    countExact(auxiliares, undefined, { modo: "so", categorias: ["spam"] }),
+    comPreFiltroDoComando(
+      countExact(auxiliares, undefined, { modo: "so", categorias: [...CATEGORIAS_DE_PARCEIROS] }).in(
+        "comando_da_conversa",
+        comandosFila,
+      ),
+      comandosFila,
+    ),
   ]);
 
   // ─── A CONTAGEM POR FILA (#3876) ──────────────────────────────────────────
@@ -379,7 +407,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const idsDasFilas = ((filasDaOrg ?? []) as Array<{ id: string }>).map((f) => f.id);
   const contagensPorFila = await Promise.all(
     idsDasFilas.map(async (idDaFila) => {
-      const r = await countExact([...semOFiltroDaTela, ["sector_id", idDaFila] as const]).in(
+      const r = await countExact([...semOFiltroDaTela, ["sector_id", idDaFila] as const], undefined, NA_FILA).in(
         "comando_da_conversa",
         comandosDaFila(automaticoDaOrg),
       );
@@ -397,7 +425,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     all.error ??
     closed.error ??
     archived.error ??
-    pessoal.error;
+    pessoal.error ??
+    spam.error ??
+    parceiros.error;
   if (firstErr) {
     return fail("internal_error", firstErr.message, 500, { requestId });
   }
@@ -435,6 +465,9 @@ export async function GET(req: NextRequest): Promise<Response> {
        * primeiro segundo.
        */
       pessoal: pessoal.count ?? 0,
+      /** Categorias de contato: as abas Spam e Parceiros (opcionais na tela, cache antigo). */
+      spam: spam.count ?? 0,
+      parceiros: parceiros.count ?? 0,
       /**
        * Quantas conversas ESPERAM gente em cada fila (#3876), por id de setor.
        * Vem vazio quando a organização não tem fila — e é o que o seletor do

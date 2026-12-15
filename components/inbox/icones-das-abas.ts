@@ -3,8 +3,10 @@ import {
   Archive,
   ChatsCircle,
   CheckCircle,
+  Handshake,
   Hourglass,
   Lock,
+  Prohibit,
   Robot,
   UserCircle,
 } from "@/lib/ui/icons";
@@ -18,4 +20,6 @@ export const ICONE_DA_ABA: Record<InboxTab, typeof Robot> = {
   closed: CheckCircle,
   archived: Archive,
   pessoal: Lock,
+  parceiros: Handshake,
+  spam: Prohibit,
 };

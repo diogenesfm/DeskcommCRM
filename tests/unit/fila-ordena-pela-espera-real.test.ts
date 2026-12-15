@@ -132,6 +132,8 @@ function linha(id: string, awaitingSince: string, lastInboundAt: string) {
     id,
     organization_id: "org-1",
     comando_da_conversa: "aguardando",
+    // Coluna `not null default 'cliente'` (migration 9631): a Fila só conta cliente.
+    categoria_do_contato: "cliente",
     awaiting_since: awaitingSince,
     last_inbound_at: lastInboundAt,
     last_message_at: lastInboundAt,
