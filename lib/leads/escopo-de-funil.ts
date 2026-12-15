@@ -160,6 +160,10 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // #4129 — envia o DOCUMENTO da empresa na conversa; não lê nem move negócio,
   // e o material é catálogo da organização. Mesmo alvo da irmã acima.
   crm_send_material: "sem_funil",
+  // Agendar, listar e cancelar mensagem agendada: conversa, nunca negócio.
+  crm_schedule_message: "sem_funil",
+  crm_list_scheduled_messages: "sem_funil",
+  crm_cancel_scheduled_message: "sem_funil",
   // O Status do WhatsApp não toca negócio nenhum: é publicação de mídia no
   // canal. Declarado (e não ausente) porque a régua de vacuidade recusa a
   // ferramenta nova que ninguém classificou.

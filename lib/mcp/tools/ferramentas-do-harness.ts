@@ -45,6 +45,16 @@ export const FERRAMENTAS_DO_HARNESS: ReadonlyArray<FerramentaDoHarness> = [
       'O agente já envia material da empresa pela nativa `send_message` (argumento `material_id`), com os freios de reenvio do turno. Ligar esta tool no atendimento daria ao modelo uma segunda porta de envio para escolher errado.',
   },
   {
+    id: 'crm_schedule_message',
+    motivo:
+      'No atendimento o agente responde na hora, pela `send_message`. Agendar envio para depois é decisão de pessoa ou de integração externa, não do turno.',
+  },
+  {
+    id: 'crm_cancel_scheduled_message',
+    motivo:
+      'Cancelar um envio agendado é decisão de quem agendou (pessoa ou integração externa), não do agente no meio de um atendimento.',
+  },
+  {
     id: 'crm_request_human_handoff',
     motivo:
       'O agente já passa a conversa para uma pessoa pelo caminho seguro do sistema, que silencia o automático na hora. Não há nada a ligar aqui.',

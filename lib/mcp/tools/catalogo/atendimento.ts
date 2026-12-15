@@ -252,6 +252,41 @@ export const TOOLS_ATENDIMENTO = declararTools([
     pacotes: ["atender"],
   },
   {
+    name: "crm_schedule_message",
+    category: "write",
+    rotulo: "Agendar mensagem no WhatsApp",
+    explicacao:
+      "Agenda uma mensagem (texto, imagem, vídeo, documento ou áudio) para sair numa data e hora, uma vez ou " +
+      "como rotina (diária, semanal, mensal…). Na hora, o cliente recebe de verdade, no celular dele.",
+    oQueToca: "Atendimento",
+    // `critico` como o envio: na hora marcada alcança o cliente e não dá para desfazer.
+    risco: "critico",
+    // `reter` ("agenda retornos"), não `atender`: o Atender já está no teto de
+    // vagas (`teto-do-atender-bate-com-a-recusa-da-spec.test.ts`), e mensagem
+    // para depois é a jornada de não perder o cliente.
+    pacotes: ["reter"],
+  },
+  {
+    name: "crm_list_scheduled_messages",
+    category: "read",
+    rotulo: "Ver mensagens agendadas",
+    explicacao:
+      "Mostra as mensagens agendadas e as rotinas de envio, com o próximo horário, se já saíram e por que falharam.",
+    oQueToca: "Atendimento",
+    risco: "seguro",
+    pacotes: ["reter"],
+  },
+  {
+    name: "crm_cancel_scheduled_message",
+    category: "write",
+    rotulo: "Cancelar mensagem agendada",
+    explicacao:
+      "Cancela uma mensagem agendada que ainda não saiu; numa rotina, cancela as próximas vezes. O que já foi enviado continua enviado.",
+    oQueToca: "Atendimento",
+    risco: "atencao",
+    pacotes: ["reter"],
+  },
+  {
     name: "crm_start_conversation_and_send",
     category: "write",
     rotulo: "Iniciar conversa com cliente novo e enviar mensagem",

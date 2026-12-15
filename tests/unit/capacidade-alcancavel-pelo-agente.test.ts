@@ -166,6 +166,13 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // A tarefa é lembrete interno da equipe; nada sai para o cliente.
   "crm_create_task",
   "crm_update_task",
+  // `app/api/v1/mensagens-agendadas/` (POST) e `[id]/` (DELETE) exigem `agent`:
+  // agendar e cancelar mensagem na conversa é o gesto de quem atende, na mesma
+  // tela do Inbox. Mesma tabela, mesmo cron e o mesmo `sendMessageHandler` na
+  // hora do envio. No turno do agente as duas ficam de fora
+  // (`ferramentas-do-harness.ts`): servem a quem integra por fora.
+  "crm_schedule_message",
+  "crm_cancel_scheduled_message",
 ];
 
 function alcancavelPeloAgente(requiresRole: Role): boolean {

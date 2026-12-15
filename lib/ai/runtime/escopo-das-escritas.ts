@@ -100,6 +100,8 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   // que o material é da organização é o preparo
   // (`materialPertenceAOrganizacao`), com a linha lida por service role.
   crm_send_material: { conversation_id: "conversa", material_id: "configuracao" },
+  crm_schedule_message: { conversation_id: "conversa" },
+  crm_cancel_scheduled_message: { scheduled_message_id: "configuracao" },
   crm_request_human_handoff: { conversation_id: "conversa", target_user_id: "configuracao" },
   crm_resume_ai_attendance: { conversation_id: "conversa" },
   // #4517 — os quatro comandos de conversa. A conversa é o único identificador

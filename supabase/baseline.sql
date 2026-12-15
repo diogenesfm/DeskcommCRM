@@ -77649,6 +77649,11 @@ begin
   update public.mensagens_agendadas
      set body = '[redigido]',
          title = null,
+         tipo = 'text',
+         media_url = null,
+         media_storage_path = null,
+         media_filename = null,
+         media_mime = null,
          status = case when status = 'agendada' then 'cancelada' else status end,
          motivo = case when status = 'agendada' then 'contato_anonimizado' else motivo end,
          claimed_until = null,
@@ -77697,6 +77702,35 @@ begin
     check (recorrencia = 'nenhuma' or (inicio_local is not null and length(btrim(tz)) > 0));
 end
 $$;
+
+-- ---- mensagens agendadas, mídia (migration 9516) ----
+-- Tipo e arquivo na linha. Idêntico ao corpo da migration 9516 (apêndice); a
+-- função da anonimização, acima, já é a versão da 9516.
+alter table public.mensagens_agendadas
+  add column if not exists tipo text not null default 'text',
+  add column if not exists media_url text,
+  add column if not exists media_storage_path text,
+  add column if not exists media_filename text,
+  add column if not exists media_mime text;
+
+-- As trocas de restrição vão num único bloco DO: ou todas entram, ou nenhuma.
+do $$
+begin
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_tipo_check;
+  alter table public.mensagens_agendadas add constraint mensagens_agendadas_tipo_check
+    check (tipo in ('text', 'image', 'video', 'document', 'audio'));
+
+  -- Mídia sem arquivo não é mídia.
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_midia_check;
+  alter table public.mensagens_agendadas add constraint mensagens_agendadas_midia_check
+    check (tipo = 'text' or media_url is not null or media_storage_path is not null);
+
+  -- O corpo vazio passa a valer só para mídia (foto sem legenda). Texto continua
+  -- exigindo conteúdo, como na 9336.
+  alter table public.mensagens_agendadas drop constraint if exists mensagens_agendadas_body_check;
+  alter table public.mensagens_agendadas add constraint mensagens_agendadas_body_check
+    check (tipo <> 'text' or length(btrim(body)) > 0);
+end$$;
 
 create table if not exists public.mensagens_agendadas_envios (
   id uuid primary key default gen_random_uuid(),

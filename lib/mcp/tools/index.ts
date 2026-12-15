@@ -40,6 +40,7 @@ import {
 } from "./leads";
 import { crmGetPipelineForecast, crmListPipelines } from "./pipelines";
 import { crmSendMaterial, crmSendWhatsappMessage } from "./messages";
+import { crmCancelScheduledMessage, crmListScheduledMessages, crmScheduleMessage } from "./mensagens-agendadas";
 import { crmPublishWhatsappStatus } from "./status";
 import { crmStartConversationAndSend } from "./start-conversation";
 import {
@@ -211,6 +212,12 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   // #4129 — o material cadastrado da empresa, como documento. Serve ao wire
   // (API/MCP); no turno, o envio é da nativa `send_message` com `material_id`.
   crmSendMaterial,
+  // Mensagens agendadas (texto ou mídia, envio único ou rotina): a mesma tabela e o
+  // mesmo cron do Inbox (#3118). Agendar e cancelar ficam fora do turno do agente
+  // (`ferramentas-do-harness.ts`); servem a quem integra por fora.
+  crmScheduleMessage,
+  crmListScheduledMessages,
+  crmCancelScheduledMessage,
   // Status não é mensagem: não tem destinatário nem conversa, e quem publica
   // escolhe um PÚBLICO. Vem logo depois do envio porque é a outra forma de
   // alcançar o cliente pelo mesmo número.

@@ -164,6 +164,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   // O peso é quase todo a descrição: é ela que ensina o integrador que o
   // arquivo NÃO é lido nem resumido. Medido na criação (2026-11-06), sem gordura.
   "crm_send_material": { tokens: 407, motivo: "material da empresa no caminho de mídia (#4129), medida na criação (2026-11-06)" },
+  "crm_schedule_message": { tokens: 667, motivo: "mensagem agendada pelo MCP (texto ou mídia, envio único ou rotina), medida na criação (2026-12-08)" },
+  "crm_list_scheduled_messages": { tokens: 201, motivo: "lista das mensagens agendadas pelo MCP, medida na criação (2026-12-08)" },
+  "crm_cancel_scheduled_message": { tokens: 157, motivo: "cancelar mensagem agendada pelo MCP, medida na criação (2026-12-08)" },
   "crm_publish_whatsapp_status": { tokens: 464, motivo: "ferramenta nova do módulo opcional status_whatsapp (#3463), medida na criação (2026-11-10); só é oferecida com o módulo ligado" },
   "crm_start_conversation_and_send": {
     tokens: 634,
@@ -290,7 +293,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +459 em `crm_close_conversation` com as pré-condições de encerramento seguro condicional
 // (#5311, @fcostamil-hub). MEDIDO no merge com a main de 2026-11-27 (`795f5f2379`, que tinha
 // 48071): 48530 = 48071 + 459, não somado à mão.
-const TETO_TOTAL = 48530;
+// +1025 com as mensagens agendadas pelo MCP: 667 de `crm_schedule_message`, 201 de
+// `crm_list_scheduled_messages` e 157 de `crm_cancel_scheduled_message`. MEDIDO no
+// ramo `feat/agendamento-atalhos-e-formatacao`: 49555 = 48530 + 1025 (2026-12-08).
+const TETO_TOTAL = 49555;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

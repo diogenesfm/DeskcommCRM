@@ -26,6 +26,12 @@ export interface AgendamentoParaEnvio {
   channel_session_id: string;
   created_by_user_id: string | null;
   body: string;
+  /** Mídia (migração 9516). Ausente ou `text` = o envio de texto de sempre. */
+  tipo?: "text" | "image" | "video" | "document" | "audio" | null;
+  media_url?: string | null;
+  media_storage_path?: string | null;
+  media_filename?: string | null;
+  media_mime?: string | null;
   /** Só para série: a ocorrência é identificada pela data prevista, não só pelo agendamento. */
   recorrencia?: string | null;
   scheduled_at?: string;
@@ -68,6 +74,30 @@ export async function autorAindaTemAcesso(admin: SupabaseClient, ag: Agendamento
   return roleAtLeast(data?.role, "agent");
 }
 
+/**
+ * O pedido de envio de uma ocorrência. Texto é o de sempre; mídia leva o
+ * arquivo e a legenda (corpo vazio = sem legenda). A posse de um
+ * `media_storage_path` é conferida pelo `sendMessageHandler` contra a conversa
+ * do envio, a mesma régua do Inbox.
+ */
+export function entradaDoEnvio(ag: AgendamentoParaEnvio, conversationId: string, chave: string): SendMessageInput {
+  const metadata = { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave };
+  if (!ag.tipo || ag.tipo === "text") {
+    return { conversation_id: conversationId, type: "text", body: ag.body, metadata };
+  }
+  const legenda = ag.body?.trim() ? ag.body : undefined;
+  return {
+    conversation_id: conversationId,
+    type: ag.tipo,
+    ...(legenda ? { body: legenda } : {}),
+    ...(ag.media_url ? { media_url: ag.media_url } : {}),
+    ...(ag.media_storage_path ? { media_storage_path: ag.media_storage_path } : {}),
+    ...(ag.media_filename ? { media_filename: ag.media_filename } : {}),
+    ...(ag.media_mime ? { media_mime: ag.media_mime } : {}),
+    metadata,
+  } as SendMessageInput;
+}
+
 export async function encaminharAgendamento(admin: SupabaseClient, ag: AgendamentoParaEnvio): Promise<DesfechoDoEnvio> {
   try {
     const boundary = await beginServiceAtOrigin(admin, ag.organization_id, ag.contact_id, ag.channel_session_id);
@@ -84,12 +114,7 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
       internalMessageId: idDaMensagem,
       requestId: chave,
     };
-    const input: SendMessageInput = {
-      conversation_id: boundary.conversation_id,
-      type: "text",
-      body: ag.body,
-      metadata: { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave },
-    };
+    const input = entradaDoEnvio(ag, boundary.conversation_id, chave);
     const message = await sendMessageHandler(admin, ctx, input);
     if (message.status === "failed") return { desfecho: "falhou", motivo: "envio_recusado" };
     return { desfecho: "encaminhada", message_id: message.id };
