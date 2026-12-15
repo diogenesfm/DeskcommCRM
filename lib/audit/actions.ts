@@ -1828,6 +1828,9 @@ export const AUDIT_ACTIONS = [
   "channel.group_management_set",
   "sticker.favorited",
   "sticker.unfavorited",
+  // Categorias de contato (docs/specs/categorias-de-contato.md): spam, equipe e
+  // parceiros, fornecedor. Metadata leva só as duas categorias e o id da conversa.
+  "contact.category_changed",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

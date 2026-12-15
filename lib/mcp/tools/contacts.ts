@@ -7,6 +7,7 @@
  * defesa-em-profundidade pos wave 3 (RLS continua valida quando ctx vem
  * de cookie).
  */
+import { CATEGORIAS } from "@/lib/contacts/categorias";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -460,7 +461,7 @@ const atualizacaoShape = {
     .optional()
     .describe("telefone principal em formato internacional (+5511999998888)"),
   birthdate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("AAAA-MM-DD"),
-  contact_type: z.enum(["cliente", "fornecedor"]).optional(),
+  contact_type: z.enum(CATEGORIAS).optional(),
   city: z.string().max(120).nullable().optional(),
   state: z.string().max(2).nullable().optional().describe("UF com 2 letras"),
   district: z.string().max(120).nullable().optional(),
@@ -492,7 +493,7 @@ export const crmUpdateContact: McpToolDefinition<typeof atualizacaoShape> = {
   name: "crm_update_contact",
   description:
     "Edita a ficha do cliente: nome, como quer ser chamado, e-mail, telefone principal, data de " +
-    "nascimento, tipo (cliente ou fornecedor) e endereço. COM a permissão de editar cadastro no " +
+    "nascimento, categoria (cliente, fornecedor, spam ou equipe) e endereço. COM a permissão de editar cadastro no " +
     "token, a mudança é gravada na hora, igual à tela. SEM essa permissão, a mudança vira PROPOSTA " +
     "para uma pessoa confirmar, e só os campos nome, e-mail, telefone e nascimento podem entrar " +
     "assim — os outros ficam de fora e o retorno diz quais. O valor substitui o que estava gravado: " +

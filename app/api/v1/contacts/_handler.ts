@@ -1101,7 +1101,9 @@ export async function patchContactHandler(
    */
   const antes = existing as Record<string, unknown>;
   const sensiveis: Record<string, unknown> = {};
-  for (const campo of ["email", "phone_number", "name", "display_name"]) {
+  // `contact_type`: a categoria do contato (spam, equipe, fornecedor) muda a aba
+  // da conversa e desliga a IA — quem mudou fica registrado.
+  for (const campo of ["email", "phone_number", "name", "display_name", "contact_type"]) {
     if (patch[campo] !== undefined && patch[campo] !== antes[campo]) {
       sensiveis[`old_${campo}`] = antes[campo] ?? null;
       sensiveis[`new_${campo}`] = patch[campo] ?? null;
