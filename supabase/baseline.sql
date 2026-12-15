@@ -86634,6 +86634,49 @@ create trigger trg_contacts_anonimizado_auditorias_de_atendimento
   when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
   execute function public.fn_auditorias_de_atendimento_contato_anonimizado();
 
+-- 9631 (funções): categorias de contato. Criadas aqui, antes da VARREDURA anon (e antes do
+-- trecho espelho da 9243, que vai até ela);
+-- a coluna e os gatilhos ficam no apêndice da 9631, no fim do arquivo. O corpo
+-- só lê as colunas na execução (plpgsql), então pode nascer antes delas.
+
+create or replace function public.fn_conversa_copia_categoria_do_contato()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  select coalesce(c.contact_type, 'cliente')
+    into new.categoria_do_contato
+    from public.contacts c
+   where c.id = new.contact_id
+     and c.organization_id = new.organization_id;
+  if new.categoria_do_contato is null then
+    new.categoria_do_contato := 'cliente';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.fn_contato_propaga_categoria()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.conversations
+     set categoria_do_contato = new.contact_type
+   where contact_id = new.id
+     and organization_id = new.organization_id
+     and categoria_do_contato is distinct from new.contact_type;
+  return null;
+end;
+$$;
+
+revoke all on function public.fn_conversa_copia_categoria_do_contato() from public, anon, authenticated;
+revoke all on function public.fn_contato_propaga_categoria() from public, anon, authenticated;
+
 -- Põe um arquivo na fila de remoção. Quem chama já provou pela forma do caminho que
 -- ele é desta organização, então a linha que exista com o mesmo caminho passa a ser
 -- dela, pendente: sem isso o ponteiro sairia e o arquivo ficaria.
@@ -87467,48 +87510,6 @@ revoke all on table public.storage_redaction_queue from authenticated;
 grant select on table public.storage_redaction_queue to authenticated;
 
 
-
--- 9631 (funções): categorias de contato. Criadas aqui, antes da VARREDURA anon;
--- a coluna e os gatilhos ficam no apêndice da 9631, no fim do arquivo. O corpo
--- só lê as colunas na execução (plpgsql), então pode nascer antes delas.
-
-create or replace function public.fn_conversa_copia_categoria_do_contato()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  select coalesce(c.contact_type, 'cliente')
-    into new.categoria_do_contato
-    from public.contacts c
-   where c.id = new.contact_id
-     and c.organization_id = new.organization_id;
-  if new.categoria_do_contato is null then
-    new.categoria_do_contato := 'cliente';
-  end if;
-  return new;
-end;
-$$;
-
-create or replace function public.fn_contato_propaga_categoria()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  update public.conversations
-     set categoria_do_contato = new.contact_type
-   where contact_id = new.id
-     and organization_id = new.organization_id
-     and categoria_do_contato is distinct from new.contact_type;
-  return null;
-end;
-$$;
-
-revoke all on function public.fn_conversa_copia_categoria_do_contato() from public, anon, authenticated;
-revoke all on function public.fn_contato_propaga_categoria() from public, anon, authenticated;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
