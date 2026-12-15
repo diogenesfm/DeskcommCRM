@@ -7,7 +7,7 @@ import { lerSessaoDoHistorico } from "@/lib/channels/historico/previa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getWahaClient } from "@/lib/waha/client";
+import { getAdapter } from "@/lib/channels";
 
 import { POST } from "./route";
 
@@ -17,22 +17,23 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/lib/channels/historico/previa", () => ({ lerSessaoDoHistorico: vi.fn() }));
-vi.mock("@/lib/waha/client", () => ({ getWahaClient: vi.fn() }));
+vi.mock("@/lib/channels", () => ({ getAdapter: vi.fn() }));
 
 /**
  * SAIR DO GRUPO (docs/specs/menu-do-botao-direito.md): sai de verdade no WhatsApp.
  *
  * ─── SABOTAGEM (linha para reverter: `route.ts`) ────────────────────────────
  * - Trocar `requireRole("manager")` por "agent": cai "gerente sai do grupo".
- * - Tirar a checagem de grupo: cai "conversa de pessoa é 422" (o WAHA nem é chamado).
- * - Auditar antes do WAHA confirmar: cai "WAHA recusou é 502 e não audita".
+ * - Tirar a checagem de grupo: cai "conversa de pessoa é 422" (o canal nem é chamado).
+ * - Tirar a checagem de `leaveGroup`: cai "canal que não sai de grupo é 422".
+ * - Auditar antes do canal confirmar: cai "canal recusou é 502 e não audita".
  */
 const ORG = "11111111-1111-4111-8111-111111111111";
 const CONVERSA = "22222222-2222-4222-8222-222222222222";
 const GRUPO = "120363000000000000@g.us";
 
 let conversa: Record<string, unknown> | null;
-const sairDoGrupo = vi.fn();
+const leaveGroup = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,9 +42,9 @@ beforeEach(() => {
     is_group: true,
     group_chat_id: GRUPO,
     channel_session_id: "s1",
-    channel_sessions: { provider: "waha" },
+    channel_sessions: { provider: "canal-com-grupos" },
   };
-  sairDoGrupo.mockResolvedValue(undefined);
+  leaveGroup.mockResolvedValue(undefined);
   vi.mocked(requireSupportWrite).mockResolvedValue(null);
   vi.mocked(requireRole).mockResolvedValue({
     ok: true,
@@ -54,7 +55,7 @@ beforeEach(() => {
   vi.mocked(createClient).mockResolvedValue({ from: () => q } as unknown as Awaited<ReturnType<typeof createClient>>);
   vi.mocked(createAdminClient).mockReturnValue({} as ReturnType<typeof createAdminClient>);
   vi.mocked(lerSessaoDoHistorico).mockResolvedValue({ guardarHistorico: true, nomeNoCanal: "kobogo" });
-  vi.mocked(getWahaClient).mockReturnValue({ sairDoGrupo } as unknown as ReturnType<typeof getWahaClient>);
+  vi.mocked(getAdapter).mockReturnValue({ leaveGroup } as unknown as ReturnType<typeof getAdapter>);
 });
 
 const enviar = () =>
@@ -63,36 +64,44 @@ const enviar = () =>
   });
 
 describe("POST /conversations/:id/sair-do-grupo", () => {
-  it("gerente sai do grupo: chama o WAHA com a sessão e o grupo e audita", async () => {
+  it("gerente sai do grupo: chama o canal com a sessão e o grupo e audita", async () => {
     const r = await enviar();
     expect(r.status).toBe(200);
     expect(vi.mocked(requireRole).mock.calls[0]?.[0]).toBe("manager");
-    expect(sairDoGrupo).toHaveBeenCalledWith("kobogo", GRUPO);
+    expect(vi.mocked(getAdapter)).toHaveBeenCalledWith("canal-com-grupos");
+    expect(leaveGroup).toHaveBeenCalledWith({ sessionRef: "kobogo", groupChatId: GRUPO });
     expect(vi.mocked(audit)).toHaveBeenCalledWith(
       expect.objectContaining({ action: "conversation.left_group", resourceId: CONVERSA, organizationId: ORG }),
     );
   });
 
-  it("conversa de pessoa é 422 e o WAHA nem é chamado", async () => {
+  it("conversa de pessoa é 422 e o canal nem é chamado", async () => {
     conversa = { ...conversa, is_group: false, group_chat_id: null };
     expect((await enviar()).status).toBe(422);
-    expect(sairDoGrupo).not.toHaveBeenCalled();
+    expect(leaveGroup).not.toHaveBeenCalled();
   });
 
-  it("grupo de canal oficial (não WAHA) é 422", async () => {
-    conversa = { ...conversa, channel_sessions: { provider: "meta_cloud" } };
+  it("canal que não sai de grupo é 422", async () => {
+    vi.mocked(getAdapter).mockReturnValue({} as unknown as ReturnType<typeof getAdapter>);
     expect((await enviar()).status).toBe(422);
-    expect(sairDoGrupo).not.toHaveBeenCalled();
   });
 
-  it("WAHA recusou é 502 e não audita", async () => {
-    sairDoGrupo.mockRejectedValue(new Error("waha_leave_500"));
+  it("canal desconhecido é 422", async () => {
+    vi.mocked(getAdapter).mockImplementation(() => {
+      throw new Error("unknown_channel_provider");
+    });
+    expect((await enviar()).status).toBe(422);
+    expect(leaveGroup).not.toHaveBeenCalled();
+  });
+
+  it("canal recusou é 502 e não audita", async () => {
+    leaveGroup.mockRejectedValue(new Error("recusou"));
     expect((await enviar()).status).toBe(502);
     expect(vi.mocked(audit)).not.toHaveBeenCalled();
   });
 
   it("número indisponível é 503", async () => {
-    vi.mocked(getWahaClient).mockReturnValue(null);
+    vi.mocked(lerSessaoDoHistorico).mockResolvedValue(null);
     expect((await enviar()).status).toBe(503);
   });
 

@@ -7,6 +7,7 @@
  * - Chamar a rota de sair sem confirmação: cai "sair do grupo pede confirmação".
  * - Tirar a referência `confirmando`: a confirmação some junto com o menu.
  */
+import { PROVIDERS_DE_MENSAGEM, capabilitiesOf } from "@/lib/channels/capabilities";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,10 +65,12 @@ function montar(conversa: Partial<ConversationWithContact> = {}, extra: Partial<
   return { onFechar };
 }
 
-const grupoWaha = {
+/** Um canal que sai de grupo, achado pela capacidade e não pelo nome. */
+const canalQueSaiDeGrupo = PROVIDERS_DE_MENSAGEM.find((p) => capabilitiesOf(p).groups === "full");
+const grupoQueSai = {
   is_group: true,
   group_chat_id: "1@g.us",
-  channel_sessions: { provider: "waha" },
+  channel_sessions: { provider: canalQueSaiDeGrupo },
 } as unknown as Partial<ConversationWithContact>;
 
 beforeEach(() => {
@@ -97,7 +100,7 @@ describe("MenuDaConversaNaLista", () => {
   });
 
   it("atendente não vê Limpar nem Sair do grupo", () => {
-    montar(grupoWaha);
+    montar(grupoQueSai);
     expect(screen.queryByTestId("menu-lista-limpar")).toBeNull();
     expect(screen.queryByTestId("menu-lista-sair-do-grupo")).toBeNull();
   });
@@ -111,7 +114,7 @@ describe("MenuDaConversaNaLista", () => {
 
   it("sair do grupo pede confirmação e só então chama a rota", async () => {
     estado.papel = "manager";
-    montar(grupoWaha);
+    montar(grupoQueSai);
     fireEvent.click(screen.getByTestId("menu-lista-sair-do-grupo"));
     expect(estado.post).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByTestId("confirmar-acao-do-menu"));

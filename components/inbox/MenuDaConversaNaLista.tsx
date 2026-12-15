@@ -44,6 +44,7 @@ import { useConversationTagVocabulary, useUpdateConversationTags } from "@/hooks
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { apiClient } from "@/lib/api/client";
 import { ROLE_RANK } from "@/lib/auth/types";
+import { capabilitiesOf, type ChannelProvider } from "@/lib/channels/capabilities";
 import { estaSilenciada, type DuracaoDoSilencio } from "@/lib/inbox/conversa-do-usuario";
 import {
   Archive,
@@ -170,7 +171,7 @@ export function MenuDaConversaNaLista({
   const arquivada = conversation.status === "archived";
   const encerrada = conversation.status === "closed" || conversation.status === "resolved" || arquivada;
   const limpa = Boolean((conversation.metadata as Record<string, unknown> | null)?.crm_limpa_em);
-  const grupoDoWhatsapp = Boolean(conversation.is_group) && conversation.channel_sessions?.provider === "waha";
+  const grupoDoWhatsapp = Boolean(conversation.is_group) && saiDeGrupo(conversation.channel_sessions?.provider);
   const tagsDaConversa = conversation.tags ?? [];
   const opcoesDeEtiqueta = [...new Set([...tagsDaConversa, ...(vocabulario.data ?? [])])].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
@@ -414,4 +415,17 @@ export function MenuDaConversaNaLista({
       </AlertDialog>
     </>
   );
+}
+
+/**
+ * O canal sai de grupo de verdade? Pergunta a CAPACIDADE (grupos completos), nunca
+ * o nome do provedor. Provedor desconhecido não oferece o item.
+ */
+function saiDeGrupo(provider: string | null | undefined): boolean {
+  if (!provider) return false;
+  try {
+    return capabilitiesOf(provider as ChannelProvider).groups === "full";
+  } catch {
+    return false;
+  }
 }

@@ -2,8 +2,8 @@
  * POST /api/v1/conversations/[id]/sair-do-grupo — "Sair do grupo" do menu do
  * botão direito (docs/specs/menu-do-botao-direito.md). Sai DE VERDADE do grupo no
  * WhatsApp (decisão do dono, 15/12/2026): o número deixa de ser participante. A
- * conversa e o histórico ficam no CRM. Gerente para cima; só grupo de canal por
- * QR (WAHA). Auditado.
+ * conversa e o histórico ficam no CRM. Gerente para cima; só canal cujo adapter
+ * sabe sair de grupo (`leaveGroup`). Auditado.
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -12,13 +12,14 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { getAdapter } from "@/lib/channels";
+import type { ChannelAdapter, ChannelProvider } from "@/lib/channels/types";
 import { lerSessaoDoHistorico } from "@/lib/channels/historico/previa";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getWahaClient } from "@/lib/waha/client";
 
 export const dynamic = "force-dynamic";
 
@@ -54,22 +55,28 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
   if (!conversa.is_group || !conversa.group_chat_id?.endsWith("@g.us") || !conversa.channel_session_id) {
     return fail("validation_failed", t("Esta conversa não é um grupo do WhatsApp."), 422, { requestId });
   }
-  if (canal?.provider !== "waha") {
+  let adapter: ChannelAdapter | null = null;
+  try {
+    adapter = canal?.provider ? getAdapter(canal.provider as ChannelProvider) : null;
+  } catch {
+    adapter = null;
+  }
+  const sair = adapter?.leaveGroup?.bind(adapter);
+  if (!sair) {
     return fail("validation_failed", t("Sair do grupo só funciona em números conectados por QR code."), 422, {
       requestId,
     });
   }
 
   const conexao = await lerSessaoDoHistorico(createAdminClient(), authz.org.orgId, conversa.channel_session_id);
-  const waha = getWahaClient();
-  if (!conexao?.nomeNoCanal || !waha) {
+  if (!conexao?.nomeNoCanal) {
     return fail("unavailable", t("O número deste grupo está indisponível agora."), 503, { requestId });
   }
 
   try {
-    await waha.sairDoGrupo(conexao.nomeNoCanal, conversa.group_chat_id);
+    await sair({ sessionRef: conexao.nomeNoCanal, groupChatId: conversa.group_chat_id });
   } catch (err) {
-    logger.error("[sair-do-grupo] WAHA recusou", {
+    logger.error("[sair-do-grupo] o canal recusou", {
       conversation_id: id,
       organization_id: authz.org.orgId,
       error: err instanceof Error ? err.message : String(err),
