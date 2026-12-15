@@ -39,6 +39,8 @@ describe("capability do chat no site", () => {
       statusUpdates: false,
       reportaConversao: false,
       marcaLidasPorMensagem: false,
+      // Sincronizar com o celular (9629) é só do canal por QR.
+      sincronizaComOCelular: false,
     });
   });
 
