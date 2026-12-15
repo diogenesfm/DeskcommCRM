@@ -1,6 +1,6 @@
 "use client";
 import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import {
@@ -88,6 +88,12 @@ interface Props {
   onAbrirFicha?: (porta: HTMLElement) => void;
   /** Se a gaveta está aberta — vira o `aria-expanded` da porta. */
   fichaAberta?: boolean;
+  /**
+   * "Mais ações…" do menu do botão direito na lista (docs/specs/menu-do-botao-direito.md):
+   * o cabeçalho abre o seu ⋯ ao montar (ou quando a prop liga) e avisa que atendeu.
+   */
+  abrirMenuDeAcoes?: boolean;
+  onMenuDeAcoesAberto?: () => void;
 }
 
 /**
@@ -124,8 +130,16 @@ export function ConversationHeader({
   botaoBuscaRef,
   onAbrirFicha,
   fichaAberta,
+  abrirMenuDeAcoes = false,
+  onMenuDeAcoesAberto,
 }: Props) {
   const t = useT();
+  const [menuDeAcoesAberto, setMenuDeAcoesAberto] = useState(false);
+  useEffect(() => {
+    if (!abrirMenuDeAcoes) return;
+    setMenuDeAcoesAberto(true);
+    onMenuDeAcoesAberto?.();
+  }, [abrirMenuDeAcoes, onMenuDeAcoesAberto]);
   const { user, activeOrg } = useAuth();
   const claim = useClaimConversation();
   const release = useReleaseConversation();
@@ -704,7 +718,7 @@ export function ConversationHeader({
             O nome acessível é "Mais ações", o mesmo da barra de ações em lote.
             No celular o gatilho tem 44px (`w-11`, como a busca ao lado); o
             `lg:w-8` só vale onde há ponteiro fino. */}
-        <DropdownMenu>
+        <DropdownMenu open={menuDeAcoesAberto} onOpenChange={setMenuDeAcoesAberto}>
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"

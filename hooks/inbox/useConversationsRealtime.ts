@@ -135,6 +135,8 @@ export interface ConversationsFilters {
   is_group?: boolean;
   /** Só os grupos de gestão (melhorias de dez/2026). */
   gestao?: boolean;
+  /** Só as favoritas de quem olha (menu do botão direito). */
+  favoritas?: boolean;
   /**
    * Categorias de contato (docs/specs/categorias-de-contato.md): as abas Spam e
    * Parceiros e o filtro Categoria. Ausente = régua padrão da rota.
@@ -228,6 +230,7 @@ export function useConversationsRealtime(
       if (filters.tagMode === "ou") qs.set("modo", "ou");
       if (filters.is_group !== undefined) qs.set("is_group", filters.is_group ? "true" : "false");
       if (filters.gestao) qs.set("gestao", "true");
+      if (filters.favoritas) qs.set("favoritas", "true");
       for (const categoria of filters.categoria ?? []) qs.append("categoria", categoria);
       // A aba "Pessoal" (#4434). Só viaja quando LIGADA: ausente é o padrão de
       // sempre (pessoal fora da lista), e um `&pessoais=false` colado num link

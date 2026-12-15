@@ -1832,6 +1832,16 @@ export const AUDIT_ACTIONS = [
   // Categorias de contato (docs/specs/categorias-de-contato.md): spam, equipe e
   // parceiros, fornecedor. Metadata leva só as duas categorias e o id da conversa.
   "contact.category_changed",
+  // Menu do botão direito (9632): silenciar e favoritar valem só para quem fez;
+  // limpar oculta no CRM as recebidas; sair do grupo sai de verdade no WhatsApp.
+  // Metadata: a duração do silêncio, ou quantas mensagens a limpeza mexeu.
+  "conversation.muted",
+  "conversation.unmuted",
+  "conversation.favorited",
+  "conversation.unfavorited",
+  "conversation.cleared",
+  "conversation.clear_undone",
+  "conversation.left_group",
   // Sincronizar com o WhatsApp (9629): o botão da conversa, o "Sincronizar
   // todas" das etiquetas do número e o "marcar como não lida". Metadata leva
   // só contagens e ids, nunca o texto das mensagens.

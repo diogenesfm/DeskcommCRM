@@ -571,6 +571,8 @@ export const listConversationsQuerySchema = z.object({
   fixadas: z.enum(["true"]).optional(),
   /** Só os grupos de gestão (`grupo_de_gestao`). */
   gestao: z.enum(["true"]).optional(),
+  /** Só as favoritas de quem pede (`conversa_do_usuario`, menu do botão direito). */
+  favoritas: z.enum(["true"]).optional(),
   /**
    * CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): uma ou várias,
    * repetidas na URL (`?categoria=equipe&categoria=fornecedor`, a aba Parceiros).

@@ -46,12 +46,15 @@ export function AcoesExtrasDaConversa({
   conversation,
   podeMarcarGestao,
   onMarcadaComoNaoLida,
+  semNaoLidaEFixar = false,
 }: {
   conversation: ConversaDoMenu;
   /** Gerente para cima: a rota recusa os demais, então o item nem aparece. */
   podeMarcarGestao: boolean;
   /** Quem marca como não lida sai da conversa: aberta, ela seria lida de novo. */
   onMarcadaComoNaoLida?: () => void;
+  /** No menu do botão direito esses dois já vêm no bloco do WhatsApp. */
+  semNaoLidaEFixar?: boolean;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -97,6 +100,8 @@ export function AcoesExtrasDaConversa({
   return (
     <>
       <DropdownMenuSeparator />
+      {!semNaoLidaEFixar && (
+        <>
       <DropdownMenuItem data-testid="acao-marcar-nao-lida" onSelect={() => naoLida.mutate()}>
         <EnvelopeSimple size={16} aria-hidden className="mr-2" />
         {t("Marcar como não lida")}
@@ -109,6 +114,8 @@ export function AcoesExtrasDaConversa({
         )}
         {fixada ? t("Desafixar conversa") : t("Fixar no topo")}
       </DropdownMenuItem>
+        </>
+      )}
       {conversation.is_group && podeMarcarGestao && (
         <DropdownMenuItem data-testid="acao-grupo-de-gestao" onSelect={() => gestao.mutate(!ehGestao)}>
           <UsersThree size={16} aria-hidden className="mr-2" />

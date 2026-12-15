@@ -52,6 +52,10 @@ export interface Conversation {
   fixada_em?: string | null;
   /** Grupo de gestão: categoria própria e leitura/escrita pelo MCP. */
   grupo_de_gestao?: boolean;
+  /** Silêncio de QUEM está olhando (conversa_do_usuario, 9632); `infinity` = sempre. */
+  silenciada_ate?: string | null;
+  /** Favorita de QUEM está olhando (conversa_do_usuario, 9632). */
+  favorita?: boolean;
   /** Categoria do contato copiada na conversa (migration 9631): cliente, spam, equipe ou fornecedor. */
   categoria_do_contato?: string | null;
   group_chat_id: string | null;

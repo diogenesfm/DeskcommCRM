@@ -13,6 +13,7 @@ import {
   Tag,
   UsersThree,
   PushPin,
+  Star,
 } from "@/lib/ui/icons";
 import { ICONE_DA_ABA } from "@/components/inbox/icones-das-abas";
 import { Input } from "@/components/ui/input";
@@ -151,6 +152,8 @@ export interface InboxFiltersValue {
   onlyGroups?: boolean;
   /** Só os grupos de gestão (melhorias de dez/2026): manda `gestao=true`. */
   onlyGestao?: boolean;
+  /** Só as favoritas de quem olha (menu do botão direito): manda `favoritas=true`. */
+  onlyFavoritas?: boolean;
   /**
    * Só as conversas deste atendente (id do usuário). Filtro de GERENTE para cima;
    * ausente = todas. A aba Minhas já é "as minhas", então ali ele não vale.
@@ -732,6 +735,23 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           >
             <PushPin size={14} weight={value.onlyGestao ? "fill" : "regular"} aria-hidden />
             {t("Gestão")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={value.onlyFavoritas ?? false}
+            onClick={() => onChange({ ...value, onlyFavoritas: !value.onlyFavoritas })}
+            data-testid="filtro-favoritas"
+            title={t("Só as conversas que você marcou como favoritas")}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              value.onlyFavoritas
+                ? "border-accent bg-accent text-accent-foreground"
+                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+            )}
+          >
+            <Star size={14} weight={value.onlyFavoritas ? "fill" : "regular"} aria-hidden />
+            {t("Favoritas")}
           </button>
         </div>
 

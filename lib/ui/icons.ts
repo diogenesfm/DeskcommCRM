@@ -67,6 +67,10 @@ export {
   List,
   Bell,
   BellSlash,
+  // menu do botão direito: favorita, limpar conversa e desfazer a limpeza.
+  Star,
+  Broom,
+  ArrowCounterClockwise,
   DeviceMobile,
   EnvelopeSimple,
   PaperPlaneTilt,
