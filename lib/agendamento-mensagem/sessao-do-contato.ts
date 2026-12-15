@@ -22,11 +22,15 @@ export interface ConversaDoContato {
   status_da_sessao: string | null;
   /** Número de telefone da conexão desta conversa. */
   telefone_da_sessao: string | null;
+  /** A conversa é de grupo? Ausente = não. */
+  is_group?: boolean;
 }
 
 export interface ConversaEscolhida {
   conversation_id: string;
   channel_session_id: string;
+  /** A escolhida é de grupo: o envio vai direto a ela, sem abrir atendimento pelo contato. */
+  is_group?: boolean;
 }
 
 /**
@@ -55,7 +59,11 @@ export function escolherConversaConectada(
   });
   const escolhida = ordenadas[0];
   if (!escolhida) return null;
-  return { conversation_id: escolhida.id, channel_session_id: escolhida.channel_session_id };
+  return {
+    conversation_id: escolhida.id,
+    channel_session_id: escolhida.channel_session_id,
+    ...(escolhida.is_group ? { is_group: true } : {}),
+  };
 }
 
 /**
@@ -67,6 +75,13 @@ export async function resolverConversaConectada(
   organizationId: string,
   contactId: string,
   sessaoOriginalId: string,
+  /**
+   * A conversa onde o agendamento nasceu. Com ela, só concorrem as conversas do
+   * MESMO tipo: um agendamento de grupo fica no grupo (o mesmo `group_chat_id`), e
+   * um individual nunca cai num grupo. Sem isso, a conversa individual que o
+   * defeito antigo criou para o "contato" do grupo podia vencer pela data.
+   */
+  conversaOriginalId?: string,
 ): Promise<ConversaEscolhida | null> {
   const { data: original, error: erroOriginal } = await admin
     .from("channel_sessions")
@@ -79,12 +94,23 @@ export async function resolverConversaConectada(
 
   const { data, error } = await admin
     .from("conversations")
-    .select("id, channel_session_id, last_inbound_at, created_at, channel_sessions:channel_session_id(status, phone_number)")
+    .select(
+      "id, channel_session_id, last_inbound_at, created_at, is_group, group_chat_id, channel_sessions:channel_session_id(status, phone_number)",
+    )
     .eq("organization_id", organizationId)
     .eq("contact_id", contactId);
   if (error) throw new Error(`conversas_do_contato_falhou: ${error.message}`);
 
-  const linhas = (data ?? []) as unknown as Array<{
+  const todas = (data ?? []) as unknown as Array<{ id: string; is_group: boolean | null; group_chat_id: string | null }>;
+  const deOrigem = conversaOriginalId ? todas.find((c) => c.id === conversaOriginalId) : undefined;
+  const mesmoTipo = (c: { is_group: boolean | null; group_chat_id: string | null }) =>
+    !deOrigem
+      ? true
+      : deOrigem.is_group
+        ? Boolean(c.is_group) && c.group_chat_id === deOrigem.group_chat_id
+        : !c.is_group;
+
+  const linhas = (data ?? []).filter((c) => mesmoTipo(c as unknown as { is_group: boolean | null; group_chat_id: string | null })) as unknown as Array<{
     id: string;
     channel_session_id: string;
     last_inbound_at: string | null;
@@ -101,6 +127,7 @@ export async function resolverConversaConectada(
         ultimo_contato_em: l.last_inbound_at ?? l.created_at,
         status_da_sessao: sessao?.status ?? null,
         telefone_da_sessao: sessao?.phone_number ?? null,
+        ...((l as { is_group?: boolean | null }).is_group ? { is_group: true } : {}),
       };
     }),
     original?.phone_number ?? null,

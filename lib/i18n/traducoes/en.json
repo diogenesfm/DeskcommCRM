@@ -10394,5 +10394,22 @@
   "O WhatsApp não devolveu as etiquetas agora. Tente de novo em instantes.": "WhatsApp did not return the labels right now. Try again in a moment.",
   "Informe o ID do catálogo (só números) e o token de acesso.": "Enter the catalog ID (numbers only) and the access token.",
   "Cole o token de acesso da Meta.": "Paste the Meta access token.",
-  "Não foi possível guardar o catálogo da Meta.": "Could not save the Meta catalog."
+  "Não foi possível guardar o catálogo da Meta.": "Could not save the Meta catalog.",
+  "Você não tem permissão para assinar com outro nome.": "You don't have permission to sign with another name.",
+  "Escolha um dos nomes cadastrados.": "Choose one of the registered names.",
+  "Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": "For the time shown, your messages in this conversation go out with this name. Then it goes back to yours.",
+  "Nomes alternativos do atendente": "Agent alternate names",
+  "Um nome por linha, até 10. Na conversa, quem tem permissão escolhe um destes nomes para assinar por um tempo; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": "One name per line, up to 10. In the conversation, whoever has permission picks one of these names to sign with for a while; then it goes back to their own name. Each use is logged below. Empty turns the option off.",
+  "Os nomes não podem ter asterisco nem passar de 120 letras.": "Names can't contain an asterisk or exceed 120 characters.",
+  "No máximo 10 nomes.": "At most 10 names.",
+  "Por quanto tempo vale a troca": "How long the switch lasts",
+  "30 minutos": "30 minutes",
+  "2 horas": "2 hours",
+  "4 horas": "4 hours",
+  "8 horas": "8 hours",
+  "12 horas": "12 hours",
+  "Quem pode assinar com outro nome": "Who can sign with another name",
+  "Só gerentes e administradores": "Managers and admins only",
+  "Só as pessoas escolhidas (e os administradores)": "Only the chosen people (and admins)",
+  "Não consegui carregar a equipe.": "I couldn't load the team."
 }

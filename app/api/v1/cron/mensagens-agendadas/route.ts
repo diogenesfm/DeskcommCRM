@@ -142,7 +142,13 @@ async function handle(req: NextRequest): Promise<Response> {
       // tem o MESMO número da conexão original. Se a conexão caiu e o número foi lido
       // de novo por QR, a conversa antiga fica numa sessão parada, e o envio sai pela
       // nova sem apagar nada. Outro número da empresa não serve.
-      const escolha = await resolverConversaConectada(admin, ag.organization_id, ag.contact_id, ag.channel_session_id);
+      const escolha = await resolverConversaConectada(
+        admin,
+        ag.organization_id,
+        ag.contact_id,
+        ag.channel_session_id,
+        ag.conversation_id,
+      );
       if (!escolha) {
         // Sem conexão com o mesmo número: a escolha de quem agendou decide. "Esperar"
         // espera a reconexão, em série e em envio único. "Cancelar" pula esta ocorrência;
@@ -167,7 +173,7 @@ async function handle(req: NextRequest): Promise<Response> {
           }
           ag = { ...ag, conversation_id: escolha.conversation_id, channel_session_id: escolha.channel_session_id };
         }
-        const desfecho = await encaminharAgendamento(admin, ag);
+        const desfecho = await encaminharAgendamento(admin, { ...ag, conversa_de_grupo: escolha.is_group === true });
         // Org parada no meio do envio: não grava desfecho. O agendamento fica como
         // estava e a rota volta a ele quando a org for operante de novo.
         if (desfecho.desfecho === "org_parada") {

@@ -1,8 +1,11 @@
 /**
- * /api/v1/conversations/[id]/assinatura-temporaria — "Assinar como…" por 1 hora.
+ * /api/v1/conversations/[id]/assinatura-temporaria — "Assinar como…".
  *
- *  - GET: o que vale agora para quem chama nesta conversa (e se a opção existe).
- *  - POST: troca a assinatura para o nome alternativo da organização por 1 hora.
+ *  - GET: o que vale agora para quem chama nesta conversa, os nomes que pode
+ *    usar e se a opção existe para ELA (`podeTrocarDeNome`).
+ *  - POST `{ nome }`: troca a assinatura para um dos nomes alternativos da
+ *    organização pelos minutos de `duracao_min`. Sem `nome`, só vale quando há
+ *    um nome único.
  *  - DELETE: volta ao nome padrão antes da hora.
  *
  * A conversa é lida pela SESSÃO (RLS): quem não enxerga a conversa recebe 404.
@@ -11,13 +14,14 @@
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { configAssinatura } from "@/lib/messaging/assinatura";
+import { configAssinatura, podeTrocarDeNome } from "@/lib/messaging/assinatura";
 import {
   assinaturaTemporariaAtiva,
   encerrarAssinaturaTemporaria,
@@ -49,14 +53,18 @@ async function contexto(ctx: RouteCtx, requestId: string) {
   const admin = createAdminClient();
   const { data: org } = await admin.from("organizations").select("settings").eq("id", authz.org.orgId).maybeSingle();
   const config = configAssinatura((org as { settings?: unknown } | null)?.settings);
-  return { authz, id, t, admin, config } as const;
+  const pode = podeTrocarDeNome(config, { userId: authz.user.id, papel: authz.org.role });
+  return { authz, id, t, admin, config, pode } as const;
 }
 
 export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const requestId = randomUUID();
   const c = await contexto(ctx, requestId);
   if ("resposta" in c) return c.resposta as Response;
-  const ativa = c.config.nomeAlternativo
+  const disponivel = c.config.nomesAlternativos.length > 0 && c.pode;
+  // A troca já começada continua aparecendo (e podendo ser desfeita) mesmo que
+  // a pessoa tenha perdido a permissão depois: o selo não pode mentir.
+  const ativa = c.config.nomesAlternativos.length > 0
     ? await assinaturaTemporariaAtiva(c.admin, {
         organizationId: c.authz.org.orgId,
         conversationId: c.id,
@@ -65,24 +73,45 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
     : null;
   return ok(
     {
-      disponivel: Boolean(c.config.nomeAlternativo),
+      disponivel,
       assinatura_ligada: c.config.humanos,
-      nome_alternativo: c.config.nomeAlternativo,
+      nome_alternativo: disponivel ? c.config.nomeAlternativo : null,
+      nomes_alternativos: disponivel ? c.config.nomesAlternativos : [],
+      duracao_min: c.config.duracaoMin,
       ativa,
     },
     { requestId },
   );
 }
 
-export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
+const corpoDoPost = z.object({ nome: z.string().trim().min(1).max(120).optional() }).strict();
+
+export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const negado = await requireSupportWrite();
   if (negado) return negado;
   const requestId = randomUUID();
   const c = await contexto(ctx, requestId);
   if ("resposta" in c) return c.resposta as Response;
-  const nome = c.config.nomeAlternativo;
-  if (!nome) {
+  const nomes = c.config.nomesAlternativos;
+  if (nomes.length === 0) {
     return fail("state_conflict", c.t("A organização não configurou um nome alternativo."), 409, { requestId });
+  }
+  if (!c.pode) {
+    return fail("forbidden", c.t("Você não tem permissão para assinar com outro nome."), 403, { requestId });
+  }
+  const corpo = corpoDoPost.safeParse(await req.json().catch(() => ({})));
+  if (!corpo.success) return fail("validation_failed", c.t("Dados inválidos."), 422, { requestId });
+  // O nome tem de ser um dos cadastrados, comparado sem diferença de maiúsculas;
+  // grava-se a forma cadastrada. Sem nome, só quando a escolha é única.
+  const pedido = corpo.data.nome?.toLocaleLowerCase("pt-BR");
+  const nome =
+    pedido === undefined
+      ? nomes.length === 1
+        ? nomes[0]
+        : undefined
+      : nomes.find((n) => n.toLocaleLowerCase("pt-BR") === pedido);
+  if (!nome) {
+    return fail("validation_failed", c.t("Escolha um dos nomes cadastrados."), 422, { requestId });
   }
   try {
     const ativa = await iniciarAssinaturaTemporaria(c.admin, {
@@ -90,6 +119,7 @@ export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> 
       conversationId: c.id,
       userId: c.authz.user.id,
       nome,
+      duracaoMin: c.config.duracaoMin,
     });
     void audit({
       action: "message_signature.temporary_started",
@@ -98,7 +128,7 @@ export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> 
       resourceType: "conversation",
       resourceId: c.id,
       requestId,
-      metadata: { nome, expira_em: ativa.expira_em, assinatura_temporaria_id: ativa.id },
+      metadata: { nome, duracao_min: c.config.duracaoMin, expira_em: ativa.expira_em, assinatura_temporaria_id: ativa.id },
     });
     return ok({ ativa }, { requestId });
   } catch {
