@@ -189,6 +189,8 @@ export async function enviarPushAQuemVeAConversa(
   payload: PushPayload,
   soUsuarios?: ReadonlyArray<string>,
   admin: Admin = createAdminClient(),
+  /** Quem silenciou a conversa (menu do botão direito): nunca recebe, mesmo em "todos". */
+  exceto: ReadonlyArray<string> = [],
 ): Promise<{ sent: number; gone: number }> {
   if (!vapidPronto() || soUsuarios?.length === 0) return NADA;
   const { data, error } = await admin.rpc("fn_push_inscricoes_que_veem_a_conversa", {
@@ -211,7 +213,10 @@ export async function enviarPushAQuemVeAConversa(
     return NADA;
   }
   const linhas = visiveis.filter(
-    (l) => (!soUsuarios || soUsuarios.includes(l.user_id)) && (podemVer === null || podemVer.includes(l.user_id)),
+    (l) =>
+      (!soUsuarios || soUsuarios.includes(l.user_id)) &&
+      (podemVer === null || podemVer.includes(l.user_id)) &&
+      !exceto.includes(l.user_id),
   );
   return enviarAsInscricoes(admin, organizationId, linhas, payload);
 }

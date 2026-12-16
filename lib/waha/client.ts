@@ -591,6 +591,21 @@ export class WahaClient {
   }
 
   /**
+   * Sai do grupo no WhatsApp (menu do botão direito, "Sair do grupo"):
+   * `POST /api/{session}/groups/{id}/leave`. É de verdade — o número deixa de
+   * ser participante, como no celular. Só aceita jid de grupo (`@g.us`): um
+   * endereço de pessoa aqui seria erro de quem chamou, não do WAHA.
+   */
+  async sairDoGrupo(session: string, grupoChatId: string): Promise<void> {
+    if (!grupoChatId.endsWith("@g.us")) throw new Error("waha_leave_nao_e_grupo");
+    const res = await this.fetchComTeto(
+      `${this.baseUrl}/api/${encodeURIComponent(session)}/groups/${encodeURIComponent(grupoChatId)}/leave`,
+      { method: "POST", headers: { "X-Api-Key": this.apiKey } },
+    );
+    if (!res.ok) throw new Error(`waha_leave_${res.status}`);
+  }
+
+  /**
    * Conversas do acervo, paginadas por offset. Medido no WAHA real (2026.7.2,
    * NOWEB): o id vem como `id` (string) OU `id._serialized`, e a lista traz
    * `@s.whatsapp.net`, `@lid`, `@g.us` e `status@broadcast`. Grupo e status

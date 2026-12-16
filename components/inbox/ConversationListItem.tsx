@@ -6,7 +6,10 @@ import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
 import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Robot, Sparkle, UsersThree, PushPin } from "@/lib/ui/icons";
+import { useRef } from "react";
+
+import { BellSlash, Check, Robot, Sparkle, Star, UsersThree, PushPin } from "@/lib/ui/icons";
+import { estaSilenciada } from "@/lib/inbox/conversa-do-usuario";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -105,7 +108,16 @@ interface Props {
    * sozinha: o selo só aparece com `true` porque afirmar o contrário seria pior.
    */
   mencionado?: boolean;
+  /**
+   * O menu do botão direito (docs/specs/menu-do-botao-direito.md): clique
+   * direito ou toque longo pedem o menu NO PONTO do gesto. Ausente = a linha
+   * deixa o navegador mostrar o menu dele (quem não pode agir nesta conversa).
+   */
+  onPedirMenu?: (id: string, x: number, y: number) => void;
 }
+
+/** Quanto o dedo precisa ficar parado para o toque virar "menu" (como no WhatsApp). */
+export const TOQUE_LONGO_MS = 500;
 
 /**
  * A COR SAI DE QUEM MANDA, NÃO DO STATUS.
@@ -188,6 +200,7 @@ export function ConversationListItem({
   onAlternarSelecao,
   onAlternarExemplo,
   mencionado = false,
+  onPedirMenu,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -225,6 +238,18 @@ export function ConversationListItem({
   // mensagem chegou (`20:43`, `Ontem 20:43`, `07/12 20:43`).
   const time = naFila ? horaDoEnvio(horaDaOrdem, t("Ontem")) : relativeTime(horaDaOrdem, localeDaData);
   const unread = conversation.unread_count_for_assignee ?? 0;
+  const silenciada = estaSilenciada(conversation.silenciada_ate);
+  const favorita = Boolean(conversation.favorita);
+
+  // TOQUE LONGO: o dedo parado por TOQUE_LONGO_MS abre o menu; mexer ou soltar
+  // antes cancela. O clique que o navegador dispara ao soltar depois do menu
+  // aberto não pode abrir a conversa — `engolirClique` o consome.
+  const toque = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const engolirClique = useRef(false);
+  const cancelarToque = () => {
+    if (toque.current) clearTimeout(toque.current);
+    toque.current = null;
+  };
 
 
   /**
@@ -336,7 +361,31 @@ export function ConversationListItem({
       <button
         type="button"
         data-conversation-id={conversation.id}
-        onClick={() => onSelect(conversation.id)}
+        onClick={() => {
+          if (engolirClique.current) {
+            engolirClique.current = false;
+            return;
+          }
+          onSelect(conversation.id);
+        }}
+        onContextMenu={(e) => {
+          if (!onPedirMenu) return;
+          e.preventDefault();
+          onPedirMenu(conversation.id, e.clientX, e.clientY);
+        }}
+        onTouchStart={(e) => {
+          if (!onPedirMenu || e.touches.length !== 1) return;
+          const { clientX, clientY } = e.touches[0]!;
+          cancelarToque();
+          toque.current = setTimeout(() => {
+            toque.current = null;
+            engolirClique.current = true;
+            onPedirMenu(conversation.id, clientX, clientY);
+          }, TOQUE_LONGO_MS);
+        }}
+        onTouchMove={cancelarToque}
+        onTouchEnd={cancelarToque}
+        onTouchCancel={cancelarToque}
         className={cn(
           "group relative flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-elevated",
           "focus-visible:outline-hidden focus-visible:bg-surface-elevated",
@@ -444,6 +493,23 @@ export function ConversationListItem({
                 className="shrink-0 text-text-muted"
                 aria-label={t("Fixada no topo")}
                 data-testid="conversa-fixada"
+              />
+            )}
+            {favorita && (
+              <Star
+                size={12}
+                weight="fill"
+                className="shrink-0 text-amber-500"
+                aria-label={t("Favorita")}
+                data-testid="conversa-favorita"
+              />
+            )}
+            {silenciada && (
+              <BellSlash
+                size={12}
+                className="shrink-0 text-text-muted"
+                aria-label={t("Notificações silenciadas")}
+                data-testid="conversa-silenciada"
               />
             )}
             {mencionado && (

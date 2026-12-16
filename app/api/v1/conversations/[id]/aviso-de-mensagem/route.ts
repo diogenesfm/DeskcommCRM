@@ -57,6 +57,7 @@ import {
   usuarioRecebeAviso,
 } from "@/lib/notifications/destinatarios-da-mensagem";
 import { lerOpcoesDoAviso } from "@/lib/notifications/tela-bloqueada";
+import { quemSilenciouAConversa } from "@/lib/notifications/silencio-da-conversa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -92,7 +93,10 @@ export async function GET(_req: NextRequest, { params }: RouteParams): Promise<R
     const destino = await carregarDestinatariosDaMensagem(createAdminClient(), org.orgId, id);
     // `null` só se a conversa sumiu entre as duas leituras: sem dono conhecido,
     // é fila — avisa, como antes da regra.
-    const avisar = destino === null ? true : usuarioRecebeAviso(destino, user.id);
+    const recebe = destino === null ? true : usuarioRecebeAviso(destino, user.id);
+    // Silenciada por esta pessoa (menu do botão direito): sem som nem aviso.
+    const avisar =
+      recebe && !(await quemSilenciouAConversa(createAdminClient(), org.orgId, id)).includes(user.id);
     // O que a bandeja do sistema pode mostrar E se o aviso sai colorido são
     // decididos aqui, no servidor: a mesma leitura de `organizations.settings`
     // serve às duas opções, e o navegador não decide política de aviso sozinho.

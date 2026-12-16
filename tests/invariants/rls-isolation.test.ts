@@ -761,6 +761,17 @@ beforeAll(() => {
             v_org::text || '/figurinhas/rls.webp'
           );
         end if;
+
+        -- migration 9632 (menu do botao direito) -- silenciar e favoritar sao por
+        -- pessoa (user_id = auth.uid()); a semente grava no nome do usuario semeado.
+        if not exists (select 1 from public.conversa_do_usuario where organization_id = v_org) then
+          insert into public.conversa_do_usuario (organization_id, conversation_id, user_id, favorita_em)
+          values (
+            v_org, v_conv,
+            case when v_org = '${ORG_A}'::uuid then '${USER_A}'::uuid else '${USER_B}'::uuid end,
+            now()
+          );
+        end if;
       end loop;
     end
     $seed$;
@@ -791,6 +802,8 @@ export const TABLES = [
   // histórico do "assinar como"); a semente grava no nome do usuário semeado.
   "assinaturas_temporarias",
   "figurinhas_favoritas",
+  // migration 9632 (menu do botao direito) -- silenciar e favoritar, leitura por dono.
+  "conversa_do_usuario",
   "conversations",
   "messages",
   "contacts",

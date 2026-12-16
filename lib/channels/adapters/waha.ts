@@ -321,6 +321,12 @@ export const wahaAdapter: ChannelAdapter = {
     return client.definirRecebimentoDeGrupos(input.sessionRef, input.receive);
   },
 
+  async leaveGroup(input: { sessionRef: string; groupChatId: string }) {
+    const client = getWahaClient();
+    if (!client) throw new Error("waha_not_configured");
+    await client.sairDoGrupo(input.sessionRef, input.groupChatId);
+  },
+
   /**
    * Baixa o anexo que o cliente mandou.
    *

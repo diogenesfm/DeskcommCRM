@@ -685,6 +685,12 @@ export interface ChannelAdapter {
   setGroupIntake?(input: { sessionRef: string; receive: boolean }): Promise<boolean>;
 
   /**
+   * O número SAI do grupo de verdade (deixa de ser participante). Resolve só com
+   * a saída confirmada; lança se o canal recusar. Ausente = o canal não sai de grupo.
+   */
+  leaveGroup?(input: { sessionRef: string; groupChatId: string }): Promise<void>;
+
+  /**
    * Envia uma DEFINIÇÃO APROVADA — o único caminho de volta quando a janela de
    * 24h fechou.
    *

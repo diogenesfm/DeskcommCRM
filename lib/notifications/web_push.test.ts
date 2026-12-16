@@ -327,6 +327,17 @@ describe("enviarPushAQuemVeAConversa", () => {
     expect(sendNotification).toHaveBeenCalledTimes(1);
   });
 
+  it("quem silenciou a conversa (menu do botão direito) não recebe, mesmo sem lista decidida", async () => {
+    const { admin } = adminFalso({
+      visiveis: [
+        { id: "s1", user_id: "u-ana", endpoint: "https://fcm.googleapis.com/fcm/send/ana" },
+        { id: "s2", user_id: "u-carla", endpoint: "https://fcm.googleapis.com/fcm/send/carla" },
+      ],
+    });
+    await enviarPushAQuemVeAConversa("org-1", "conv-1", payload, undefined, admin as never, ["u-carla"]);
+    expect(enviados()).toEqual(["https://fcm.googleapis.com/fcm/send/ana"]);
+  });
+
   it("inscrição morta (410) é apagada, com a organização no filtro", async () => {
     sendNotification.mockReset();
     sendNotification.mockRejectedValueOnce({ statusCode: 410 }).mockResolvedValueOnce(undefined);

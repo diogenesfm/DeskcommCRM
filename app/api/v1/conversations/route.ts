@@ -147,6 +147,7 @@ async function responderLista(
     is_group: url.searchParams.get("is_group") ?? undefined,
     fixadas: url.searchParams.get("fixadas") ?? undefined,
     gestao: url.searchParams.get("gestao") ?? undefined,
+    favoritas: url.searchParams.get("favoritas") ?? undefined,
     // Categorias de contato: a aba Parceiros pede duas (`getAll`, como `tag`).
     categoria: url.searchParams.getAll("categoria"),
     search: url.searchParams.get("search") ?? undefined,

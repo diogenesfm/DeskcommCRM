@@ -31,6 +31,7 @@ import {
   idsDeConexoesPrivadas,
 } from "@/lib/channels/acesso-ao-canal";
 import { TETO_DE_PESSOAIS, podeVerPessoal } from "@/lib/inbox/pessoal";
+import { anexarCamposDaPessoa, idsDasFavoritas } from "@/lib/inbox/conversa-do-usuario-na-lista";
 
 // O escape da gramática do `or=` mora na régua única (`lib/inbox/termo-de-busca`);
 // continua exportado daqui porque é daqui que os testes o leem desde a #3918.
@@ -362,6 +363,13 @@ export async function listConversationsHandler(
   // Conversas fixadas no topo (melhorias de dez/2026) e a categoria "Grupo de gestão".
   if (q.fixadas === "true") query = query.not("fixada_em", "is", null);
   if (q.gestao === "true") query = query.eq("grupo_de_gestao", true);
+  // FAVORITAS (docs/specs/menu-do-botao-direito.md): por pessoa. Lista vazia é
+  // resposta (nada favoritado), e não `in ()`, que o PostgREST recusa.
+  if (q.favoritas === "true") {
+    const favoritas = await idsDasFavoritas(supabase, ctx.organization_id, atorHumanoId);
+    if (favoritas.length === 0) return { conversations: [], cursor: null, has_more: false };
+    query = query.in("id", favoritas);
+  }
   // CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): a régua é a
   // MESMA das contagens (`lib/inbox/categoria-na-lista.ts`). Spam fica fora de
   // toda aba que não o pede; a Fila perde também equipe e fornecedor (Parceiros).
@@ -641,7 +649,9 @@ export async function listConversationsHandler(
       ? encodeCursor({ sort: (last[sortCol] as string | null) ?? null, id: last.id })
       : null;
 
-  return { conversations: page, cursor, has_more: hasMore };
+  // Silêncio e favorita de QUEM está olhando (9632), para o menu do botão direito.
+  const comAPessoa = await anexarCamposDaPessoa(supabase, ctx.organization_id, atorHumanoId, page);
+  return { conversations: comAPessoa, cursor, has_more: hasMore };
 }
 
 // ---------------------------------------------------------------------------
