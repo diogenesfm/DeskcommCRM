@@ -37,7 +37,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Actor } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
 import { registrarTrocaDeComando } from "@/lib/inbox/atividade-de-comando";
-import { conversaFicaComQuemAtendeu } from "@/lib/schemas/routing";
+import { conversaFicaComQuemAtendeu, primeiraRespostaAssume } from "@/lib/schemas/routing";
 
 export interface AssumirConversaAposEnvioParams {
   supabase: SupabaseClient;
@@ -70,7 +70,9 @@ export async function assumirConversaAposEnvio(
       .eq("id", p.organizationId)
       .maybeSingle();
     if (orgError) throw orgError;
-    if (!conversaFicaComQuemAtendeu(org?.settings)) return;
+    // Dois ajustes levam ao MESMO claim: "a conversa fica com quem atendeu" e
+    // "quem responde primeiro assume" (este sem mexer na reabertura).
+    if (!conversaFicaComQuemAtendeu(org?.settings) && !primeiraRespostaAssume(org?.settings)) return;
 
     const { data: claimed, error: claimError } = await p.supabase.rpc("fn_conversation_assign", {
       p_organization_id: p.organizationId,
