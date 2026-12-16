@@ -336,9 +336,11 @@
       "POST /api/v1/conversations/[id]/close",
       "POST /api/v1/conversations/[id]/drafts",
       "POST /api/v1/conversations/[id]/drafts/consume",
+      "POST /api/v1/conversations/[id]/favorita",
       "POST /api/v1/conversations/[id]/fixar",
       "POST /api/v1/conversations/[id]/grupo-de-gestao",
       "POST /api/v1/conversations/[id]/ia-com-dono",
+      "POST /api/v1/conversations/[id]/limpar",
       "POST /api/v1/conversations/[id]/mark-unread",
       "POST /api/v1/conversations/[id]/media",
       "POST /api/v1/conversations/[id]/notes",
@@ -348,6 +350,8 @@
       "POST /api/v1/conversations/[id]/pause-ai",
       "POST /api/v1/conversations/[id]/reactivate-bot",
       "POST /api/v1/conversations/[id]/reopen",
+      "POST /api/v1/conversations/[id]/sair-do-grupo",
+      "POST /api/v1/conversations/[id]/silenciar",
       "POST /api/v1/conversations/[id]/sincronizar-whatsapp",
       "POST /api/v1/conversations/[id]/snooze",
       "POST /api/v1/conversations/[id]/transfer",
@@ -1183,7 +1187,7 @@
         {
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
-          "hash": "b203ba00c1dfff53"
+          "hash": "95ec8276fb0a7b85"
         }
       ],
       "resposta": []
@@ -1194,6 +1198,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "0c9b81ee0afaf1fa"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/favorita": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "2b5677a8f75292cb"
         }
       ],
       "resposta": []
@@ -1214,6 +1228,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "cc441ee0ebfcc11d"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/limpar": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "943dd7acf0715ada"
         }
       ],
       "resposta": []
@@ -1244,6 +1268,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "93671da7b5102b7f"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/silenciar": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "8c58d5a1063fab32"
         }
       ],
       "resposta": []

@@ -1,6 +1,6 @@
 "use client";
 import { ehAFila } from "@/lib/inbox/comando-da-conversa";
-import { useEffect, useMemo, useCallback } from "react";
+import { useEffect, useMemo, useCallback, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 
 import { ConversationListItem } from "./ConversationListItem";
+import { MenuDaConversaNaLista, type PontoDoMenu } from "./MenuDaConversaNaLista";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
@@ -54,6 +55,16 @@ interface Props {
    */
   podeMarcarExemplo?: boolean;
   podeAgirNaLinha?: (id: string) => boolean;
+  /**
+   * O menu do botão direito (docs/specs/menu-do-botao-direito.md). Sem
+   * `podeAbrirMenu` a lista não intercepta o clique direito (o navegador
+   * mostra o dele): é o caso de quem só lê.
+   */
+  podeAbrirMenu?: boolean;
+  /** "Fechar conversa": fecha o painel da conversa aberta. */
+  onFecharConversa?: () => void;
+  /** "Mais ações…": abre a conversa e o menu ⋯ dela. */
+  onMaisAcoes?: (id: string) => void;
 }
 
 export function ConversationList({
@@ -68,7 +79,12 @@ export function ConversationList({
   onSelecionarTodosVisiveis,
   podeMarcarExemplo = false,
   podeAgirNaLinha,
+  podeAbrirMenu = false,
+  onFecharConversa,
+  onMaisAcoes,
 }: Props) {
+  const [menu, setMenu] = useState<({ id: string } & PontoDoMenu) | null>(null);
+  const pedirMenu = useCallback((id: string, x: number, y: number) => setMenu({ id, x, y }), []);
   const t = useT();
   /**
    * As conversas com menção pendente (#2372).
@@ -349,8 +365,32 @@ export function ConversationList({
             selecionado={selecionados?.has(c.id)}
             onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
             onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
+            onPedirMenu={podeAgir && podeAbrirMenu ? pedirMenu : undefined}
           />;
         })}
+        {menu &&
+          (() => {
+            const alvo = items.find((c) => c.id === menu.id);
+            if (!alvo) return null;
+            return (
+              <MenuDaConversaNaLista
+                key={`${menu.id}:${menu.x}:${menu.y}`}
+                conversation={alvo}
+                ponto={{ x: menu.x, y: menu.y }}
+                estaAberta={menu.id === selectedId}
+                onFechar={() => setMenu(null)}
+                onFecharConversa={onFecharConversa}
+                onMaisAcoes={
+                  onMaisAcoes
+                    ? (id) => {
+                        setMenu(null);
+                        onMaisAcoes(id);
+                      }
+                    : undefined
+                }
+              />
+            );
+          })()}
         {q.hasNextPage && (
           <div className="flex justify-center p-3">
             <Button
