@@ -1922,7 +1922,7 @@
         {
           "nome": "routingConfigSchema",
           "origem": "@/lib/schemas",
-          "hash": "4dba7560f048f69a"
+          "hash": "751cf453bf382dc8"
         }
       ],
       "resposta": []
