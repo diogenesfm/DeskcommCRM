@@ -1,4 +1,5 @@
 "use client";
+import { deveMostrarAtendente } from "@/lib/inbox/mostrar-atendente";
 import { ehAFila } from "@/lib/inbox/comando-da-conversa";
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
@@ -165,14 +166,10 @@ export function ConversationList({
    * O `filters.comando` entrou junto com as abas novas: sem ele, a Fila voltaria
    * a repetir o mesmo selo de atendente em cada uma das linhas.
    */
-  const mostrarAtendente = useMemo(() => {
-    if (filters.assigned_to) return false;
-    if (filters.comando && !filters.comando.includes("humano")) return false;
-    const donos = new Set(
-      items.map((i) => i.assigned_to_user_id).filter((id): id is string => Boolean(id)),
-    );
-    return donos.size > 1;
-  }, [filters.assigned_to, filters.comando, items]);
+  const mostrarAtendente = useMemo(
+    () => deveMostrarAtendente({ assigned_to: filters.assigned_to, comando: filters.comando }, items),
+    [filters.assigned_to, filters.comando, items],
+  );
 
   /**
    * O ícone de robô, mesma regra dos dois badges acima: só entra quando

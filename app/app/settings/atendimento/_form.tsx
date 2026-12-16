@@ -34,6 +34,8 @@ export interface AtendimentoConfig {
   handoff_return_after_minutes: number | null;
   /** "A conversa fica com quem atendeu" — desligado é o padrão do produto. */
   conversation_stays_with_attendant: boolean;
+  /** "Quem responde primeiro assume" — desligado é o padrão do produto. */
+  primeira_resposta_assume: boolean;
   /** Minutos de silêncio da IA após resposta pelo celular. `null` = o padrão de 60. */
   manual_reply_silence_minutes: number | null;
 }
@@ -419,6 +421,26 @@ export function AtendimentoForm({
             )}
           </p>
         </div>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            data-testid="primeira-resposta-assume"
+            checked={form.primeira_resposta_assume}
+            disabled={isPending}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, primeira_resposta_assume: e.target.checked }))
+            }
+            className="mt-1 h-4 w-4 shrink-0 accent-primary"
+          />
+          <span className="space-y-1">
+            <span className="block text-sm font-medium">{t("Quem responde primeiro assume")}</span>
+            <span className="block text-xs text-muted-foreground">
+              {t(
+                "A primeira resposta pelo Inbox num atendimento sem dono torna a pessoa responsável. Os colegas continuam vendo e respondendo. Quando o cliente escreve num atendimento encerrado, ele volta sem dono e quem responder primeiro assume de novo.",
+              )}
+            </span>
+          </span>
+        </label>
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"

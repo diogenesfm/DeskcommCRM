@@ -9275,6 +9275,9 @@ export const DICIONARIO: Traducoes = {
   "Desligado, vale a regra de sempre: responder pela tela cala a IA por alguns minutos, e a conversa encerrada que recebe mensagem nova volta para a fila.": {
     es: "Si está desactivado, rige la regla de siempre: responder desde la pantalla silencia a la IA por algunos minutos, y la conversación cerrada que recibe un mensaje nuevo vuelve a la fila.",
   },
+  "Quem responde primeiro assume": { es: "Quien responde primero lo asume" },
+  "A primeira resposta pelo Inbox num atendimento sem dono torna a pessoa responsável. Os colegas continuam vendo e respondendo. Quando o cliente escreve num atendimento encerrado, ele volta sem dono e quem responder primeiro assume de novo.": { es: "La primera respuesta desde el Inbox en una atención sin responsable convierte a esa persona en responsable. Los compañeros siguen viendo y respondiendo. Cuando el cliente escribe en una atención cerrada, vuelve sin responsable y quien responda primero la asume de nuevo." },
+  "A primeira resposta num atendimento sem dono torna a pessoa responsável; ao reabrir, ele volta sem dono.": { es: "La primera respuesta en una atención sin responsable convierte a esa persona en responsable; al reabrirse, vuelve sin responsable." },
   "A conversa fica com quem atendeu": { es: "La conversación se queda con quien la atendió" },
   "Responder pelo Inbox numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.": {
     es: "Responder desde el Inbox en una conversación sin responsable la asigna a quien responde, y la IA queda en silencio hasta que alguien la devuelva. Cuando el cliente escribe en una conversación cerrada, vuelve directo al último asesor, sin pasar por la distribución, si todavía forma parte del equipo.",
