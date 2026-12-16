@@ -78,7 +78,7 @@ export async function checkG4Stage(
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("crm_leads")
-      .select("id, stage_id, organization_id, crm_stages:stage_id(requires_human, organization_id)")
+      .select("id, stage_id, organization_id, crm_stages!crm_leads_stage_id_fkey(requires_human, organization_id)")
       .eq("id", leadId)
       .eq("organization_id", organizationId)
       .maybeSingle();

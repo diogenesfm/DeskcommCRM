@@ -36,7 +36,7 @@ export function depsDosEventosSupabase(admin: SupabaseClient, config: ConfigDosE
     async lerLead(leadId) {
       const { data, error } = await admin
         .from("crm_leads")
-        .select("contact_id, title, value_cents, lost_reason, crm_stages:stage_id(name, is_won, is_lost)")
+        .select("contact_id, title, value_cents, lost_reason, crm_stages!crm_leads_stage_id_fkey(name, is_won, is_lost)")
         .eq("organization_id", org)
         .eq("id", leadId)
         .maybeSingle();
