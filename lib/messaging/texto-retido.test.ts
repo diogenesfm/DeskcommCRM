@@ -107,6 +107,24 @@ describe("máscara do payload da conversa", () => {
     expect(mascarada.texto_retido).toBeUndefined();
   });
 
+  it("quem PODE ver recebe texto e transcrição, marcados como apagada visível", () => {
+    const visivel = mascararTextoRetido(
+      { ...apagadaPeloContato, media_derived_text: "áudio transcrito fictício" },
+      true,
+      true,
+    );
+    expect(visivel.body).toBe("texto fictício que o contato apagou");
+    expect(visivel.media_derived_text).toBe("áudio transcrito fictício");
+    expect(visivel.apagada_visivel).toBe(true);
+    expect(visivel.texto_retido).toBeUndefined();
+  });
+
+  it("poder ver não vale com a porta desligada", () => {
+    const mascarada = mascararTextoRetido(apagadaPeloContato, false, true);
+    expect(mascarada.body).toBeNull();
+    expect(mascarada.apagada_visivel).toBeUndefined();
+  });
+
   it("apagada pelo ATENDENTE mantém o corpo (a régua do balão não muda)", () => {
     const mascarada = mascararTextoRetido({ ...apagadaPeloContato, direction: "outbound" }, true);
     expect(mascarada.body).toBe("texto fictício que o contato apagou");
