@@ -81,6 +81,7 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // o fato que a regra escuta. "Recebida" separa da ligação FEITA que ninguém
   // atendeu — essa não é perdida, e não dispara este gatilho.
   "voice_call.missed": "Quando uma ligação recebida não for atendida",
+  "proposal.viewed": "Quando o cliente abrir a proposta pela primeira vez",
 };
 
 export const ACTION_LABELS: Record<ActionType, string> = {
@@ -135,6 +136,7 @@ export function acaoOferecida(tipo: ActionType, modulosLigados: readonly string[
  */
 const CAPACIDADE_DO_GATILHO: Partial<Record<TriggerEvent, CapacidadeDaOrganizacao>> = {
   "voice_call.missed": "telefonia",
+  "proposal.viewed": "propostas",
 };
 
 export function gatilhoOferecido(

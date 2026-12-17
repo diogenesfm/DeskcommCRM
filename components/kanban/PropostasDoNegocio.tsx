@@ -2,7 +2,10 @@
 "use client";
 import Link from "next/link";
 
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
+import { preencher } from "@/lib/i18n/idioma-do-aviso";
+import { dataEHoraCompletas } from "@/lib/i18n/hora-curta";
 import { usePropostasDoLead } from "@/hooks/kanban/usePropostasDoLead";
 import { formatCents } from "@/lib/money";
 
@@ -10,6 +13,9 @@ const ROTULO_DE_STATUS: Record<string, string> = {
   rascunho: "Rascunho", enviando: "Enviando", enviada: "Enviada", aceita: "Aceita",
   recusada: "Recusada", vencida: "Vencida", cancelada: "Cancelada", substituida: "Substituída",
 };
+
+/** Status em que a proposta já saiu e o link rastreado (9634) pode ter sido aberto. */
+const STATUS_COM_LINK = new Set(["enviada", "aceita", "recusada", "vencida"]);
 
 interface Props {
   leadId: string;
@@ -27,6 +33,7 @@ interface Props {
  */
 export function PropostasDoNegocio({ leadId, podeCriar = false }: Props): React.ReactElement | null {
   const t = useT();
+  const locale = useLocaleDeData();
   const { data: propostas, isLoading, isError } = usePropostasDoLead(leadId);
 
   if (isError) return null;
@@ -49,6 +56,18 @@ export function PropostasDoNegocio({ leadId, podeCriar = false }: Props): React.
                 </span>
                 <span>{formatCents(p.total_cents, p.moeda)}</span>
               </Link>
+              {STATUS_COM_LINK.has(p.status) && p.visualizacoes !== undefined && (
+                // Link rastreado (9634): "e daí?" — aberta e recente pede ligação;
+                // enviada e nunca aberta pede um lembrete ao cliente.
+                <p className={`text-[11px] ${p.visualizacoes > 0 ? "text-accent" : "text-text-muted"}`}>
+                  {p.visualizacoes > 0
+                    ? preencher(t("Aberta pelo cliente {vezes}× · última em {quando}"), {
+                        vezes: String(p.visualizacoes),
+                        quando: dataEHoraCompletas(p.ultima_visualizacao_em, locale),
+                      })
+                    : t("Ainda não aberta pelo link")}
+                </p>
+              )}
             </li>
           ))}
         </ul>

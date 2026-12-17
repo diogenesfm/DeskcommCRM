@@ -21,6 +21,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { fusoDaOrganizacao, somarDiasNoFuso } from "@/lib/propostas/data-no-fuso";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
+import { aberturasDasPropostas, SEM_ABERTURA } from "@/lib/propostas/aberturas";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,14 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   const { data, error } = await q;
   if (error) return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
+  // Link rastreado (9634): só a lista de UM negócio (o dossiê) leva as
+  // aberturas. Calculadas de `crm_proposal_views`, nunca guardadas na proposta.
+  if (leadId && data && data.length > 0) {
+    const aberturas = await aberturasDasPropostas(
+      supabase, authz.organizationId, data.map((p) => p.id as string),
+    );
+    return ok(data.map((p) => ({ ...p, ...(aberturas.get(p.id as string) ?? SEM_ABERTURA) })), { requestId });
+  }
   return ok(data ?? [], { requestId });
 }
 

@@ -290,6 +290,18 @@ beforeAll(() => {
           values (v_proposta, v_org, 'RLS invariant item', 1, 1000, 1000);
         end if;
 
+        -- 9634 — o link rastreado da proposta e as aberturas contadas. A sessão
+        -- só LÊ (o servidor grava); a semente dá uma linha a cada org para o
+        -- cross-tenant valer porque o vizinho TEM linha, não porque está vazio.
+        if not exists (select 1 from public.crm_proposal_links where proposal_id = v_proposta) then
+          insert into public.crm_proposal_links (proposal_id, organization_id, token_hash)
+            values (v_proposta, v_org, md5(v_org::text || 'rls-invariant-link'));
+        end if;
+        if not exists (select 1 from public.crm_proposal_views where proposal_id = v_proposta) then
+          insert into public.crm_proposal_views (organization_id, proposal_id, visitante)
+            values (v_org, v_proposta, 'rls-invariant');
+        end if;
+
         -- 0772 (#3316) — a fila de proposta de campo do card lida num documento:
         -- o trecho e os valores sao o dado que a IA leu sobre a PESSOA, e a
         -- linha existe so ate alguem confirmar em revisao. Os DOIS tenants
@@ -849,6 +861,10 @@ export const TABLES = [
   // consistência contra crm_proposals.organization_id. Confirmado com o
   // insert do seed acima, que usa a mesma org nos dois lados.
   "crm_proposal_items",
+  // migration 9634 — o link rastreado da proposta (só o hash do token) e as
+  // aberturas contadas. Leitura org-scoped; a escrita é só do servidor.
+  "crm_proposal_links",
+  "crm_proposal_views",
   // 0227 — texto de sugestões: org + visibilidade da conversa por authenticated.
   "ai_reply_drafts",
   // migration 0349 — credenciais do trunk SIP por organizacao. Leitura e

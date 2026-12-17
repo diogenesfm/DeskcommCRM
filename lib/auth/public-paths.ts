@@ -275,6 +275,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   // site do cliente. A chave pública é o único dado da URL; a autoridade e a organização mora na rota
   // (`app/chat/[chave]/route.ts`). Âncora `$`: `/chat/` e sub-paths não nascem públicos de carona.
   /^\/chat\/wck_[A-Za-z0-9_-]{1,64}$/,
+  // O LINK RASTREADO DA PROPOSTA (migration 9634): o cliente abre `/p/prp_<43>` pela legenda do PDF,
+  // sem sessão. O token é o único dado da URL; a organização sai da linha achada pelo hash dele
+  // (`app/p/[token]/route.ts`). Forma exata do token e âncora `$`: nenhum sub-path nasce público.
+  /^\/p\/prp_[A-Za-z0-9_-]{43}$/,
   /^\/_next\//,
   /^\/favicon\.ico$/,
   // O ícone da aba (`app/icon.tsx`), que o `<head>` de TODA página pede —
