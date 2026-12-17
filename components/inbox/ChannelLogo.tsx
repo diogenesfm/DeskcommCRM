@@ -37,8 +37,8 @@ export function ChannelLogo({ channel, size = 18, className }: {
       // eslint-disable-next-line @next/next/no-img-element -- logo de bucket público, tamanho de ícone
       <img
         src={logoUrl}
-        alt={channel?.display_name ?? name}
-        title={channel?.display_name ?? name}
+        alt={name}
+        title={name}
         width={size}
         height={size}
         className={cn("shrink-0 rounded-full bg-background object-contain", className)}

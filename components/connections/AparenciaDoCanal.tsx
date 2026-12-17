@@ -138,7 +138,7 @@ export function AparenciaDoCanal({
                 aria-label={t("Escolher a cor")}
                 value={corValida ? corDigitada.toLowerCase() : "#000000"}
                 onChange={(e) => setCorDigitada(e.target.value)}
-                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-border bg-background p-1"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1"
               />
               <Input
                 id={`cor-do-canal-${channelId}`}
@@ -148,7 +148,7 @@ export function AparenciaDoCanal({
                 onChange={(e) => setCorDigitada(e.target.value.trim())}
               />
               <span
-                className="h-9 w-9 shrink-0 rounded border border-border bg-[color:var(--cor-canal)]"
+                className="h-9 w-9 shrink-0 rounded-md border border-border bg-[color:var(--cor-canal)]"
                 style={amostra}
                 aria-hidden
               />

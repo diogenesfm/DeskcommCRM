@@ -202,6 +202,8 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   { arquivo: "app/api/v1/marca/logo/route.ts", fronteira: "storage.chave-de-objeto" },
   // A foto do usuário: `<user_id>/<uuid>.<png|jpg>`, bucket próprio `user-photos`.
   { arquivo: "app/api/v1/me/foto/route.ts", fronteira: "storage.chave-de-objeto" },
+  // Logo do canal (migration 9633): `{org}/{canal}/{uuid}.{png|jpg}`, só uuids.
+  { arquivo: "app/api/v1/channel-sessions/[id]/logo/route.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/conversations/[id]/media/route.ts", fronteira: "storage.chave-de-objeto" },
   // O anexo do aviso à equipe (migration 9517): `{org}/avisos/{uuid}.{ext}` no
   // `whatsapp-media`, uuid gerado no servidor; copiado para a pasta da conversa no envio.
