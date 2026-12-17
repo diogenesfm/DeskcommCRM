@@ -47,14 +47,14 @@ Mostra as colunas Em andamento, Orçamento enviado, Agendou, Fechou, Não fechou
 - Contatos recebidos, vendas, taxa e receita por dia, semana ou mês e por canal. O período incompleto leva "*".
 - **Para onde vão os contatos**: Sem retorno (a equipe falou por último e o cliente não voltou), Em andamento, Orçamento enviado, Agendou, Fechou, Só pediu informação, Conversa abandonada (o cliente falou por último e ficou mais de 24 horas sem resposta) e Não fechou.
 
-### Aba Auditoria (pacote 2; critérios desde a 9633)
-- A nota de cada atendimento auditado, de 0 a 100, na faixa Bom, Regular ou Ruim, com a nota de cada critério e a justificativa, o tempo da primeira resposta, os achados e a próxima mensagem sugerida. Auditorias anteriores à 9633 aparecem com a nota de 0 a 10 multiplicada por 10.
+### Aba Auditoria (pacote 2; critérios desde a 9634)
+- A nota de cada atendimento auditado, de 0 a 100, na faixa Bom, Regular ou Ruim, com a nota de cada critério e a justificativa, o tempo da primeira resposta, os achados e a próxima mensagem sugerida. Auditorias anteriores à 9634 aparecem com a nota de 0 a 10 multiplicada por 10.
 - O resumo da semana: nota média e quantos bons, regulares e ruins; e a tabela por atendente (auditados, nota média e % por faixa).
 - "Revisar nota": o gestor troca a nota final, com motivo obrigatório; a nota revisada passa a valer nas médias, e a da IA continua visível.
 - As sugestões de melhoria do período, que podem ser marcadas como feitas ou descartadas.
 - O botão "Auditar agora", só para admin.
 
-### Aba Playbook (9633)
+### Aba Playbook (9634)
 - O texto do playbook de vendas, com um modelo por seções para começar (etapas, perguntas obrigatórias, objeções, o que nunca prometer, tom da marca).
 - "Salvar nova versão" cria uma versão; as anteriores ficam para consulta e podem voltar ao editor. Gestor e admin.
 
@@ -97,7 +97,7 @@ Por esse caminho, as regras de Configurações › Conversões enviam Agendament
 - **Sugestões da semana**: depois das notas, uma segunda chamada (`sugerir_melhorias`) recebe só os achados agregados e devolve de 3 a 5 sugestões.
 - **Onde fica**: em `auditorias_de_atendimento`, única por conversa e semana, e em `sugestoes_de_melhoria`.
 
-### 3.1 Playbook e critérios (migration 9633)
+### 3.1 Playbook e critérios (migration 9634)
 Desenho aprovado pelo dono em 16/12/2026.
 - **Playbook**: `playbooks_de_venda`, uma linha por versão, imutável (gatilho `fn_playbooks_de_venda_imutavel`). A ativa é a de maior número. Vai inteira no `system` do pedido, delimitada por `<playbook>`, com a instrução de que é régua e não ordem. Sem playbook, o modelo usa boas práticas de venda consultiva. A auditoria grava `playbook_versao`.
 - **Critérios** (`lib/followup-de-anuncios/criterios.ts`), nota de 0 a 10 cada:

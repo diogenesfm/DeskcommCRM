@@ -166,7 +166,7 @@ describe("follow-up de anúncios (migration 9520): gestor e admin da própria or
   });
 });
 
-describe("playbook de vendas (migration 9633): todo membro da própria organização lê; ninguém escreve direto", () => {
+describe("playbook de vendas (migration 9634): todo membro da própria organização lê; ninguém escreve direto", () => {
   const playbooks = async (user: string) =>
     (
       await comoPessoa(user, "select conteudo from playbooks_de_venda where organization_id in ($1,$2) order by conteudo", [org, OUTRA_ORG])

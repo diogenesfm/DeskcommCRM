@@ -1,5 +1,5 @@
 /**
- * O playbook de vendas da organização (`playbooks_de_venda`, migration 9633).
+ * O playbook de vendas da organização (`playbooks_de_venda`, migration 9634).
  * Versões imutáveis; a ativa é a de maior número. A auditoria lê a ativa e
  * grava o número da versão que usou.
  */

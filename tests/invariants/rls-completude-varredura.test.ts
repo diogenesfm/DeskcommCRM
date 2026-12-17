@@ -82,7 +82,7 @@ const PROVA_PROPRIA: readonly Excecao[] = [
   {
     tabela: "playbooks_de_venda",
     razao:
-      "tests/invariants/followup-de-anuncios.test.ts (migration 9633) — JWT authenticated de duas organizações: cada organização lê só o próprio playbook (controle positivo nos dois lados), o agent da mesma organização também lê; INSERT/UPDATE/DELETE diretos recusados até para admin; UPDATE recusado até para o service_role pelo gatilho fn_playbooks_de_venda_imutavel (versão salva não muda).",
+      "tests/invariants/followup-de-anuncios.test.ts (migration 9634) — JWT authenticated de duas organizações: cada organização lê só o próprio playbook (controle positivo nos dois lados), o agent da mesma organização também lê; INSERT/UPDATE/DELETE diretos recusados até para admin; UPDATE recusado até para o service_role pelo gatilho fn_playbooks_de_venda_imutavel (versão salva não muda).",
   },
   ...["situacoes_dos_contatos", "followup_de_anuncios_config", "auditorias_de_atendimento", "sugestoes_de_melhoria"].map((tabela) => ({
     tabela,

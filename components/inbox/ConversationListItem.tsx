@@ -6,11 +6,13 @@ import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
 import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
 import { useT } from "@/hooks/i18n/useT";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 
 import { BellSlash, Check, Robot, Sparkle, Star, UsersThree, PushPin } from "@/lib/ui/icons";
 import { estaSilenciada } from "@/lib/inbox/conversa-do-usuario";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
+import { aparenciaDoCanal } from "@/lib/channels/aparencia";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -304,6 +306,8 @@ export function ConversationListItem({
   // nome E sem número o badge continua não existindo, como estava.
   const canal = conversation.channel_sessions ?? null;
   const rotuloCanal = rotuloDoCanalDaConversa(canal, t);
+  // Cor do canal (docs/specs/cor-e-logo-do-canal.md): só `#RRGGBB` passa.
+  const corDoCanal = aparenciaDoCanal(canal).cor;
 
   /**
    * A CONVERSA MARCADA COMO EXEMPLO PARA O AGENTE (#3006).
@@ -405,6 +409,16 @@ export function ConversationListItem({
       >
       {isSelected && (
         <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" aria-hidden />
+      )}
+      {/* A FAIXA DO CANAL: a cor que o administrador deu ao número em Conexões.
+          Selecionada, vale a faixa de seleção acima — as duas juntas brigariam. */}
+      {!isSelected && corDoCanal && (
+        <span
+          className="absolute inset-y-0 left-0 w-1 bg-[color:var(--cor-canal)]"
+          style={{ "--cor-canal": corDoCanal } as CSSProperties}
+          aria-hidden
+          data-testid="faixa-do-canal"
+        />
       )}
       <div className="relative shrink-0">
         <Avatar className="h-10 w-10">
@@ -603,13 +617,12 @@ export function ConversationListItem({
                 lista (critério de aceite: layout utilizável com nomes maiores).
                 O `title` devolve o texto inteiro para quem passa o mouse. */}
             {mostrarCanal && rotuloCanal && (
-              <Badge
-                variant="outline"
-                className="h-4 min-w-0 max-w-[9rem] gap-1 truncate px-1.5 text-[10px] font-normal text-text-muted"
+              <SeloDoCanal
+                canal={canal}
+                rotulo={rotuloCanal}
                 title={`${t("Entrou por")} ${rotuloCanal}`}
-              >
-                <span className="truncate">{rotuloCanal}</span>
-              </Badge>
+                className={cn("gap-1 font-normal", !corDoCanal && "text-text-muted")}
+              />
             )}
             {c?.is_blocked && (
               <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">

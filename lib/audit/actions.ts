@@ -430,6 +430,9 @@ export const AUDIT_ACTIONS = [
   // Rótulo interno do canal (channel_sessions.display_name); nada vai ao
   // provedor. Emitida por app/api/v1/channel-sessions/[id]/name.
   "channel.renamed",
+  // Cor e logo do canal na lista de conversas (migration 9633). Emitida por
+  // app/api/v1/channel-sessions/[id]/aparencia e .../[id]/logo.
+  "channel.appearance_updated",
   // Funil de entrada do número (migration 9430): onde a conversa nova daquele
   // número vira negócio. Emitida por app/api/v1/channel-sessions/[id]/entrada.
   "channel.entry_pipeline_changed",
@@ -1815,7 +1818,7 @@ export const AUDIT_ACTIONS = [
   "followup.config_updated",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
-  // Playbook de vendas (migration 9633): versão e tamanho, nunca o texto. A
+  // Playbook de vendas (migration 9634): versão e tamanho, nunca o texto. A
   // revisão da nota: nota da IA e nota revisada, nunca o motivo (pode citar o cliente).
   "followup.playbook_salvo",
   "followup.auditoria_revisada",

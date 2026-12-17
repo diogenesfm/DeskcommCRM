@@ -92,7 +92,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     atendente: (a.atendente_user_id ? nomes.get(a.atendente_user_id) : null) ?? a.conversations?.assigned_to_user_name ?? null,
     atendente_user_id: a.atendente_user_id,
     nota: a.nota,
-    // Auditoria antiga (antes da 9633) só tem a nota de 0 a 10.
+    // Auditoria antiga (antes da 9634) só tem a nota de 0 a 10.
     nota_final: a.nota_final ?? a.nota * 10,
     nota_revisada: a.nota_revisada,
     motivo_da_revisao: a.motivo_da_revisao,
