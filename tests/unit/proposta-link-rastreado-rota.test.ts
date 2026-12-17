@@ -101,6 +101,15 @@ describe("GET /p/<token> — link rastreado da proposta", () => {
     expect(m.download).not.toHaveBeenCalled();
   });
 
+  it("falha inesperada mostra página de erro com o mesmo ID do log", async () => {
+    m.abrir.mockRejectedValue(new Error("banco fora"));
+    const r = await GET(pedido(), params());
+    expect(r.status).toBe(500);
+    expect(r.headers.get("content-type")).toContain("text/html");
+    expect(r.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await r.text()).not.toContain(TOKEN);
+  });
+
   it("o limite por IP bloqueia antes de qualquer consulta", async () => {
     m.rate.mockResolvedValue({ allowed: false });
     const r = await GET(pedido(), params());

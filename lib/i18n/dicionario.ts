@@ -19973,6 +19973,8 @@ export const DICIONARIO: Traducoes = {
   "Ela foi cancelada ou substituída por uma versão nova. Fale com quem enviou para receber a proposta atual.": { es: "Fue cancelada o reemplazada por una versión nueva. Habla con quien te la envió para recibir la propuesta actual." },
   "Aberta pelo cliente {vezes}× · última em {quando}": { es: "Abierta por el cliente {vezes}× · última el {quando}" },
   "Ainda não aberta pelo link": { es: "Aún no abierta por el enlace" },
+  "Não foi possível abrir a proposta agora": { es: "No fue posible abrir la propuesta ahora" },
+  "Tente de novo em alguns minutos. Se continuar, avise quem enviou o link.": { es: "Inténtalo de nuevo en unos minutos. Si sigue igual, avisa a quien te envió el enlace." },
   "Cliente abriu a proposta": { es: "El cliente abrió la propuesta" },
   "Quando o cliente abrir a proposta pela primeira vez": { es: "Cuando el cliente abra la propuesta por primera vez" },
   "A IA rascunhou esta proposta — confirme o modelo sugerido (ou escolha outro) e confira se todos os itens têm preço antes de enviar.": {

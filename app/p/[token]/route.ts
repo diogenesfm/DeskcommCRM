@@ -16,16 +16,18 @@
  * MESMA página de "não encontrada". Proposta cancelada ou substituída tem
  * página própria, para o cliente saber que deve pedir a versão nova.
  */
+import { randomUUID } from "node:crypto";
+
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { fail } from "@/lib/api/wrappers";
 import { env } from "@/lib/env";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
-import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaDoAviso } from "@/lib/i18n/idioma-do-aviso";
-import type { Idioma } from "@/lib/i18n/idiomas";
 import { logger } from "@/lib/logger";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { abrirProposta } from "@/lib/propostas/abertura-da-proposta";
 import { FORMATO_DO_TOKEN, ehRoboDePrevia, resumoDoVisitante } from "@/lib/propostas/link-rastreado";
+import { paginaDeErro, paginaIndisponivel, paginaNaoEncontrada } from "@/lib/propostas/pagina-do-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -34,49 +36,18 @@ export const dynamic = "force-dynamic";
 const LIMITE_POR_IP = 30;
 const JANELA_SEGUNDOS = 60;
 
-const CABECALHOS_DA_PAGINA = {
-  "Content-Type": "text/html; charset=utf-8",
-  "Cache-Control": "no-store",
-  "Referrer-Policy": "no-referrer",
-  "X-Content-Type-Options": "nosniff",
-  "X-Robots-Tag": "noindex, nofollow",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
-};
-
-function pagina(titulo: string, texto: string, idioma: Idioma): string {
-  const lang = idioma === "pt-BR" ? "pt-BR" : idioma;
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${titulo}</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#f6f7f9;color:#1f2933}main{max-width:26rem;padding:2rem;text-align:center}h1{font-size:1.25rem;margin:0 0 .75rem}p{margin:0;line-height:1.5;color:#52606d}</style></head><body><main><h1>${titulo}</h1><p>${texto}</p></main></body></html>`;
-}
-
-function naoEncontrada(status = 404, idioma: Idioma = "pt-BR", extra: Record<string, string> = {}): Response {
-  return new Response(
-    pagina(
-      traduzir("Proposta não encontrada", idioma),
-      traduzir("Este link não abre nenhuma proposta. Confira se copiou o endereço inteiro ou peça um novo link a quem enviou.", idioma),
-      idioma,
-    ),
-    { status, headers: { ...CABECALHOS_DA_PAGINA, ...extra } },
-  );
-}
-
-function indisponivel(idioma: Idioma): Response {
-  return new Response(
-    pagina(
-      traduzir("Esta proposta não está mais disponível", idioma),
-      traduzir("Ela foi cancelada ou substituída por uma versão nova. Fale com quem enviou para receber a proposta atual.", idioma),
-      idioma,
-    ),
-    { status: 410, headers: CABECALHOS_DA_PAGINA },
-  );
-}
-
 async function atender(req: Request, token: string, contar: boolean): Promise<Response> {
   try {
     const ip = ipDoCliente(req.headers);
     const teto = await checkRateLimit(`proposta:link:ip:${ip ?? "sem-ip"}`, LIMITE_POR_IP, JANELA_SEGUNDOS);
-    if (!teto.allowed) return naoEncontrada(429, "pt-BR", { "Retry-After": String(JANELA_SEGUNDOS) });
+    // Quem estoura o teto é robô ou ataque, não o cliente: resposta de máquina.
+    if (!teto.allowed) {
+      return fail("rate_limited", "Muitas aberturas seguidas. Tente em um minuto.", 429, {
+        headers: { "Retry-After": String(JANELA_SEGUNDOS) },
+      });
+    }
 
-    if (!FORMATO_DO_TOKEN.test(token)) return naoEncontrada();
+    if (!FORMATO_DO_TOKEN.test(token)) return paginaNaoEncontrada();
 
     const userAgent = req.headers.get("user-agent");
     const visitante =
@@ -86,14 +57,14 @@ async function atender(req: Request, token: string, contar: boolean): Promise<Re
 
     const admin = createAdminClient();
     const resultado = await abrirProposta(admin, token, visitante);
-    if (resultado.estado === "nao_encontrada") return naoEncontrada();
+    if (resultado.estado === "nao_encontrada") return paginaNaoEncontrada();
 
     const { proposta } = resultado;
     const ligadas = await capacidadesDaOrganizacao(admin, proposta.organizationId);
-    if (!ligadas.includes("propostas")) return naoEncontrada();
+    if (!ligadas.includes("propostas")) return paginaNaoEncontrada();
 
     const idioma = await idiomaDoAviso(admin, proposta.organizationId);
-    if (resultado.estado === "indisponivel") return indisponivel(idioma);
+    if (resultado.estado === "indisponivel") return paginaIndisponivel(idioma);
 
     const { data: arquivo, error } = await admin.storage.from("propostas").download(proposta.pdfPath as string);
     if (error || !arquivo) {
@@ -101,7 +72,7 @@ async function atender(req: Request, token: string, contar: boolean): Promise<Re
         proposal_id: proposta.propostaId,
         error: error?.message ?? "sem_arquivo",
       });
-      return naoEncontrada(404, idioma);
+      return paginaNaoEncontrada(idioma);
     }
 
     const nome = proposta.numero && proposta.ano
@@ -120,11 +91,14 @@ async function atender(req: Request, token: string, contar: boolean): Promise<Re
       },
     });
   } catch (erro) {
-    // Sem o token no log: ele abre a proposta do cliente.
+    // Mesma promessa do `fail()` (#3971): o ID que vai no cabeçalho é o da
+    // linha do log. Sem o token no log: ele abre a proposta do cliente.
+    const requestId = randomUUID();
     logger.error("[proposta.link] erro ao abrir o link da proposta", {
+      request_id: requestId,
       error: erro instanceof Error ? erro.message : String(erro),
     });
-    return naoEncontrada(500);
+    return paginaDeErro(requestId);
   }
 }
 
