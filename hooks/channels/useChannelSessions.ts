@@ -5,6 +5,9 @@ import { apiClient } from "@/lib/api/client";
 
 export interface ChannelSession {
   id: string;
+  /** Cor do canal (#RRGGBB) e caminho do logo; lidos por `aparenciaDoCanal` (lib/channels/aparencia). */
+  cor?: string | null;
+  logo_caminho?: string | null;
   provider?: string;
   /**
    * Nome da sessão no transporte. NULL no canal oficial, que não tem sessão a
