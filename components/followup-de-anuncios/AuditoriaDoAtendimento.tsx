@@ -1,13 +1,16 @@
 "use client";
 /**
- * Aba Auditoria: a nota de cada atendimento da semana, os achados, a próxima
- * mensagem sugerida e as sugestões de melhoria (pacote 2 do follow-up).
+ * Aba Auditoria: a nota de cada atendimento da semana (0 a 100, por critério,
+ * com a revisão do gestor), o resumo por atendente, os achados, a próxima
+ * mensagem sugerida e as sugestões de melhoria (seção 3 e 3.1 do desenho).
  */
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
+import { faixaDaNota, ROTULO_DA_FAIXA, ROTULO_DO_CRITERIO, type Faixa } from "@/lib/followup-de-anuncios/criterios";
 import { ROTULO_DO_ACHADO } from "@/lib/followup-de-anuncios/vocabulario";
 import { api, type AuditoriaDaApi } from "./api";
 import { EtiquetaDoCanal } from "./ListaDoFollowup";
@@ -22,10 +25,98 @@ function tempo(segundos: number | null): string {
   return `${h} h ${min % 60} min`;
 }
 
-function corDaNota(nota: number): string {
-  if (nota >= 8) return "bg-success-bg text-success-fg";
-  if (nota >= 5) return "bg-warning-bg text-warning-fg";
-  return "bg-error-bg text-error-fg";
+const COR_DA_FAIXA: Record<Faixa, string> = {
+  bom: "bg-success-bg text-success-fg",
+  regular: "bg-warning-bg text-warning-fg",
+  ruim: "bg-error-bg text-error-fg",
+};
+
+type Auditoria = AuditoriaDaApi["auditorias"][number];
+
+/** A nota que vale: a revisada pelo gestor, se houver; senão a da IA. */
+function notaQueVale(a: Auditoria): number {
+  return a.nota_revisada ?? a.nota_final;
+}
+
+interface ResumoDoAtendente {
+  nome: string;
+  auditados: number;
+  media: number;
+  faixas: Record<Faixa, number>;
+}
+
+function resumoPorAtendente(auditorias: Auditoria[], semNome: string, agente: string): ResumoDoAtendente[] {
+  const grupos = new Map<string, ResumoDoAtendente & { soma: number }>();
+  for (const a of auditorias) {
+    const nome = a.autor === "agente" ? agente : (a.atendente ?? semNome);
+    const g = grupos.get(nome) ?? { nome, auditados: 0, media: 0, soma: 0, faixas: { bom: 0, regular: 0, ruim: 0 } };
+    const nota = notaQueVale(a);
+    g.auditados++;
+    g.soma += nota;
+    g.faixas[faixaDaNota(nota)]++;
+    grupos.set(nome, g);
+  }
+  return [...grupos.values()]
+    .map(({ soma, ...g }) => ({ ...g, media: soma / g.auditados }))
+    .sort((a, b) => b.media - a.media);
+}
+
+function pct(n: number, total: number): string {
+  return total ? `${Math.round((n / total) * 100)}%` : "-";
+}
+
+function Revisao({ a, aoSalvar }: { a: Auditoria; aoSalvar: () => Promise<void> }) {
+  const t = useT();
+  const [aberta, setAberta] = useState(false);
+  const [nota, setNota] = useState(String(a.nota_revisada ?? a.nota_final));
+  const [motivo, setMotivo] = useState(a.nota_revisada !== null ? (a.motivo_da_revisao ?? "") : "");
+  const [salvando, setSalvando] = useState(false);
+
+  const enviar = async (corpo: { nota: number; motivo: string } | { nota: null }) => {
+    setSalvando(true);
+    try {
+      await api.revisarNota(a.id, corpo);
+      setAberta(false);
+      await aoSalvar();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("Não foi possível concluir agora."));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (!aberta) {
+    return (
+      <Button size="sm" variant="ghost" className="h-7 self-start" onClick={() => setAberta(true)}>
+        {a.nota_revisada !== null ? t("Alterar revisão") : t("Revisar nota")}
+      </Button>
+    );
+  }
+  const valor = Number(nota);
+  const valida = Number.isInteger(valor) && valor >= 0 && valor <= 100 && motivo.trim().length > 0;
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-md border border-border p-2">
+      <label className="flex flex-col gap-1 text-xs text-text-muted">
+        {t("Nota (0 a 100)")}
+        <Input type="number" min={0} max={100} className="h-8 w-24" value={nota} onChange={(e) => setNota(e.target.value)} />
+      </label>
+      <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-xs text-text-muted">
+        {t("Motivo")}
+        <Input className="h-8" maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+      </label>
+      <Button size="sm" className="h-8" disabled={!valida || salvando} onClick={() => void enviar({ nota: valor, motivo: motivo.trim() })}>
+        {t("Salvar")}
+      </Button>
+      {a.nota_revisada !== null ? (
+        <Button size="sm" variant="outline" className="h-8" disabled={salvando} onClick={() => void enviar({ nota: null })}>
+          {t("Voltar à nota da IA")}
+        </Button>
+      ) : null}
+      <Button size="sm" variant="ghost" className="h-8" onClick={() => setAberta(false)}>
+        {t("Cancelar")}
+      </Button>
+    </div>
+  );
 }
 
 function semanaBr(iso: string): string {
@@ -79,7 +170,10 @@ export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }
   if (erro) return <p className="text-sm text-destructive">{erro}</p>;
   if (!dados) return <p className="text-sm text-text-muted">{t("Carregando…")}</p>;
 
-  const media = dados.auditorias.length ? dados.auditorias.reduce((s, a) => s + a.nota, 0) / dados.auditorias.length : null;
+  const media = dados.auditorias.length ? dados.auditorias.reduce((s, a) => s + notaQueVale(a), 0) / dados.auditorias.length : null;
+  const faixas: Record<Faixa, number> = { bom: 0, regular: 0, ruim: 0 };
+  for (const a of dados.auditorias) faixas[faixaDaNota(notaQueVale(a))]++;
+  const porAtendente = resumoPorAtendente(dados.auditorias, t("Sem atendente"), t("Agente de IA"));
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,16 +197,56 @@ export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }
         ) : null}
         {media !== null ? (
           <span className="text-sm text-text-muted">
-            {t("Nota média")}: <strong>{media.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> · {dados.auditorias.length}{" "}
-            {t("conversas")}
+            {t("Nota média")}: <strong>{Math.round(media)}/100</strong> · {dados.auditorias.length} {t("conversas")} ·{" "}
+            <span className="text-success">
+              {faixas.bom} {t(ROTULO_DA_FAIXA.bom).toLowerCase()}
+            </span>{" "}
+            ·{" "}
+            <span className="text-warning">
+              {faixas.regular} {t(ROTULO_DA_FAIXA.regular).toLowerCase()}
+            </span>{" "}
+            ·{" "}
+            <span className="text-destructive">
+              {faixas.ruim} {t(ROTULO_DA_FAIXA.ruim).toLowerCase()}
+            </span>
           </span>
         ) : null}
       </div>
 
       {!dados.semana ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
-          {t("Nenhuma auditoria ainda. Ligue a auditoria semanal em Configurar, ou clique em Auditar agora. Ela usa a chave da Anthropic de IA › Provedores.")}
+          {t("Nenhuma auditoria ainda. Escreva o playbook na aba Playbook, ligue a auditoria semanal em Configurar ou clique em Auditar agora. O provedor e o modelo saem de IA › Provedores, no ponto \"Auditar o atendimento\".")}
         </p>
+      ) : null}
+
+      {porAtendente.length ? (
+        <section className="flex flex-col gap-2 rounded-lg border border-border p-4">
+          <h2 className="font-semibold">{t("Por atendente")}</h2>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-medium">{t("Atendente")}</th>
+                <th className="py-1 pr-3 font-medium">{t("Auditados")}</th>
+                <th className="py-1 pr-3 font-medium">{t("Nota média")}</th>
+                <th className="py-1 pr-3 font-medium">{t(ROTULO_DA_FAIXA.bom)}</th>
+                <th className="py-1 pr-3 font-medium">{t(ROTULO_DA_FAIXA.regular)}</th>
+                <th className="py-1 font-medium">{t(ROTULO_DA_FAIXA.ruim)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {porAtendente.map((g) => (
+                <tr key={g.nome} className="border-t border-border">
+                  <td className="py-1 pr-3">{g.nome}</td>
+                  <td className="py-1 pr-3">{g.auditados}</td>
+                  <td className="py-1 pr-3 font-semibold">{Math.round(g.media)}</td>
+                  <td className="py-1 pr-3">{pct(g.faixas.bom, g.auditados)}</td>
+                  <td className="py-1 pr-3">{pct(g.faixas.regular, g.auditados)}</td>
+                  <td className="py-1">{pct(g.faixas.ruim, g.auditados)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       ) : null}
 
       {dados.sugestoes.length ? (
@@ -152,20 +286,57 @@ export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }
         <section className="flex flex-col gap-2">
           <h2 className="font-semibold">{t("Atendimentos auditados")}</h2>
           <ul className="flex flex-col gap-2">
-            {dados.auditorias.map((a) => (
+            {[...dados.auditorias].sort((x, y) => notaQueVale(x) - notaQueVale(y)).map((a) => (
               <li key={a.id} className="flex flex-col gap-2 rounded-lg border border-border p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${corDaNota(a.nota)}`}>{a.nota}/10</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${COR_DA_FAIXA[faixaDaNota(notaQueVale(a))]}`}>
+                    {notaQueVale(a)}/100 · {t(ROTULO_DA_FAIXA[faixaDaNota(notaQueVale(a))])}
+                  </span>
+                  {a.nota_revisada !== null ? (
+                    <span className="text-xs text-text-muted">
+                      {t("revisada")} ({t("IA")}: {a.nota_final})
+                    </span>
+                  ) : null}
                   <Link href={`/app/inbox/${a.conversation_id}`} className="font-medium hover:underline">
                     {a.nome}
                   </Link>
                   <EtiquetaDoCanal canal={a.canal} />
-                  {a.atendente ? <span className="text-xs text-text-muted">{a.atendente}</span> : null}
+                  {a.autor === "agente" ? (
+                    <span className="text-xs text-text-muted">{t("Agente de IA")}</span>
+                  ) : a.atendente ? (
+                    <span className="text-xs text-text-muted">
+                      {a.atendente}
+                      {a.autor === "misto" ? ` + ${t("Agente de IA")}` : ""}
+                    </span>
+                  ) : null}
                   <span className="text-xs text-text-muted">
                     {t("Primeira resposta")}: {tempo(a.primeira_resposta_segundos)}
                   </span>
                 </div>
                 {a.resumo ? <p>{a.resumo}</p> : null}
+                {a.criterios.length ? (
+                  <ul className="grid gap-1 sm:grid-cols-2">
+                    {a.criterios.map((k) => (
+                      <li key={k.criterio} className="text-xs">
+                        <span className="font-medium">
+                          {t(ROTULO_DO_CRITERIO[k.criterio] ?? k.criterio)}: {k.nota}/10
+                        </span>
+                        {k.justificativa ? <span className="text-text-muted"> · {k.justificativa}</span> : null}
+                        {k.evidencias?.length ? (
+                          <span className="text-text-muted">
+                            {" "}
+                            ({k.evidencias.length} {k.evidencias.length === 1 ? t("mensagem") : t("mensagens")})
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {a.nota_revisada !== null && a.motivo_da_revisao ? (
+                  <p className="text-xs">
+                    <span className="font-medium">{t("Motivo da revisão")}:</span> {a.motivo_da_revisao}
+                  </p>
+                ) : null}
                 {a.achados.length ? (
                   <ul className="flex flex-col gap-1">
                     {a.achados.map((x, i) => (
@@ -183,6 +354,7 @@ export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }
                     <span className="font-medium">{t("Próxima mensagem sugerida")}:</span> {a.proxima_mensagem}
                   </p>
                 ) : null}
+                <Revisao a={a} aoSalvar={carregar} />
               </li>
             ))}
           </ul>

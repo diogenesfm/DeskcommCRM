@@ -333,7 +333,7 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     id: "auditoria_de_atendimento",
     rotulo: "Auditar o atendimento",
     oQueFaz:
-      "Lê as conversas da semana e dá a cada atendimento uma nota de 0 a 10, os achados e a próxima mensagem sugerida, na aba Auditoria do Follow-up.",
+      "Lê as conversas da semana com o playbook de vendas da empresa e dá a cada atendimento nota por critério (com justificativa e as mensagens que a comprovam), a nota final de 0 a 100, os achados e a próxima mensagem sugerida, na aba Auditoria do Follow-up.",
     papel: "entender",
     exige: { tools: true },
     emissor: "lib/followup-de-anuncios/auditoria.ts",
