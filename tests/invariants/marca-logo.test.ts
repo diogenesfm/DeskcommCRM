@@ -210,17 +210,19 @@ describe("o bucket público é UM, e é o dos logos", () => {
     expect(linha).toBe("true|524288|image/png,image/jpeg");
   });
 
-  it("NENHUM outro bucket é público além dos dois declarados — a exceção continua sendo exceção", () => {
+  it("NENHUM outro bucket é público além dos declarados — a exceção continua sendo exceção", () => {
     // Sem este caso, "o bucket público é só o de logos" é prosa. Com ele, tornar
     // `whatsapp-media` público (que exporia o histórico de todos os clientes)
     // reprova o CI.
     //
     // `user-photos` é a segunda exceção, também declarada (migration 9516): foto de
     // perfil de quem usa o sistema, provada em `foto-do-usuario.test.ts`.
+    // `channel-logos` é a terceira (migration 9633): o logo de cada número na lista de
+    // conversas, só PNG/JPG, só o `service_role` escreve (docs/specs/cor-e-logo-do-canal.md).
     const publicos = lastLine(
       sql(`select coalesce(string_agg(id, ',' order by id), 'NENHUM') from storage.buckets where public;`),
     );
-    expect(publicos).toBe("brand-logos,user-photos");
+    expect(publicos).toBe("brand-logos,channel-logos,user-photos");
   });
 
   it("NENHUMA policy de `storage.objects` nomeia o bucket — escrita só por service_role", () => {

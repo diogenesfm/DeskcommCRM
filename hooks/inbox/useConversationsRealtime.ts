@@ -66,6 +66,9 @@ export interface ChannelSummary {
    */
   provider: string | null;
   social_platform?: string | null;
+  /** Cor do canal (#RRGGBB) e caminho do logo no bucket; a tela lê pelo `aparenciaDoCanal` (lib/channels/aparencia). */
+  cor?: string | null;
+  logo_caminho?: string | null;
 }
 
 export type ConversationWithContact = Conversation & {

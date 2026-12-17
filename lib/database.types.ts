@@ -5643,6 +5643,7 @@ export type Database = {
           archived_at: string | null;
           consecutive_health_fails: number;
           conversa_nova_cria_negocio: boolean;
+          cor: string | null
           created_at: string;
           created_by: string | null;
           daily_message_limit: number;
@@ -5664,6 +5665,7 @@ export type Database = {
           meta_webhook_override_em: string | null;
           meta_webhook_override_erro: string | null;
           meta_webhook_override_uri: string | null;
+          logo_caminho: string | null
           metadata: NonNullable<Json>;
           organization_id: string;
           phone_number: string | null;
@@ -5690,6 +5692,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          cor?: string | null
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -5711,6 +5714,7 @@ export type Database = {
           meta_webhook_override_em?: string | null;
           meta_webhook_override_erro?: string | null;
           meta_webhook_override_uri?: string | null;
+          logo_caminho?: string | null
           metadata?: NonNullable<Json>;
           organization_id: string;
           phone_number?: string | null;
@@ -5736,6 +5740,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          cor?: string | null
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -5757,6 +5762,7 @@ export type Database = {
           meta_webhook_override_em?: string | null;
           meta_webhook_override_erro?: string | null;
           meta_webhook_override_uri?: string | null;
+          logo_caminho?: string | null
           metadata?: NonNullable<Json>;
           organization_id?: string;
           phone_number?: string | null;

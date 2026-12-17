@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
 import { ItensDeSincronizacao } from "@/components/inbox/ItensDeSincronizacao";
 import { canalSincronizaComOCelular } from "@/lib/channels/capabilities";
 import { Phone, MagnifyingGlass, DotsThree, Pause, Archive, EyeSlash, UserCircle, UsersThree, Robot, Check, DownloadSimple, CalendarCheck, IdentificationCard } from "@/lib/ui/icons";
@@ -442,14 +443,12 @@ export function ConversationHeader({
               não-WA) não há rótulo nenhum e esta barra fica exatamente como
               estava — o badge é acréscimo, não substituição. */}
           {rotuloCanal && (
-            <Badge
-              variant="outline"
-              className="h-4 min-w-0 max-w-[9rem] truncate px-1.5 text-[10px]"
+            <SeloDoCanal
+              canal={conversation.channel_sessions}
+              rotulo={rotuloCanal}
               title={`${t("Entrou por")} ${rotuloCanal}`}
-              data-testid="canal-da-conversa"
-            >
-              <span className="truncate">{rotuloCanal}</span>
-            </Badge>
+              testId="canal-da-conversa"
+            />
           )}
           {ehAdminDaOrg && <SeloDeAcessoAdministrativo conversationId={conversation.id} />}
         </div>
