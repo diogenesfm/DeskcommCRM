@@ -320,6 +320,12 @@ export interface ActiveOrg {
    */
   modulos_conectados?: readonly { slug: string; titulo: string }[];
   /**
+   * Permissões por cargo e por pessoa NESTA organização (docs/specs/permissoes-por-cargo.md).
+   * Só o layout de `/app` preenche; ausente = o menu segue só o papel, como antes.
+   * Apresentação: quem decide é a porta em `proxy.ts`.
+   */
+  permissoes?: import("@/lib/permissoes/ler").MinhasPermissoes | null;
+  /**
    * O que ESTA organização definiu para si — CAMPO A CAMPO, e só o que ela
    * mesma definiu.
    *

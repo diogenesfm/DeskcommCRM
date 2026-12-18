@@ -99,6 +99,12 @@ const DESTINO = {
     texto: "Conectar um canal",
     href: "/app/connections",
   },
+  // Todos abrem Conexões para reconectar o número que já estava ligado; canal
+  // NOVO é do Gerente e do Administrador (docs/specs/permissoes-por-cargo.md).
+  reconectar: {
+    texto: "Reconectar um número que caiu",
+    href: "/app/connections",
+  },
 } as const satisfies Record<string, PoderDoPapel>;
 
 /** O que TODO papel humano enxerga — por isso é a base, não uma repetição. */
@@ -112,15 +118,15 @@ export const AJUDA_POR_PAPEL: Record<
   viewer: {
     papel: "viewer",
     resumo: "Acompanha o que a equipe já fez. Não configura a operação.",
-    poderes: ACOMPANHA,
-    limites: [DESTINO.agentes, DESTINO.etapas, DESTINO.conexoes],
+    poderes: [...ACOMPANHA, DESTINO.reconectar],
+    limites: [DESTINO.agentes, DESTINO.etapas],
   },
   // O Atendente ganha os casos em que a IA passou para uma pessoa.
   agent: {
     papel: "agent",
     resumo: "Atende no Inbox e responde o que está na fila.",
-    poderes: [...ACOMPANHA, DESTINO.casos],
-    limites: [DESTINO.agentes, DESTINO.etapas, DESTINO.conexoes],
+    poderes: [...ACOMPANHA, DESTINO.casos, DESTINO.reconectar],
+    limites: [DESTINO.agentes, DESTINO.etapas],
   },
   // O Gerente monta o agente e ajusta o vocabulário da operação.
   manager: {
@@ -132,8 +138,9 @@ export const AJUDA_POR_PAPEL: Record<
       DESTINO.agentes,
       DESTINO.conhecimento,
       DESTINO.etapas,
+      DESTINO.conexoes,
     ],
-    limites: [DESTINO.conexoes],
+    limites: [],
   },
   // O Administrador alcança tudo dentro da empresa; os limites dele são de
   // PLATAFORMA (atualizar a instalação), que não é papel de tenant.

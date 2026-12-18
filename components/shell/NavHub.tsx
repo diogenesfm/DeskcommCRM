@@ -1,4 +1,5 @@
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
+import type { MinhasPermissoes } from "@/lib/permissoes/ler";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
@@ -24,6 +25,8 @@ interface NavHubProps {
   modulosLigados: readonly ModuloOpcional[];
   /** Capacidades que a organização ligou. Ausente = o hub não filtra por capacidade. */
   capacidadesLigadas?: readonly CapacidadeDaOrganizacao[];
+  /** Permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md); ausente = só o papel. */
+  permissoes?: MinhasPermissoes | null;
   group: NavGroupId;
   isPlatformAdmin: boolean;
   role: Role | null;
@@ -81,11 +84,12 @@ export function NavHub({
   interfaceSettings,
   modulosLigados,
   capacidadesLigadas,
+  permissoes,
   locale = IDIOMA_PADRAO,
   extensionGuides = [],
   extensionsUnavailable = false,
 }: NavHubProps) {
-  const secoes = hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
+  const secoes = hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas, permissoes);
 
   return (
     <div className="flex h-full flex-col gap-8 p-6">

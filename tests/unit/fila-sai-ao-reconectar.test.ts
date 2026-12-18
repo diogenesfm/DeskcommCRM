@@ -226,6 +226,7 @@ describe("o consumidor: a conexão voltou, a fila da pessoa sai", () => {
 
     const r = await tratarFilaAoReconectar(evento({ channel_session_id: SESSION, from_status: "STOPPED", to_status: "WORKING" }), {
       admin: banco.admin as never,
+      conferirNumero: async () => "sem_referencia",
       agora: () => AGORA,
       pedir,
     });
@@ -251,6 +252,7 @@ describe("o consumidor: a conexão voltou, a fila da pessoa sai", () => {
     const pedir = vi.fn(async () => {});
     const r = await tratarFilaAoReconectar(evento({ channel_session_id: SESSION, from_status: "WORKING", to_status: "STOPPED" }), {
       admin: banco.admin as never,
+      conferirNumero: async () => "sem_referencia",
       pedir,
     });
     expect(r).toMatchObject({ status: "skipped", detail: "nao_e_volta_da_conexao" });
@@ -261,10 +263,32 @@ describe("o consumidor: a conexão voltou, a fila da pessoa sai", () => {
     const banco = bancoFalso([], { message: "rede" });
     const r = await tratarFilaAoReconectar(evento({ channel_session_id: SESSION, from_status: "STOPPED", to_status: "WORKING" }), {
       admin: banco.admin as never,
+      conferirNumero: async () => "sem_referencia",
       agora: () => AGORA,
       pedir: vi.fn(),
     });
     expect(r).toMatchObject({ status: "retry", retry_at: new Date(AGORA + 30_000).toISOString() });
+  });
+
+  it("conexão ligada a OUTRO número não reenvia nada (docs/specs/permissoes-por-cargo.md)", async () => {
+    const lidas: string[] = [];
+    const admin = {
+      from: (tabela: string) => {
+        lidas.push(tabela);
+        const q: Record<string, unknown> = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null, error: null }) };
+        return q;
+      },
+    };
+    const pedir = vi.fn(async () => {});
+    const r = await tratarFilaAoReconectar(evento({ channel_session_id: SESSION, from_status: "SCAN_QR_CODE", to_status: "WORKING" }), {
+      admin: admin as never,
+      agora: () => AGORA,
+      pedir,
+      conferirNumero: async () => "diferente",
+    });
+    expect(r).toMatchObject({ status: "skipped", detail: "outro_numero" });
+    expect(pedir).not.toHaveBeenCalled();
+    expect(lidas).not.toContain("messages");
   });
 
   it("está registrado para o evento da conexão e pula organização parada", () => {

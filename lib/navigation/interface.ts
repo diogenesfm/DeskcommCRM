@@ -4,6 +4,8 @@ import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { NAV_CATALOG, type NavMetadata, type NavDestinationId } from "./catalogo";
+import { nivelDe, type MinhasPermissoes } from "@/lib/permissoes/ler";
+import { ACAO_ADICIONAR_CANAL, ACAO_RECONECTAR } from "@/lib/permissoes/recursos";
 
 const ids = NAV_CATALOG.map((d) => d.href);
 /**
@@ -126,12 +128,26 @@ export function essencial(d: NavMetadata, role: Role | null, platform = false): 
   if (!(PORTAS_ESSENCIAIS as readonly string[]).includes(d.href)) return false;
   return ESSENCIAIS_DE_ADMIN.includes(d.href) ? platform || role === "admin" : true;
 }
+/**
+ * `permissoes` (docs/specs/permissoes-por-cargo.md): além do papel, some o
+ * destino em "Não acessa" na grade. Conexões aparece também para quem só pode
+ * reconectar ou adicionar canal. As portas essenciais nunca somem pela grade, e
+ * o administrador da plataforma não passa por ela. Sem `permissoes`, como antes.
+ */
 export function canSee(
   d: Pick<NavMetadata, "href" | "minRole">,
   platform: boolean,
   role: Role | null,
+  permissoes?: MinhasPermissoes | null,
 ): boolean {
-  return platform || (!!role && ROLE_RANK[role] >= ROLE_RANK[d.minRole ?? "viewer"]);
+  if (platform) return true;
+  if (!role || ROLE_RANK[role] < ROLE_RANK[d.minRole ?? "viewer"]) return false;
+  if (!permissoes || (PORTAS_ESSENCIAIS as readonly string[]).includes(d.href)) return true;
+  if (nivelDe(permissoes, d.href) !== "nenhum") return true;
+  return (
+    d.href === "/app/connections" &&
+    (nivelDe(permissoes, ACAO_RECONECTAR) !== "nenhum" || nivelDe(permissoes, ACAO_ADICIONAR_CANAL) !== "nenhum")
+  );
 }
 /**
  * `modulos` são os módulos opcionais LIGADOS na instalação. Ausente = não filtra
@@ -143,10 +159,11 @@ export function permitidos(
   role: Role | null,
   modulos?: readonly ModuloOpcional[],
   capacidades?: readonly CapacidadeDaOrganizacao[],
+  permissoes?: MinhasPermissoes | null,
 ): NavMetadata[] {
   return (NAV_CATALOG as readonly NavMetadata[]).filter(
     (d) =>
-      !d.agenciaOnly && canSee(d, platform, role) &&
+      !d.agenciaOnly && canSee(d, platform, role, permissoes) &&
       (!modulos || !d.modulo || modulos.includes(d.modulo)) &&
       (!capacidades || !d.capacidade || capacidades.includes(d.capacidade)),
   );
@@ -200,9 +217,10 @@ export function destinosDaInterface(
   role: Role | null,
   modulos?: readonly ModuloOpcional[],
   capacidades?: readonly CapacidadeDaOrganizacao[],
+  permissoes?: MinhasPermissoes | null,
 ): NavMetadata[] {
   const { settings } = lerInterface(raw);
-  const allowed = permitidos(platform, role, modulos, capacidades);
+  const allowed = permitidos(platform, role, modulos, capacidades, permissoes);
   const chosen =
     settings.destinos ?? (settings.preset === "simplificada" ? SIMPLIFICADA : undefined);
   /**
@@ -257,8 +275,13 @@ export function interfaceTemDestino(
  * senão Perfil. Nunca 404, nunca tela vazia: um href fora de `visible` não é
  * devolvido por nenhum caminho.
  */
-export function homeDaInterface(raw: unknown, platform: boolean, role: Role | null): string {
-  const visible = destinosDaInterface(raw, platform, role);
+export function homeDaInterface(
+  raw: unknown,
+  platform: boolean,
+  role: Role | null,
+  permissoes?: MinhasPermissoes | null,
+): string {
+  const visible = destinosDaInterface(raw, platform, role, undefined, undefined, permissoes);
   const { inicio } = lerInterface(raw).settings;
   const escolhida = inicio ? visible.find((d) => d.href === inicio) : undefined;
   if (escolhida) return escolhida.href;
