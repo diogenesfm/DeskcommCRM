@@ -1818,7 +1818,7 @@ export const AUDIT_ACTIONS = [
   "followup.config_updated",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
-  // Playbook de vendas (migration 9634): versão e tamanho, nunca o texto. A
+  // Playbook de vendas (migration 9637): versão e tamanho, nunca o texto. A
   // revisão da nota: nota da IA e nota revisada, nunca o motivo (pode citar o cliente).
   "followup.playbook_salvo",
   "followup.auditoria_revisada",

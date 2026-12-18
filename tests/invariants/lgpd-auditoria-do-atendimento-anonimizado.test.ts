@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
  * escreve SOBRE a conversa, e costumam nomear o cliente. Anonimizar o contato
  * tem de apagá-los; a nota, a semana e a primeira resposta ficam (medem o
  * atendimento, sem texto do cliente). A auditoria de OUTRO contato não muda.
- * Desde a 9634: a justificativa e as evidências de cada critério e o motivo da
+ * Desde a 9637: a justificativa e as evidências de cada critério e o motivo da
  * revisão do gestor também somem; a nota de cada critério e a revisada ficam.
  */
 

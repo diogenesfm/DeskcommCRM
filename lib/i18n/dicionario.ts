@@ -24308,7 +24308,7 @@ export const DICIONARIO: Traducoes = {
   "Silenciar notificações": { es: "Silenciar notificaciones" },
   "Só as conversas que você marcou como favoritas": { es: "Solo las conversaciones que marcaste como favoritas" },
   "Você saiu do grupo no WhatsApp.": { es: "Saliste del grupo en WhatsApp." },
-  // Auditoria com playbook e critérios (migration 9634).
+  // Auditoria com playbook e critérios (migration 9637).
   "Alterar revisão": { es: "Cambiar revisión" },
   "Revisar nota": { es: "Revisar nota" },
   "Nota (0 a 100)": { es: "Nota (0 a 100)" },

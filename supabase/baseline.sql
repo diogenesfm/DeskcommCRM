@@ -86730,8 +86730,8 @@ $fn$;
 revoke all on function public.fn_limpar_conversa(uuid, uuid, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.fn_limpar_conversa(uuid, uuid, uuid, boolean) to service_role;
 
--- 9634 (funções): auditoria com playbook. Criadas aqui, antes da VARREDURA anon; a tabela
--- playbooks_de_venda, o gatilho e as colunas novas da auditoria ficam no apêndice da 9634,
+-- 9637 (funções): auditoria com playbook. Criadas aqui, antes da VARREDURA anon; a tabela
+-- playbooks_de_venda, o gatilho e as colunas novas da auditoria ficam no apêndice da 9637,
 -- no fim do arquivo. A anonimização redefine a função da 9627 (mais acima).
 -- Versão salva não muda: quem quer outro texto salva uma versão nova.
 create or replace function public.fn_playbooks_de_venda_imutavel()
@@ -94272,7 +94272,7 @@ on conflict (id) do update
 
 notify pgrst, 'reload schema';
 
--- 9634: auditoria do atendimento com playbook de vendas e critérios
+-- 9637: auditoria do atendimento com playbook de vendas e critérios
 
 create table if not exists public.playbooks_de_venda (
   id               uuid primary key default gen_random_uuid(),
