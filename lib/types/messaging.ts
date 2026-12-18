@@ -58,6 +58,8 @@ export interface Conversation {
   favorita?: boolean;
   /** Categoria do contato copiada na conversa (migration 9631): cliente, spam, equipe ou fornecedor. */
   categoria_do_contato?: string | null;
+  /** Última resposta dada pelo celular, fora do CRM (migration 9636). Ver `respondidaPeloCelular`. */
+  respondida_pelo_celular_em?: string | null;
   group_chat_id: string | null;
   tags: string[];
   /**

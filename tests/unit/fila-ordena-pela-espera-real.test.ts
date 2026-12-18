@@ -134,6 +134,8 @@ function linha(id: string, awaitingSince: string, lastInboundAt: string) {
     comando_da_conversa: "aguardando",
     // Coluna `not null default 'cliente'` (migration 9631): a Fila só conta cliente.
     categoria_do_contato: "cliente",
+    // Campo calculado da 9636: a Fila só conta quem ainda aguarda resposta.
+    respondida_pelo_celular: false,
     awaiting_since: awaitingSince,
     last_inbound_at: lastInboundAt,
     last_message_at: lastInboundAt,

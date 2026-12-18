@@ -1920,8 +1920,31 @@ async function handleOutboundFromUserPhone(
   // O carimbo é o horário em que a mensagem foi ESCRITA (o mesmo do `sent_at`),
   // como na entrada: com `now`, um lote atrasado do WAHA punha mensagens velhas
   // do celular por cima da prévia e fazia a resposta do cliente parecer respondida.
+  // Um instante só para os dois carimbos da conversa (o de sempre e o do celular).
+  const instanteDaFala = dataDoTimestamp(p.timestamp, now);
   if (!(ehEco && ecoEstado.institucional)) {
-    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), dataDoTimestamp(p.timestamp, now));
+    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), instanteDaFala);
+  }
+
+  // ── RESPONDIDA PELO CELULAR SAI DA FILA (migration 9636) ─────────────────
+  //
+  // Só a fala GENUÍNA do aparelho: o eco é envio do próprio CRM (quem respondeu
+  // pelo CRM já virou dono; a IA não é atendimento pelo celular), e o comando
+  // `#on`/`#off` aplicado não é resposta ao cliente (é revogado do chat). Falha
+  // aqui não derruba a ingestão: a mensagem já está gravada e carimbada, e o
+  // pior caso é a conversa continuar na Fila, que é o comportamento de antes.
+  if (!ehEco && !comandoAplicado) {
+    const { error: erroDoCarimbo } = await admin.rpc("fn_marcar_respondida_pelo_celular" as never, {
+      p_conv: conversationId,
+      p_at: instanteDaFala,
+    } as never);
+    if (erroDoCarimbo) {
+      logger.warn("waha.ingest: resposta pelo celular sem carimbo (a conversa segue na Fila)", {
+        organization_id: session.organization_id,
+        conversation_id: conversationId,
+        erro: erroDoCarimbo.message,
+      });
+    }
   }
 
   // ── A CONVERSA QUE COMEÇA PELO CELULAR NASCE NO FUNIL (#2448) ────────────
