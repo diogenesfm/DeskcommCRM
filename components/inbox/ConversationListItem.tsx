@@ -8,7 +8,8 @@ import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
 import { useT } from "@/hooks/i18n/useT";
 import { useRef, type CSSProperties } from "react";
 
-import { BellSlash, Check, Robot, Sparkle, Star, UsersThree, PushPin } from "@/lib/ui/icons";
+import { BellSlash, Check, DeviceMobile, Robot, Sparkle, Star, UsersThree, PushPin } from "@/lib/ui/icons";
+import { respondidaPeloCelular } from "@/lib/inbox/respondida-pelo-celular";
 import { estaSilenciada } from "@/lib/inbox/conversa-do-usuario";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
@@ -490,6 +491,24 @@ export function ConversationListItem({
             )}
             {/* A categoria do contato (spam, equipe, fornecedor), na cor da empresa. */}
             <EtiquetaDaCategoria categoria={conversation.categoria_do_contato} />
+            {/*
+              RESPONDIDA PELO CELULAR (migration 9636): a última fala é nossa, dada
+              fora do CRM. É por isso que a conversa não está na Fila — o selo diz
+              o porquê a quem a encontra em "Todas".
+            */}
+            {respondidaPeloCelular(conversation) && (
+              <Badge
+                variant="secondary"
+                className="h-4 shrink-0 gap-1 px-1.5 text-[10px]"
+                title={t(
+                  "A última mensagem foi enviada pelo celular, fora do CRM. A conversa volta para a Fila quando o cliente escrever de novo.",
+                )}
+                data-testid="selo-respondida-pelo-celular"
+              >
+                <DeviceMobile size={11} aria-hidden />
+                {t("Respondida pelo celular")}
+              </Badge>
+            )}
             {/*
               O SELO "MENCIONADO" (#2372), ao lado do nome.
 
