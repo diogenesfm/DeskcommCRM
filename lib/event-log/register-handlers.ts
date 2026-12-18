@@ -43,6 +43,7 @@ import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
 import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
+import { numeroDaReconexaoHandler } from "@/lib/channels/numero-da-reconexao.handler";
 import { leituraDaConversaHandler } from "@/lib/followup-de-anuncios/leitura.handler";
 import { registerHandler } from "@/lib/event-log/dispatcher";
 
@@ -132,6 +133,10 @@ export function ensureHandlersRegistered(): void {
   // escreve pedidos no event_log (quem fala para fora é o de cima), mas consome
   // um evento só dele — a posição não atrasa ninguém.
   registerHandler(filaAoReconectarHandler);
+  // A conexão voltou: o número é o mesmo de antes? Outro número é desfeito
+  // (docs/specs/permissoes-por-cargo.md). A fila acima confere o mesmo antes de
+  // pedir reenvio, então a ordem entre os dois não importa.
+  registerHandler(numeroDaReconexaoHandler);
   // Por último: reportar a venda ao anúncio é o consumidor mais externo do
   // fechamento — depende de rede de terceiro e não pode atrasar quem escreve
   // no banco. Falha dele nunca segura os handlers acima.

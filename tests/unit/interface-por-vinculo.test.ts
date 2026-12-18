@@ -24,9 +24,12 @@ describe("interface por vínculo é apresentação", () => {
     expect(hrefs(complete)).not.toContain("/app/settings/organizacoes");
     expect(hrefs(complete, "admin", true)).not.toContain("/app/settings/organizacoes");
   });
-  it("simplificada tem operação e Conexões somente quando papel permite", () => {
+  it("simplificada tem operação e Conexões para todo cargo (reconectar)", () => {
     expect(hrefs(simplified)).toContain("/app/connections");
-    expect(hrefs(simplified, "agent")).not.toContain("/app/connections");
+    // Desde as permissões por cargo (docs/specs/permissoes-por-cargo.md) todo cargo vê
+    // Conexões para reconectar o próprio número; quem esconde é a grade
+    // (tests/unit/interface-com-permissoes.test.ts).
+    expect(hrefs(simplified, "agent")).toContain("/app/connections");
     expect(hrefs(simplified)).not.toContain("/app/ai/credentials");
     expect(hrefs(simplified)).toEqual(
       expect.arrayContaining([

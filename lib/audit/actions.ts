@@ -118,6 +118,7 @@ export const AUDIT_ACTIONS = [
   // motivo real fica na auditoria do dono da instalação.
   "member.create_refused",
   "team.interface_changed",
+  "team.permission_changed",
   /**
    * A EMPRESA trocou as portas que mostra (issue #1341, migration 0367). É o
    * degrau acima do `team.interface_changed`: ali a pergunta é "quem tirou o
@@ -411,6 +412,7 @@ export const AUDIT_ACTIONS = [
   "channel.historico_import_failed",
   "channel.historico_analysis_started",
   "channel.reconnected",
+  "channel.reconnect_refused_other_number",
   // Duas ações distintas de propósito: `deleted` apagou a linha (canal virgem),
   // `archived` só a escondeu porque conversas/mensagens ainda a referenciam.
   // A auditoria precisa distinguir o que sumiu do que continua no banco.
@@ -1818,6 +1820,10 @@ export const AUDIT_ACTIONS = [
   "followup.config_updated",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
+  // Playbook de vendas (migration 9637): versão e tamanho, nunca o texto. A
+  // revisão da nota: nota da IA e nota revisada, nunca o motivo (pode citar o cliente).
+  "followup.playbook_salvo",
+  "followup.auditoria_revisada",
   // Programa de Parceiros (docs/specs/integracao-parceiros.md): cada pedido de
   // envio aceito ou recusado. Metadata leva o resultado e o código HTTP; nunca o
   // telefone nem o texto.

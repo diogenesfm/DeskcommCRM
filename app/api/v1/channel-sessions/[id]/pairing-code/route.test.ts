@@ -6,8 +6,9 @@ const h = vi.hoisted(() => ({
   support: vi.fn(),
   request: vi.fn(),
   audit: vi.fn(),
+  liberar: vi.fn(),
 }));
-vi.mock("@/lib/auth/require-role", () => ({ requireRole: h.role }));
+vi.mock("@/lib/permissoes/exigir", () => ({ exigirAcao: h.role, liberarTrocaDeNumero: h.liberar }));
 vi.mock("@/lib/auth/server", () => ({ mfaEmDivida: h.mfa }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: h.support }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
@@ -35,10 +36,11 @@ beforeEach(() => {
   h.support.mockResolvedValue(null);
   h.request.mockResolvedValue({ code: "ABCD-1234" });
 });
-it("requires admin, uses trusted org, returns no-store and audits without phone or code", async () => {
+it("requires the reconnect action, uses trusted org, returns no-store and audits without phone or code", async () => {
   const response = await call();
   expect(response.status).toBe(200);
-  expect(h.role).toHaveBeenCalledWith("admin", expect.anything());
+  expect(h.role).toHaveBeenCalledWith("canais.reconectar", expect.objectContaining({ canalId: id }));
+  expect(h.liberar).toHaveBeenCalledWith("trusted-org", id);
   expect(h.request).toHaveBeenCalledWith({}, "trusted-org", id, "5511999991234");
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(h.audit).toHaveBeenCalledWith(
@@ -50,6 +52,7 @@ it("does not call transport for unauthorized users or support read-only sessions
   h.role.mockResolvedValue({ ok: false, response: new Response(null, { status: 403 }) });
   expect((await call()).status).toBe(403);
   expect(h.request).not.toHaveBeenCalled();
+  expect(h.liberar).not.toHaveBeenCalled();
   h.support.mockResolvedValue(new Response(null, { status: 403 }));
   expect((await call()).status).toBe(403);
   expect(h.request).not.toHaveBeenCalled();

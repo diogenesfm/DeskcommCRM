@@ -27,6 +27,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { orgTemAutomatico } from "@/lib/ai/agents/org-tem-automatico";
 import { comandosDaFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
+import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
 import { aplicarMarcadores, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { createClient } from "@/lib/supabase/server";
 import { idsDeContatosPessoais, idsDeContatosPessoaisVisiveis } from "../_handler";
@@ -314,9 +315,13 @@ export async function GET(req: NextRequest): Promise<Response> {
     // condição NECESSÁRIA do comando, então ele não muda o número — só evita
     // avaliar a função em linha que ela recusaria. Ver
     // `comPreFiltroDoComando`.
-    comPreFiltroDoComando(
-      countExact(auxiliares, undefined, NA_FILA).in("comando_da_conversa", comandosFila),
-      comandosFila,
+    // E a conversa respondida pelo celular não está na Fila (9636): a mesma régua
+    // da lista, `soQuemAguardaResposta`.
+    soQuemAguardaResposta(
+      comPreFiltroDoComando(
+        countExact(auxiliares, undefined, NA_FILA).in("comando_da_conversa", comandosFila),
+        comandosFila,
+      ),
     ),
     // A aba "Automático". Antes ela pedia `status='ai_handling'`, escrito por UM
     // caminho só em produção — por isso vivia quase vazia.
@@ -407,9 +412,11 @@ export async function GET(req: NextRequest): Promise<Response> {
   const idsDasFilas = ((filasDaOrg ?? []) as Array<{ id: string }>).map((f) => f.id);
   const contagensPorFila = await Promise.all(
     idsDasFilas.map(async (idDaFila) => {
-      const r = await countExact([...semOFiltroDaTela, ["sector_id", idDaFila] as const], undefined, NA_FILA).in(
-        "comando_da_conversa",
-        comandosDaFila(automaticoDaOrg),
+      const r = await soQuemAguardaResposta(
+        countExact([...semOFiltroDaTela, ["sector_id", idDaFila] as const], undefined, NA_FILA).in(
+          "comando_da_conversa",
+          comandosDaFila(automaticoDaOrg),
+        ),
       );
       // Falha de UMA fila não derruba a tela: a contagem dela sai zero, que é
       // menos ruim que o inbox inteiro sem número. O erro real já vai ao log da

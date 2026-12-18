@@ -11,6 +11,9 @@ import { moduloLigado } from "@/lib/instalacao/modulos";
 import { chatNoSiteLigado } from "@/lib/channels/webchat/modulo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { nivelDe } from "@/lib/permissoes/ler";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
+import { ACAO_ADICIONAR_CANAL, ACAO_RECONECTAR } from "@/lib/permissoes/recursos";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Conexões" };
@@ -19,8 +22,17 @@ export default async function ConnectionsPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) {
-    redirect("/403");
+  // Administrador (e o da plataforma, fora do suporte) gerencia a tela inteira.
+  // Os outros cargos entram só para reconectar — e o Gerente também para
+  // adicionar canal — conforme a grade (docs/specs/permissoes-por-cargo.md).
+  const gerencia = (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
+  let podeAdicionar = gerencia;
+  if (!gerencia) {
+    const p = await minhasPermissoesNaPagina(activeOrg.orgId);
+    if (!p) redirect("/app/sem-acesso?motivo=permissoes_indisponiveis");
+    podeAdicionar = nivelDe(p, ACAO_ADICIONAR_CANAL) === "gerenciar";
+    const podeReconectar = nivelDe(p, ACAO_RECONECTAR) === "gerenciar";
+    if (!podeAdicionar && !podeReconectar) redirect("/app/sem-acesso?motivo=sem_permissao");
   }
   const idioma = user.idioma;
 
@@ -55,6 +67,8 @@ export default async function ConnectionsPage() {
         graphParceiro={canalGraphParceiroLigado() ? { label: GRAPH_PARTNER_LABEL } : null}
         bot={roboLigado ? { label: ROTULO_DO_ROBO } : null}
         chat={chatLigado ? { label: traduzir("Chat no site", idioma) } : null}
+        soReconectar={!gerencia}
+        podeAdicionar={podeAdicionar}
       />
     </div>
   );

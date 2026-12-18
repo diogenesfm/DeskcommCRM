@@ -89,10 +89,14 @@ beforeAll(async () => {
     "insert into sugestoes_de_melhoria (organization_id, semana, titulo, texto) values ($1,'2026-11-30','A','a'),($2,'2026-11-30','B','b')",
     [org, OUTRA_ORG],
   );
+  await query(
+    "insert into playbooks_de_venda (organization_id, versao, conteudo) values ($1,1,'Etapas da org'),($2,1,'Etapas da outra') on conflict do nothing",
+    [org, OUTRA_ORG],
+  );
 });
 
 afterAll(async () => {
-  for (const t of ["sugestoes_de_melhoria", "auditorias_de_atendimento", "followup_de_anuncios_config", "situacoes_dos_contatos"]) {
+  for (const t of ["playbooks_de_venda", "sugestoes_de_melhoria", "auditorias_de_atendimento", "followup_de_anuncios_config", "situacoes_dos_contatos"]) {
     await query(`delete from ${t} where organization_id in ($1,$2)`, [org, OUTRA_ORG]);
   }
   await query("delete from conversations where id = $1", [CONVERSA_DE_FORA]);
@@ -159,5 +163,54 @@ describe("follow-up de anúncios (migration 9520): gestor e admin da própria or
         [org, conversa],
       ),
     ).rejects.toThrow(/duplicate key/);
+  });
+});
+
+describe("playbook de vendas (migration 9637): todo membro da própria organização lê; ninguém escreve direto", () => {
+  const playbooks = async (user: string) =>
+    (
+      await comoPessoa(user, "select conteudo from playbooks_de_venda where organization_id in ($1,$2) order by conteudo", [org, OUTRA_ORG])
+    ).rows.map((r) => (r as { conteudo: string }).conteudo);
+
+  it("cada organização lê só o próprio playbook, inclusive o agent (controle positivo nos dois lados)", async () => {
+    expect(await playbooks(admin)).toEqual(["Etapas da org"]);
+    expect(await playbooks(agente)).toEqual(["Etapas da org"]);
+    expect(await playbooks(ADMIN_DE_FORA)).toEqual(["Etapas da outra"]);
+  });
+
+  it("nem o admin inclui, altera ou apaga direto; versão salva não muda nem pelo serviço", async () => {
+    await expect(
+      comoPessoa(admin, "insert into playbooks_de_venda (organization_id, versao, conteudo) values ($1, 2, 'x')", [org]),
+    ).rejects.toThrow(/permission denied/);
+    await expect(comoPessoa(admin, "update playbooks_de_venda set conteudo = 'x' where organization_id = $1", [org])).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(comoPessoa(admin, "delete from playbooks_de_venda where organization_id = $1", [org])).rejects.toThrow(
+      /permission denied/,
+    );
+    const servico = await pool.connect();
+    try {
+      await servico.query("begin");
+      await servico.query("set local role service_role");
+      await expect(servico.query("update playbooks_de_venda set conteudo = 'x' where organization_id = $1", [org])).rejects.toThrow(
+        /versão salva não muda/,
+      );
+    } finally {
+      await servico.query("rollback");
+      servico.release();
+    }
+  });
+
+  it("versão repetida e critérios fora do limite são recusados", async () => {
+    await expect(
+      query("insert into playbooks_de_venda (organization_id, versao, conteudo) values ($1, 1, 'de novo')", [org]),
+    ).rejects.toThrow(/duplicate key/);
+    await expect(query("update auditorias_de_atendimento set nota_final = 101 where organization_id = $1", [org])).rejects.toThrow(
+      /check/,
+    );
+    await expect(
+      query("update auditorias_de_atendimento set nota_revisada = 50 where organization_id = $1", [org]),
+    ).rejects.toThrow(/check/);
+    await expect(query("update auditorias_de_atendimento set autor = 'robo' where organization_id = $1", [org])).rejects.toThrow(/check/);
   });
 });

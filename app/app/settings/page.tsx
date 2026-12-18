@@ -3,6 +3,7 @@ import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 import type { Metadata } from "next";
 import { NavHub } from "@/components/shell/NavHub";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -52,6 +53,7 @@ export default async function SettingsHubPage() {
         isPlatformAdmin={user.is_platform_admin && !user.support}
         role={activeOrg?.role ?? null}
         interfaceSettings={activeOrg?.interface_settings}
+        permissoes={await minhasPermissoesNaPagina(activeOrg?.orgId)}
         // A porta do banco externo mora neste hub, e só existe com o módulo ligado.
         modulosLigados={ligados}
         title={traduzir("Configurações", idioma)}

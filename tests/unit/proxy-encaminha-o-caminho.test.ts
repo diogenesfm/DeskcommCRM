@@ -15,6 +15,8 @@ import { cabecalhosQueOProxyEntrega } from "./helpers/cabecalhos-do-proxy";
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u-1" } }, error: null }) },
+    // Porta das permissões (docs/specs/permissoes-por-cargo.md): sem vínculo, passa.
+    rpc: async () => ({ data: null, error: null }),
   }),
 }));
 
