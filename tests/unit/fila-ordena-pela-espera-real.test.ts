@@ -104,10 +104,12 @@ function fakeSupabase(linhas: Array<Record<string, unknown>>) {
                 const [coluna, valores] = args as [string, Array<unknown>];
                 resultado = resultado.filter((r) => valores.includes(r[coluna]));
               } else if (prop === "not") {
-                const [coluna, operador, valor] = args as [string, string, string];
-                if (operador === "in") {
+                const [coluna, operador, valor] = args as [string, string, string | null];
+                if (operador === "in" && valor !== null) {
                   const proibidos = valor.replace(/[()]/g, "").split(",");
                   resultado = resultado.filter((r) => !proibidos.includes(String(r[coluna])));
+                } else if (operador === "is" && valor === null) {
+                  resultado = resultado.filter((r) => r[coluna] !== null);
                 }
               } else if (prop === "order") {
                 const [coluna, opcoes] = args as [string, { ascending?: boolean; nullsFirst?: boolean } | undefined];
@@ -136,6 +138,7 @@ function linha(id: string, awaitingSince: string, lastInboundAt: string) {
     categoria_do_contato: "cliente",
     // Campo calculado da 9636: a Fila só conta quem ainda aguarda resposta.
     respondida_pelo_celular: false,
+    is_group: false,
     awaiting_since: awaitingSince,
     last_inbound_at: lastInboundAt,
     last_message_at: lastInboundAt,
@@ -192,7 +195,7 @@ describe("as três pontas da espera concordam (issue #990)", () => {
     // em 1º — inclusive no texto, que é o mais antigo dos três relógios.
   });
 
-  it("quem nunca recebeu mensagem do cliente: última posição, sem inventar espera", async () => {
+  it("quem nunca recebeu mensagem do cliente não espera ninguém: fica fora da Fila", async () => {
     const client = fakeSupabase([
       { ...linha("conv-sem-mensagem", T("10:00"), T("10:00")), awaiting_since: null },
       linha("conv-b", T("10:05"), T("10:05")),
@@ -203,12 +206,10 @@ describe("as três pontas da espera concordam (issue #990)", () => {
       comando: ["aguardando"],
     } as never);
 
-    expect(r.conversations.map((c) => c.id)).toEqual(["conv-b", "conv-sem-mensagem"]);
+    expect(r.conversations.map((c) => c.id)).toEqual(["conv-b"]);
 
-    // `nulls last` no banco e o mesmo degradê na linha: sem mensagem, o rótulo
-    // é seco ("Aguardando"), nunca uma data que o banco não tem.
-    const semMensagem = r.conversations[1];
-    if (semMensagem === undefined) throw new Error("a conversa sem mensagem sumiu");
+    // Na linha (aba Todas) o rótulo é seco ("Aguardando"), nunca uma data que o
+    // banco não tem.
     expect(esperaDaConversa({ awaiting_since: null, last_inbound_at: null, created_at: null })).toBeNull();
     expect(rotuloDaEspera(null, AGORA, (texto) => texto, ptBR)).toBe("Aguardando");
   });
