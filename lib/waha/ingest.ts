@@ -1924,6 +1924,27 @@ async function handleOutboundFromUserPhone(
     await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), dataDoTimestamp(p.timestamp, now));
   }
 
+  // ── RESPONDIDA PELO CELULAR SAI DA FILA (migration 9636) ─────────────────
+  //
+  // Só a fala GENUÍNA do aparelho: o eco é envio do próprio CRM (quem respondeu
+  // pelo CRM já virou dono; a IA não é atendimento pelo celular), e o comando
+  // `#on`/`#off` aplicado não é resposta ao cliente (é revogado do chat). Falha
+  // aqui não derruba a ingestão: a mensagem já está gravada e carimbada, e o
+  // pior caso é a conversa continuar na Fila, que é o comportamento de antes.
+  if (!ehEco && !comandoAplicado) {
+    const { error: erroDoCarimbo } = await admin.rpc("fn_marcar_respondida_pelo_celular" as never, {
+      p_conv: conversationId,
+      p_at: dataDoTimestamp(p.timestamp, now),
+    } as never);
+    if (erroDoCarimbo) {
+      logger.warn("waha.ingest: resposta pelo celular sem carimbo (a conversa segue na Fila)", {
+        organization_id: session.organization_id,
+        conversation_id: conversationId,
+        erro: erroDoCarimbo.message,
+      });
+    }
+  }
+
   // ── A CONVERSA QUE COMEÇA PELO CELULAR NASCE NO FUNIL (#2448) ────────────
   //
   // Depois da guarda de eco, e SÓ para o que não é eco: o eco é o envio do

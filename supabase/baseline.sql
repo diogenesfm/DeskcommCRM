@@ -94234,3 +94234,45 @@ on conflict (id) do update
 -- leitura pelo endpoint público do bucket; escrita e remoção só pelo `service_role`.
 
 notify pgrst, 'reload schema';
+
+-- 9636: conversa respondida pelo celular sai da Fila (coluna, carimbo e campo calculado)
+alter table public.conversations add column if not exists respondida_pelo_celular_em timestamptz;
+
+comment on column public.conversations.respondida_pelo_celular_em is
+  'Instante (sent_at) da última resposta GENUÍNA dada pelo celular, fora do CRM. Escrita só por fn_marcar_respondida_pelo_celular (lib/waha/ingest.ts). Junto com last_inbound_at decide respondida_pelo_celular(c), que tira a conversa da Fila.';
+
+create or replace function public.fn_marcar_respondida_pelo_celular(p_conv uuid, p_at timestamptz)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.conversations
+     set respondida_pelo_celular_em = greatest(coalesce(respondida_pelo_celular_em, p_at), p_at)
+   where id = p_conv
+     and respondida_pelo_celular_em is distinct from greatest(coalesce(respondida_pelo_celular_em, p_at), p_at);
+$$;
+
+comment on function public.fn_marcar_respondida_pelo_celular(uuid, timestamptz) is
+  'Carimba a resposta dada pelo celular (fora do CRM). Guarda o instante mais novo: um lote atrasado do WAHA não volta o carimbo para trás. Só o service_role chama (ingestão do WhatsApp).';
+
+revoke execute on function public.fn_marcar_respondida_pelo_celular(uuid, timestamptz) from public, anon, authenticated;
+grant  execute on function public.fn_marcar_respondida_pelo_celular(uuid, timestamptz) to service_role;
+
+create or replace function public.respondida_pelo_celular(public.conversations)
+returns boolean
+language sql
+stable
+set search_path = public
+as $campo$
+  select $1.respondida_pelo_celular_em is not null
+     and $1.respondida_pelo_celular_em >= coalesce($1.last_inbound_at, '-infinity'::timestamptz);
+$campo$;
+
+comment on function public.respondida_pelo_celular(public.conversations) is
+  'Campo calculado exposto pelo PostgREST: a última fala da conversa é uma resposta nossa dada pelo celular? Verdadeiro tira a conversa da Fila. Espelho TypeScript: respondidaPeloCelular (lib/inbox/respondida-pelo-celular.ts).';
+
+revoke execute on function public.respondida_pelo_celular(public.conversations) from public, anon;
+grant  execute on function public.respondida_pelo_celular(public.conversations) to authenticated, service_role;
+
+notify pgrst, 'reload schema';

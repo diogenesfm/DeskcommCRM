@@ -251,6 +251,8 @@ function linha(id: string, awaitingSince: string, lastInboundAt: string) {
     id,
     organization_id: "org-1",
     comando_da_conversa: "aguardando",
+    // Campo calculado da 9636: a Fila só conta quem ainda aguarda resposta.
+    respondida_pelo_celular: false,
     awaiting_since: awaitingSince,
     last_inbound_at: lastInboundAt,
     last_message_at: lastInboundAt,
