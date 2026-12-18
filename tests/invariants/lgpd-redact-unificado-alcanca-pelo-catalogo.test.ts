@@ -258,7 +258,7 @@ const DECISOES: Record<string, Decisao> = {
   auditorias_de_atendimento: {
     decidida: "redigir",
     caminho: "gatilho",
-    razao: "9627: fn_auditorias_de_atendimento_contato_anonimizado apaga resumo, proxima_mensagem e achados na virada de is_anonymized — são textos que o Claude escreve SOBRE a conversa (migration 9520) e costumam nomear a pessoa e citar o que ela disse. Nota, semana, primeira resposta e atendente ficam: são a medida do atendimento, sem texto do cliente. Efeito provado em tests/invariants/lgpd-auditoria-do-atendimento-anonimizado.test.ts.",
+    razao: "9627: fn_auditorias_de_atendimento_contato_anonimizado apaga resumo, proxima_mensagem e achados na virada de is_anonymized — são textos que o Claude escreve SOBRE a conversa (migration 9520) e costumam nomear a pessoa e citar o que ela disse. Nota, semana, primeira resposta e atendente ficam: são a medida do atendimento, sem texto do cliente. 9637: a mesma função tira a justificativa e as evidências de cada critério e troca o motivo da revisão do gestor por '[redigido]'; a nota de cada critério e a nota revisada ficam. Efeito provado em tests/invariants/lgpd-auditoria-do-atendimento-anonimizado.test.ts.",
   },
   mensagens_agendadas: {
     decidida: "redigir",

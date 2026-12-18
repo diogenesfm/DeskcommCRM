@@ -5,6 +5,7 @@
 import type { Balde, Destino } from "@/lib/followup-de-anuncios/baldes";
 import type { CartaoDoFollowup, CartaoDoQuadro, LinhaDoRelatorio } from "@/lib/followup-de-anuncios/carregar";
 import type { ConfigDoFollowup } from "@/lib/followup-de-anuncios/config";
+import type { Criterio } from "@/lib/followup-de-anuncios/criterios";
 import type { Canal, FiltroDeCanal, Situacao, TipoDeAchado } from "@/lib/followup-de-anuncios/vocabulario";
 
 async function chamar<T>(url: string, init?: RequestInit): Promise<T> {
@@ -52,7 +53,15 @@ export interface AuditoriaDaApi {
     nome: string;
     canal: Canal;
     atendente: string | null;
+    atendente_user_id: string | null;
     nota: number;
+    nota_final: number;
+    nota_revisada: number | null;
+    motivo_da_revisao: string | null;
+    revisada_em: string | null;
+    autor: "pessoa" | "agente" | "misto" | null;
+    playbook_versao: number | null;
+    criterios: { criterio: Criterio; nota: number; justificativa?: string; evidencias?: string[] }[];
     primeira_resposta_segundos: number | null;
     achados: { tipo: TipoDeAchado; texto: string }[];
     resumo: string | null;
@@ -62,6 +71,13 @@ export interface AuditoriaDaApi {
 }
 
 export type ConfigDaApi = ConfigDoFollowup & { pode_editar: boolean };
+
+export interface PlaybookDaApi {
+  ativo: { versao: number; conteudo: string } | null;
+  versoes: { versao: number; conteudo: string; criado_por: string | null; created_at: string }[];
+  modelo: string;
+  limite: number;
+}
 
 const BASE = "/api/v1/followup-de-anuncios";
 
@@ -85,6 +101,15 @@ export const api = {
   auditoria: (semana?: string) => chamar<AuditoriaDaApi>(`${BASE}/auditoria?${qs({ semana })}`),
   auditarAgora: () =>
     chamar<{ semana: string; auditadas: number; falhas: number; sugestoes: number }>(`${BASE}/auditoria`, { method: "POST" }),
+  revisarNota: (id: string, corpo: { nota: number; motivo: string } | { nota: null }) =>
+    chamar<{ id: string }>(`${BASE}/auditoria/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(corpo) }),
+  playbook: () => chamar<PlaybookDaApi>(`${BASE}/playbook`),
+  salvarPlaybook: (conteudo: string) =>
+    chamar<{ versao: number; sem_mudanca: boolean }>(`${BASE}/playbook`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ conteudo }),
+    }),
   sugestao: (id: string, status: "nova" | "feita" | "descartada") =>
     chamar<{ id: string }>(`${BASE}/sugestoes/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ status }) }),
 };

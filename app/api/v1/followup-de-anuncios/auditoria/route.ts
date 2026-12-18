@@ -20,6 +20,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rodarAuditoria } from "@/lib/followup-de-anuncios/auditoria";
 import { lerConfig } from "@/lib/followup-de-anuncios/config";
 import { canalDoContato } from "@/lib/followup-de-anuncios/vocabulario";
+import { nomesDosAtendentesCom } from "@/lib/users/nome-do-atendente";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     admin
       .from("auditorias_de_atendimento")
       .select(
-        "id, conversation_id, contact_id, nota, primeira_resposta_segundos, achados, resumo, proxima_mensagem, created_at, contacts:contact_id(name, display_name, source, source_metadata), conversations:conversation_id(assigned_to_user_name)",
+        "id, conversation_id, contact_id, atendente_user_id, nota, nota_final, criterios, autor, playbook_versao, nota_revisada, motivo_da_revisao, revisada_em, primeira_resposta_segundos, achados, resumo, proxima_mensagem, created_at, contacts:contact_id(name, display_name, source, source_metadata), conversations:conversation_id(assigned_to_user_name)",
       )
       .eq("organization_id", org)
       .eq("semana", semana)
@@ -61,25 +62,44 @@ export async function GET(req: NextRequest): Promise<Response> {
   ]);
   if (e3 || e4) return fail("internal_error", "Erro ao ler a auditoria.", 500, { requestId });
 
-  const linhas = ((auditorias ?? []) as unknown as {
+  const brutas = (auditorias ?? []) as unknown as {
     id: string;
     conversation_id: string;
     contact_id: string | null;
+    atendente_user_id: string | null;
     nota: number;
+    nota_final: number | null;
+    criterios: unknown;
+    autor: "pessoa" | "agente" | "misto" | null;
+    playbook_versao: number | null;
+    nota_revisada: number | null;
+    motivo_da_revisao: string | null;
+    revisada_em: string | null;
     primeira_resposta_segundos: number | null;
     achados: unknown;
     resumo: string | null;
     proxima_mensagem: string | null;
     contacts: { name: string | null; display_name: string | null; source: string | null; source_metadata: unknown } | null;
     conversations: { assigned_to_user_name: string | null } | null;
-  }[]).map((a) => ({
+  }[];
+  const nomes = await nomesDosAtendentesCom(admin, org, brutas.map((a) => a.atendente_user_id));
+  const linhas = brutas.map((a) => ({
     id: a.id,
     conversation_id: a.conversation_id,
     contact_id: a.contact_id,
     nome: nomeDoContato(a.contacts) ?? "Cliente",
     canal: canalDoContato(a.contacts?.source, a.contacts?.source_metadata),
-    atendente: a.conversations?.assigned_to_user_name ?? null,
+    atendente: (a.atendente_user_id ? nomes.get(a.atendente_user_id) : null) ?? a.conversations?.assigned_to_user_name ?? null,
+    atendente_user_id: a.atendente_user_id,
     nota: a.nota,
+    // Auditoria antiga (antes da 9637) só tem a nota de 0 a 10.
+    nota_final: a.nota_final ?? a.nota * 10,
+    nota_revisada: a.nota_revisada,
+    motivo_da_revisao: a.motivo_da_revisao,
+    revisada_em: a.revisada_em,
+    autor: a.autor,
+    playbook_versao: a.playbook_versao,
+    criterios: Array.isArray(a.criterios) ? a.criterios : [],
     primeira_resposta_segundos: a.primeira_resposta_segundos,
     achados: Array.isArray(a.achados) ? a.achados : [],
     resumo: a.resumo,
@@ -110,7 +130,7 @@ export async function POST(): Promise<Response> {
     if (r.auditadas === 0 && r.falhas > 0) {
       return fail(
         "ai_unavailable",
-        "Não consegui falar com o Claude agora. Confira a chave da Anthropic em IA › Provedores e o orçamento de IA.",
+        "Não consegui falar com a IA agora. Confira o provedor do ponto \"Auditar o atendimento\" em IA › Provedores e o orçamento de IA.",
         502,
         { requestId },
       );

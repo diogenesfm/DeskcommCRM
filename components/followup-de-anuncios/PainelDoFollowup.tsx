@@ -9,6 +9,7 @@ import type { ConfigDaApi, Periodo } from "./api";
 import { AuditoriaDoAtendimento } from "./AuditoriaDoAtendimento";
 import { ConfigDoFollowup } from "./ConfigDoFollowup";
 import { ListaDoFollowup } from "./ListaDoFollowup";
+import { PlaybookDeVendas } from "./PlaybookDeVendas";
 import { QuadroDeSituacoes } from "./QuadroDeSituacoes";
 import { RelatorioDoFollowup } from "./RelatorioDoFollowup";
 import { CLASSE_DO_SELECT } from "./SeletorDeSituacao";
@@ -50,9 +51,10 @@ export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi
           <TabsTrigger value="situacoes">{t("Situações")}</TabsTrigger>
           <TabsTrigger value="relatorio">{t("Relatório")}</TabsTrigger>
           <TabsTrigger value="auditoria">{t("Auditoria")}</TabsTrigger>
+          <TabsTrigger value="playbook">{t("Playbook")}</TabsTrigger>
           <TabsTrigger value="config">{t("Configurar")}</TabsTrigger>
         </TabsList>
-        {aba !== "auditoria" && aba !== "config" ? (
+        {aba !== "auditoria" && aba !== "playbook" && aba !== "config" ? (
           <select aria-label={t("Canal")} className={CLASSE_DO_SELECT} value={canal} onChange={(e) => setCanal(e.target.value as FiltroDeCanal)}>
             {FILTROS.map((f) => (
               <option key={f.valor} value={f.valor}>
@@ -89,6 +91,7 @@ export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi
       <TabsContent value="situacoes">{aba === "situacoes" ? <QuadroDeSituacoes canal={canal} periodo={periodo} /> : null}</TabsContent>
       <TabsContent value="relatorio">{aba === "relatorio" ? <RelatorioDoFollowup canal={canal} periodo={periodo} /> : null}</TabsContent>
       <TabsContent value="auditoria">{aba === "auditoria" ? <AuditoriaDoAtendimento podeAuditar={config.pode_editar} /> : null}</TabsContent>
+      <TabsContent value="playbook">{aba === "playbook" ? <PlaybookDeVendas /> : null}</TabsContent>
       <TabsContent value="config">
         <ConfigDoFollowup inicial={config} aoSalvar={(c) => setConfig(c)} />
       </TabsContent>

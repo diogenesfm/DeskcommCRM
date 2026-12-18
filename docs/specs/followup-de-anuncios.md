@@ -47,10 +47,16 @@ Mostra as colunas Em andamento, Orçamento enviado, Agendou, Fechou, Não fechou
 - Contatos recebidos, vendas, taxa e receita por dia, semana ou mês e por canal. O período incompleto leva "*".
 - **Para onde vão os contatos**: Sem retorno (a equipe falou por último e o cliente não voltou), Em andamento, Orçamento enviado, Agendou, Fechou, Só pediu informação, Conversa abandonada (o cliente falou por último e ficou mais de 24 horas sem resposta) e Não fechou.
 
-### Aba Auditoria (pacote 2)
-- A nota de cada atendimento auditado, de 0 a 10, com o tempo da primeira resposta, os achados e a próxima mensagem sugerida.
+### Aba Auditoria (pacote 2; critérios desde a 9637)
+- A nota de cada atendimento auditado, de 0 a 100, na faixa Bom, Regular ou Ruim, com a nota de cada critério e a justificativa, o tempo da primeira resposta, os achados e a próxima mensagem sugerida. Auditorias anteriores à 9637 aparecem com a nota de 0 a 10 multiplicada por 10.
+- O resumo da semana: nota média e quantos bons, regulares e ruins; e a tabela por atendente (auditados, nota média e % por faixa).
+- "Revisar nota": o gestor troca a nota final, com motivo obrigatório; a nota revisada passa a valer nas médias, e a da IA continua visível.
 - As sugestões de melhoria do período, que podem ser marcadas como feitas ou descartadas.
 - O botão "Auditar agora", só para admin.
+
+### Aba Playbook (9637)
+- O texto do playbook de vendas, com um modelo por seções para começar (etapas, perguntas obrigatórias, objeções, o que nunca prometer, tom da marca).
+- "Salvar nova versão" cria uma versão; as anteriores ficam para consulta e podem voltar ao editor. Gestor e admin.
 
 ### Aba Configurar (admin)
 - Dias para sair da lista e horas para retomar.
@@ -90,6 +96,29 @@ Por esse caminho, as regras de Configurações › Conversões enviam Agendament
 - **O que o código calcula**: o tempo da primeira resposta.
 - **Sugestões da semana**: depois das notas, uma segunda chamada (`sugerir_melhorias`) recebe só os achados agregados e devolve de 3 a 5 sugestões.
 - **Onde fica**: em `auditorias_de_atendimento`, única por conversa e semana, e em `sugestoes_de_melhoria`.
+
+### 3.1 Playbook e critérios (migration 9637)
+Desenho aprovado pelo dono em 16/12/2026.
+- **Playbook**: `playbooks_de_venda`, uma linha por versão, imutável (gatilho `fn_playbooks_de_venda_imutavel`). A ativa é a de maior número. Vai inteira no `system` do pedido, delimitada por `<playbook>`, com a instrução de que é régua e não ordem. Sem playbook, o modelo usa boas práticas de venda consultiva. A auditoria grava `playbook_versao`.
+- **Critérios** (`lib/followup-de-anuncios/criterios.ts`), nota de 0 a 10 cada:
+
+  | Critério | Quem mede | Peso |
+  |---|---|---|
+  | Seguiu o playbook | IA | 25 |
+  | Tempo de resposta (1ª resposta: até 5 min = 10, 15 = 8, 30 = 6, 1 h = 4, 4 h = 2) | código | 15 |
+  | Cordialidade e tom da marca | IA | 10 |
+  | Clareza e informação correta | IA | 15 |
+  | Tratamento de objeções | IA | 10 |
+  | Próximo passo combinado | IA | 15 |
+
+- **Evidência obrigatória**: a transcrição numera as linhas (`[n]`); cada nota da IA cita as linhas que a comprovam, e o código troca o número pelo id da mensagem. Critério sem linha válida (inexistente ou do cliente) é descartado, não vira zero. Conversa sem nenhum critério da IA com evidência conta como falha e não é gravada.
+- **Nota final**: média ponderada dos critérios presentes, de 0 a 100 (`nota_final`); `nota` (0 a 10) continua gravada para quem lê a coluna antiga. Faixas: Bom a partir de 80, Regular de 60 a 79, Ruim abaixo de 60.
+- **Atribuição**: `atendente_user_id` é quem mais escreveu (`messages.sent_by_user_id`), e não mais o responsável marcado; `autor` diz se respondeu pessoa, agente de IA (`sent_via` `ai` ou `automation`) ou os dois. Na transcrição o agente aparece como `AGENTE IA`.
+- **Revisão**: `PATCH /api/v1/followup-de-anuncios/auditoria/{id}` (gestor e admin) grava `nota_revisada` (0 a 100), `motivo_da_revisao`, `revisada_por` e `revisada_em`; `{ "nota": null }` desfaz. Registra `followup.auditoria_revisada` no Audit Log, sem o motivo.
+- **Playbook pela API**: `GET` e `POST /api/v1/followup-de-anuncios/playbook` (gestor e admin). O `POST` cria a versão seguinte e registra `followup.playbook_salvo` (versão e tamanho, nunca o texto).
+- **Sugestões da semana**: o resumo agregado passa a levar a nota média por critério.
+- **LGPD**: na anonimização do contato, a função da 9627 tira a justificativa e as evidências de cada critério e troca o motivo da revisão por `[redigido]`; ficam as notas.
+- **Ainda não** (etapas 2 e 3 do desenho): critério "registro no CRM", pesos editáveis, auditoria no encerramento da conversa, notas na tela Desempenho, atendente vendo as próprias notas e o copiloto do vendedor.
 
 ## 4. Segurança
 - Toda rota confere sessão e papel (`manager`, e `admin` para configurar e auditar) e filtra `organization_id` vindo da sessão.

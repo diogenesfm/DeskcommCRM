@@ -1822,6 +1822,10 @@ export const AUDIT_ACTIONS = [
   "followup.config_updated",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
+  // Playbook de vendas (migration 9637): versão e tamanho, nunca o texto. A
+  // revisão da nota: nota da IA e nota revisada, nunca o motivo (pode citar o cliente).
+  "followup.playbook_salvo",
+  "followup.auditoria_revisada",
   // Programa de Parceiros (docs/specs/integracao-parceiros.md): cada pedido de
   // envio aceito ou recusado. Metadata leva o resultado e o código HTTP; nunca o
   // telefone nem o texto.
