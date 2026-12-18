@@ -86730,6 +86730,45 @@ $fn$;
 revoke all on function public.fn_limpar_conversa(uuid, uuid, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.fn_limpar_conversa(uuid, uuid, uuid, boolean) to service_role;
 
+-- 9634 (funções): auditoria com playbook. Criadas aqui, antes da VARREDURA anon; a tabela
+-- playbooks_de_venda, o gatilho e as colunas novas da auditoria ficam no apêndice da 9634,
+-- no fim do arquivo. A anonimização redefine a função da 9627 (mais acima).
+-- Versão salva não muda: quem quer outro texto salva uma versão nova.
+create or replace function public.fn_playbooks_de_venda_imutavel()
+  returns trigger
+  language plpgsql
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  raise exception 'playbooks_de_venda: versão salva não muda; salve uma versão nova'
+    using errcode = 'check_violation';
+end$$;
+
+revoke all on function public.fn_playbooks_de_venda_imutavel() from public, anon, authenticated;
+
+create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.auditorias_de_atendimento a
+     set resumo = null,
+         proxima_mensagem = null,
+         achados = '[]'::jsonb,
+         criterios = coalesce(
+           (select jsonb_agg(jsonb_build_object('criterio', c->>'criterio', 'nota', c->'nota'))
+              from jsonb_array_elements(a.criterios) c),
+           '[]'::jsonb),
+         motivo_da_revisao = case when a.motivo_da_revisao is null then null else '[redigido]' end
+   where a.organization_id = new.organization_id
+     and a.contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
+
 -- Põe um arquivo na fila de remoção. Quem chama já provou pela forma do caminho que
 -- ele é desta organização, então a linha que exista com o mesmo caminho passa a ser
 -- dela, pendente: sem isso o ponteiro sairia e o arquivo ficaria.
@@ -87561,47 +87600,6 @@ create trigger trg_contacts_fusao_e_anonimizacao_so_pelo_servidor_ao_criar
 -- Todo escritor da fila de remoção de arquivos é do servidor: a sessão só lê.
 revoke all on table public.storage_redaction_queue from authenticated;
 grant select on table public.storage_redaction_queue to authenticated;
-
-
-
--- 9634 (funções): auditoria com playbook. Criadas aqui, antes da VARREDURA anon; a tabela
--- playbooks_de_venda, o gatilho e as colunas novas da auditoria ficam no apêndice da 9634,
--- no fim do arquivo. A anonimização redefine a função da 9627 (mais acima).
--- Versão salva não muda: quem quer outro texto salva uma versão nova.
-create or replace function public.fn_playbooks_de_venda_imutavel()
-  returns trigger
-  language plpgsql
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  raise exception 'playbooks_de_venda: versão salva não muda; salve uma versão nova'
-    using errcode = 'check_violation';
-end$$;
-
-revoke all on function public.fn_playbooks_de_venda_imutavel() from public, anon, authenticated;
-
-create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
-  returns trigger
-  language plpgsql
-  security definer
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  update public.auditorias_de_atendimento a
-     set resumo = null,
-         proxima_mensagem = null,
-         achados = '[]'::jsonb,
-         criterios = coalesce(
-           (select jsonb_agg(jsonb_build_object('criterio', c->>'criterio', 'nota', c->'nota'))
-              from jsonb_array_elements(a.criterios) c),
-           '[]'::jsonb),
-         motivo_da_revisao = case when a.motivo_da_revisao is null then null else '[redigido]' end
-   where a.organization_id = new.organization_id
-     and a.contact_id = new.id;
-  return new;
-end$$;
-
-revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
