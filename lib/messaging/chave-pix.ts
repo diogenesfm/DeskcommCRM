@@ -4,7 +4,7 @@
  *
  * Saem DUAS mensagens: os dados de quem recebe e, sozinha, a chave. O WhatsApp copia
  * a mensagem inteira, então a chave sozinha é o que funciona como "copiar chave" em
- * todo aparelho. O cartão nativo do WhatsApp (com o botão) não tem envio no WAHA.
+ * todo aparelho. O cartão nativo do WhatsApp (com o botão) não tem envio pela conexão por QR code.
  */
 import { z } from "zod";
 

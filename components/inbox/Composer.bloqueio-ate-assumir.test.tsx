@@ -67,6 +67,9 @@ vi.mock("@/hooks/inbox/useRascunhoAssistido", () => ({
 vi.mock("@/components/inbox/composer/DraftReplyButton", () => ({
   DraftReplyButton: () => null,
 }));
+vi.mock("@/hooks/inbox/useParticipantesDoGrupo", () => ({
+  useParticipantesDoGrupo: () => ({ data: [] }),
+}));
 vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({ data: [] }),
 }));

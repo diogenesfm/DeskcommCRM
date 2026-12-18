@@ -401,10 +401,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     ),
     // O TOTAL DE MENSAGENS NÃO LIDAS (o número vermelho do menu): soma das linhas
     // que a aba "Todas" mostra com algo por ler. Poucas linhas por natureza; o
-    // teto é o do PostgREST, e as mais recentes entram primeiro.
+    // teto é o do PostgREST.
     consultaCom({})
       .gt("unread_count_for_assignee", 0)
-      .order("last_message_at", { ascending: false, nullsFirst: false })
       .limit(1000),
   ]);
 

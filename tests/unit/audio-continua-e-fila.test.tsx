@@ -26,6 +26,8 @@ beforeEach(() => {
     if (this.getAttribute("src")) tocou.push({ src: this.getAttribute("src")!, el: this });
     return Promise.resolve();
   });
+  // O jsdom responde "" (não toca nada), e o tocador iria buscar a cópia convertida.
+  vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("maybe");
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
 });
 afterEach(() => {
