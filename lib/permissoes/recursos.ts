@@ -136,7 +136,8 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/team": { compartilhada: v1("team", "attendants") },
   "/app/settings/atendimento": { api: v1("settings/atendimento", "settings/assinatura") },
   "/app/settings/automacoes": { api: v1("automation-rules") },
-  "/app/settings/tags": { compartilhada: v1("tags") },
+  // As cores das categorias se editam na tela Etiquetas; a Inbox lê (compartilhada).
+  "/app/settings/tags": { compartilhada: v1("tags", "settings/cores-das-categorias") },
   "/app/settings/links-de-contato": { api: v1("settings/links-de-contato") },
   "/app/settings/conversoes": { api: v1("conversions") },
   "/app/settings/marca": { api: v1("marca") },

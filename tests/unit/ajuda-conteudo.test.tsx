@@ -39,18 +39,19 @@ function urls() {
 }
 
 describe("conteúdo da Ajuda acompanha o contexto do menu", () => {
-  it("delega ao filtro real com os mesmos cinco parâmetros do Sidebar", () => {
+  it("delega ao filtro real com os mesmos seis parâmetros do Sidebar (as permissões da grade são o sexto)", () => {
     const settings = navegacao.combinarInterfaces(
       { preset: "completa", destinos: ["/app/ajuda", "/app/contacts", "/app/kanban"] },
       { preset: "completa", destinos: ["/app/ajuda", "/app/contacts"] },
     );
     const modulos = ["crm_b2b", "propostas"] as const;
     const capacidades: NonNullable<ActiveOrg["capacidades_ligadas"]> = ["propostas"];
+    const permissoes = { cargo: "manager" as const, cargoPadrao: {}, pessoa: {} };
     authRef.activeOrg = { ...authRef.activeOrg!, interface_settings: settings,
-      modulos_ligados: modulos, capacidades_ligadas: capacidades };
+      modulos_ligados: modulos, capacidades_ligadas: capacidades, permissoes };
     const filtro = vi.spyOn(navegacao, "destinosDaInterface"); // delega ao original
     render(<AjudaConteudo />);
-    expect(filtro).toHaveBeenLastCalledWith(settings, false, "manager", modulos, capacidades);
+    expect(filtro).toHaveBeenLastCalledWith(settings, false, "manager", modulos, capacidades, permissoes);
     expect(urls()).toEqual(["/app/contacts"]);
   });
 
@@ -87,8 +88,8 @@ describe("conteúdo da Ajuda acompanha o contexto do menu", () => {
     authRef.activeOrg!.role = "viewer";
     const filtro = vi.spyOn(navegacao, "destinosDaInterface");
     render(<AjudaConteudo />);
-    expect(filtro).toHaveBeenLastCalledWith(undefined, false, "viewer", [], []);
-    expect(urls()).toEqual(["/app/contacts", "/app/inbox", "/app/kanban", "/app/settings/atualizacao", "/app/team"]);
+    expect(filtro).toHaveBeenLastCalledWith(undefined, false, "viewer", [], [], undefined);
+    expect(urls()).toEqual(["/app/connections", "/app/contacts", "/app/inbox", "/app/kanban", "/app/settings/atualizacao", "/app/team"]);
   });
 
   it("o idioma do provider muda o conteúdo antes de mudar user.idioma", () => {

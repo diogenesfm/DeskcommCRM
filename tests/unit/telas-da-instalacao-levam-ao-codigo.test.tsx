@@ -60,7 +60,9 @@ vi.mock("@supabase/ssr", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@supabase/ssr")>()),
   createServerClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: U } }, error: null }) },
-    rpc: async () => ({ data: true, error: null }),
+    // A porta das permissões (proxy.ts) lista as empresas pela fn_user_org_ids:
+    // lista vazia, a porta não tem o que recusar. As outras rpc do proxy respondem `true`.
+    rpc: async (nome: string) => ({ data: nome === "fn_user_org_ids" ? [] : true, error: null }),
   }),
 }));
 vi.mock("next/navigation", () => ({

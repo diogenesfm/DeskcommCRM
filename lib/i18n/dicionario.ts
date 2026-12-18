@@ -22726,6 +22726,9 @@ export const DICIONARIO: Traducoes = {
   "Conectar um canal": {
     es: "Conectar un canal",
   },
+  "Reconectar um número que caiu": {
+    es: "Reconectar un número que se desconectó",
+  },
   "Por onde as mensagens entram: WhatsApp, Instagram e os demais canais.": {
     es: "Por dónde entran los mensajes: WhatsApp, Instagram y los demás canales.",
   },

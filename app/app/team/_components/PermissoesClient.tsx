@@ -32,7 +32,7 @@ const ROTULO_DO_NIVEL: Record<Nivel, string> = {
 };
 
 const CLASSE_DO_SELETOR =
-  "h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 function nivelDoCargo(r: RecursoDaGrade, c: Cargo): Nivel {
   return r.padrao[c] ?? r.fabrica[c];

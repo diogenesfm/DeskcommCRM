@@ -24,9 +24,11 @@ function hrefs(value: ReturnType<typeof blocosVisiveis>) {
 
 describe("Ajuda respeita a mesma interface do menu", () => {
   it.each([
-    ["viewer", [...basicos, equipe]],
-    ["agent", [...basicos, equipe, casos]],
-    ["manager", [...basicos, equipe, casos, ...montagem, etapas]],
+    // Conexões abre para todos: reconectar o próprio número é de todo cargo
+    // (docs/specs/permissoes-por-cargo.md); canal novo segue a grade.
+    ["viewer", [...basicos, equipe, conexoes]],
+    ["agent", [...basicos, equipe, casos, conexoes]],
+    ["manager", [...basicos, equipe, casos, ...montagem, etapas, conexoes]],
     ["admin", [...basicos, equipe, casos, ...montagem, etapas, conexoes]],
   ] as const)("%s recebe só os atalhos permitidos pelo catálogo", (role, esperados) => {
     expect(hrefs(blocos(role))).toEqual([...esperados].sort());
@@ -66,7 +68,7 @@ describe("Ajuda respeita a mesma interface do menu", () => {
 
   it("suporte usa o papel do vínculo para atalhos e mantém a leitura de instalação existente", () => {
     expect(hrefs(blocos("viewer", undefined, true, true))).toEqual([
-      ...basicos, equipe, instalacao,
+      ...basicos, equipe, conexoes, instalacao,
     ].sort());
   });
 });

@@ -114,7 +114,7 @@ export async function PUT(req: NextRequest) {
     organizationId: org,
     actorUserId: authz.user.id,
     resourceType: "permissao",
-    resourceId: recurso,
+    resourceId: user_id, // uuid da pessoa; o recurso (texto) vai na metadata
     requestId,
     metadata: { alvo: "pessoa", user_id, cargo: m.cargo, recurso, antes, depois: nivel },
   });
@@ -148,7 +148,7 @@ export async function DELETE(req: NextRequest) {
     organizationId: org,
     actorUserId: authz.user.id,
     resourceType: "permissao",
-    resourceId: recurso,
+    resourceId: userId, // uuid da pessoa; o recurso (texto) vai na metadata
     requestId,
     metadata: { alvo: "pessoa", user_id: userId, recurso, antes: antes ?? null, depois: null },
   });

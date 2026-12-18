@@ -98,7 +98,7 @@ export async function PUT(req: NextRequest) {
     organizationId: org,
     actorUserId: authz.user.id,
     resourceType: "permissao",
-    resourceId: recurso,
+    resourceId: null, // o recurso (texto) vai na metadata: a coluna é uuid
     requestId,
     metadata: { alvo: "cargo", cargo, recurso, antes, depois },
   });

@@ -126,3 +126,13 @@ O nível efetivo é: Administrador = Gerencia sempre; senão, exceção da pesso
 ## Documentação
 
 Ao publicar: nota no manual do cofre (grupo 9, "Permissões por cargo e por pessoa"), etapa no registro de implementação e atualização das notas Conexões e Equipe.
+
+## Evidência do aceite de ponta a ponta
+
+Capturas do `tests/e2e/permissoes-por-cargo.spec.ts` (14/12/2026, banco local):
+
+- `evidence/permissoes-por-cargo/atendente-reconecta.png`: o Atendente reconecta com o mesmo número.
+- `evidence/permissoes-por-cargo/outro-numero-recusado.png`: outro número é recusado, com o aviso na tela.
+- `evidence/permissoes-por-cargo/gerente-adiciona.png`: o Gerente vê "Conectar novo WhatsApp".
+- `evidence/permissoes-por-cargo/grade-desempenho-gerente.png`: Desempenho em "Não acessa" para o Gerente.
+- `evidence/permissoes-por-cargo/excecao-da-pessoa.png`: a exceção da pessoa vence o cargo.
