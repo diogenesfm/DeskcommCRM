@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { roleAtLeast } from "@/lib/auth/types";
 import { notasPorAtendente, segundaDaSemana, type LinhaDeNota } from "@/lib/followup-de-anuncios/desempenho";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   });
   if (!parsed.success) return fail("validation_failed", t("Período inválido."), 422, { requestId });
 
-  const gerente = ROLE_RANK[authz.org.role] >= ROLE_RANK.manager;
+  const gerente = roleAtLeast(authz.org.role, "manager");
   const dono = gerente ? (parsed.data.owner_user_id ?? null) : authz.user.id;
   const agora = new Date();
   const ate = (parsed.data.to ?? agora.toISOString()).slice(0, 10);
