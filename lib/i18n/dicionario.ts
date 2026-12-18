@@ -23838,6 +23838,10 @@ export const DICIONARIO: Traducoes = {
   "Ordem da fila": { es: "Orden de la cola" },
   "Ordem:": { es: "Orden:" },
   "Esperando há mais tempo": { es: "Esperando hace más tiempo" },
+  "Respondida pelo celular": { es: "Respondida desde el celular" },
+  "A última mensagem foi enviada pelo celular, fora do CRM. A conversa volta para a Fila quando o cliente escrever de novo.": {
+    es: "El último mensaje se envió desde el celular, fuera del CRM. La conversación vuelve a la Fila cuando el cliente escriba de nuevo.",
+  },
   "Anotações do cliente": { es: "Notas del cliente" },
   "Editar anotação": { es: "Editar nota" },
   "Anotação salva.": { es: "Nota guardada." },

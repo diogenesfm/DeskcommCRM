@@ -1,7 +1,9 @@
 /**
  * Snapshot da fila de atendimento por org (G6-01, crm_get_queue_status).
  *
- * "Fila" canônica = conversas SEM dono e status='open' (mesma definição do badge
+ * "Fila" canônica = conversas SEM dono e status='open' que AGUARDAM resposta (a
+ * respondida pelo celular fica de fora, migration 9636 — `soQuemAguardaResposta`;
+ * mesma definição do badge
  * `unassigned` em /conversations/counts e da aba fila do InboxLayout — o número
  * que o manager vê é o mesmo). Read-only; org-scoping explícita em toda query.
  *
@@ -18,6 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { orgTemAutomatico } from "@/lib/ai/agents/org-tem-automatico";
 import { ORDEM_DA_ESPERA, comandosDaFila } from "@/lib/inbox/comando-da-conversa";
+import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
 
 import { loadEligibleAttendants } from "./eligibles";
 
@@ -42,13 +45,13 @@ export async function getQueueStatus(
   now: Date,
 ): Promise<QueueStatus> {
   const naFila = comandosDaFila(await orgTemAutomatico(supabase, organizationId));
-  const { data: queueRows } = await supabase
+  const { data: queueRows } = await soQuemAguardaResposta(supabase
     .from("conversations")
     .select("awaiting_since")
     .eq("organization_id", organizationId)
     .in("comando_da_conversa", naFila)
     // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
-    .eq("categoria_do_contato", "cliente");
+    .eq("categoria_do_contato", "cliente"));
 
   const rows = (queueRows ?? []) as Array<{ awaiting_since: string | null }>;
   const queueSize = rows.length;
@@ -84,13 +87,15 @@ export async function getQueuePositions(
   organizationId: string,
 ): Promise<Map<string, number>> {
   const naFila = comandosDaFila(await orgTemAutomatico(supabase, organizationId));
-  const { data } = await supabase
-    .from("conversations")
-    .select("id")
-    .eq("organization_id", organizationId)
-    .in("comando_da_conversa", naFila)
-    // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
-    .eq("categoria_do_contato", "cliente")
+  const { data } = await soQuemAguardaResposta(
+    supabase
+      .from("conversations")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .in("comando_da_conversa", naFila)
+      // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
+      .eq("categoria_do_contato", "cliente"),
+  )
     .order(ORDEM_DA_ESPERA.coluna, ORDEM_DA_ESPERA.opcoes)
     .order("id", { ascending: true });
 
@@ -119,13 +124,13 @@ export async function getQueuePosition(
 ): Promise<number> {
   const naFila = comandosDaFila(await orgTemAutomatico(supabase, organizationId));
   const ref = awaitingSince ?? now.toISOString();
-  const { count } = await supabase
+  const { count } = await soQuemAguardaResposta(supabase
     .from("conversations")
     .select("id", { count: "exact", head: true })
     .eq("organization_id", organizationId)
     .in("comando_da_conversa", naFila)
     // Categorias de contato (9631): spam, equipe e fornecedor não estão na Fila.
-    .eq("categoria_do_contato", "cliente")
+    .eq("categoria_do_contato", "cliente"))
     .lte("awaiting_since", ref);
   return count ?? 1;
 }

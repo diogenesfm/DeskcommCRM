@@ -6938,6 +6938,7 @@ export type Database = {
           provider_conversation_id: string | null;
           rag_review_status: string | null;
           reply_context_revision: number;
+          respondida_pelo_celular_em: string | null;
           sector_id: string | null;
           service_closed_at: string | null;
           service_revision: number;
@@ -6956,8 +6957,9 @@ export type Database = {
           comando_da_conversa: string | null;
           automatico_da_conversa: boolean | null;
           tags_do_contato: string[] | null;
+          respondida_pelo_celular: boolean | null;
         };
-        ComputedFields: "comando_da_conversa" | "automatico_da_conversa" | "tags_do_contato";
+        ComputedFields: "comando_da_conversa" | "automatico_da_conversa" | "tags_do_contato" | "respondida_pelo_celular";
         Insert: {
           categoria_do_contato?: string;
           active_agent_set_at?: string | null;
@@ -6991,6 +6993,7 @@ export type Database = {
           provider_conversation_id?: string | null;
           rag_review_status?: string | null;
           reply_context_revision?: number;
+          respondida_pelo_celular_em?: string | null;
           sector_id?: string | null;
           service_closed_at?: string | null;
           service_revision?: number;
@@ -7040,6 +7043,7 @@ export type Database = {
           provider_conversation_id?: string | null;
           rag_review_status?: string | null;
           reply_context_revision?: number;
+          respondida_pelo_celular_em?: string | null;
           sector_id?: string | null;
           service_closed_at?: string | null;
           service_revision?: number;
@@ -15831,6 +15835,10 @@ export type Database = {
         Args: { p_agent_id: string; p_version_id: string };
         Returns: undefined;
       };
+      respondida_pelo_celular: {
+        Args: { "": Database["public"]["Tables"]["conversations"]["Row"] };
+        Returns: boolean;
+      };
       comando_da_conversa: {
         Args: { "": Database["public"]["Tables"]["conversations"]["Row"] };
         Returns: {
@@ -16251,6 +16259,10 @@ export type Database = {
         Returns: Json;
       };
       fn_colegas_podem_mexer_na_agenda: { Args: { p_org: string }; Returns: boolean };
+      fn_marcar_respondida_pelo_celular: {
+        Args: { p_at: string; p_conv: string };
+        Returns: undefined;
+      };
       fn_comando_da_conversa: {
         Args: {
           p_agora: string;

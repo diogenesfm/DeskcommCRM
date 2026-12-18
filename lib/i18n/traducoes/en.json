@@ -1037,6 +1037,8 @@
   "Apenas não lidos": "Unread only",
   "Não lidos": "Unread",
   "Grupo": "Group",
+  "Respondida pelo celular": "Answered from the phone",
+  "A última mensagem foi enviada pelo celular, fora do CRM. A conversa volta para a Fila quando o cliente escrever de novo.": "The last message was sent from the phone, outside the CRM. The conversation returns to the Queue when the customer writes again.",
   "Fila": "Queue",
   "Minhas": "Mine",
   "Todas": "All",
