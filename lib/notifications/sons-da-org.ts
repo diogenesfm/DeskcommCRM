@@ -72,7 +72,7 @@ export function somDoAviso(aviso: { kind: string; ref_kind: string | null; title
   // o modelo, os itens e os preços é decisão de quem responde ao cliente. Sem
   // este som o rascunho ficava esperando, e o aviso não existia fora da Central.
   if (aviso.kind === "proposta_pronta_para_revisao") return "pessoa";
-  // O cliente voltou à proposta 3 vezes em 48 horas (link rastreado, 9634): é a
+  // O cliente voltou à proposta 3 vezes em 48 horas (link rastreado, 9638): é a
   // hora de ligar, e quem liga é uma pessoa. Sem som o aviso esperava a Central.
   if (aviso.kind === "proposta_visualizada") return "venda";
   if (ehAvisoDeEtapa(aviso)) return "venda";

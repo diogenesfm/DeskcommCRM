@@ -14,7 +14,7 @@ const ROTULO_DE_STATUS: Record<string, string> = {
   recusada: "Recusada", vencida: "Vencida", cancelada: "Cancelada", substituida: "Substituída",
 };
 
-/** Status em que a proposta já saiu e o link rastreado (9634) pode ter sido aberto. */
+/** Status em que a proposta já saiu e o link rastreado (9638) pode ter sido aberto. */
 const STATUS_COM_LINK = new Set(["enviada", "aceita", "recusada", "vencida"]);
 
 interface Props {
@@ -57,7 +57,7 @@ export function PropostasDoNegocio({ leadId, podeCriar = false }: Props): React.
                 <span>{formatCents(p.total_cents, p.moeda)}</span>
               </Link>
               {STATUS_COM_LINK.has(p.status) && p.visualizacoes !== undefined && (
-                // Link rastreado (9634): "e daí?" — aberta e recente pede ligação;
+                // Link rastreado (9638): "e daí?" — aberta e recente pede ligação;
                 // enviada e nunca aberta pede um lembrete ao cliente.
                 <p className={`text-[11px] ${p.visualizacoes > 0 ? "text-accent" : "text-text-muted"}`}>
                   {p.visualizacoes > 0

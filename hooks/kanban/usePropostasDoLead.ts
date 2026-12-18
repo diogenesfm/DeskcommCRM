@@ -14,7 +14,7 @@ export interface PropostaDoLead {
   versao: number;
   valid_until: string | null;
   created_at: string;
-  /** Link rastreado (9634): aberturas contadas. Só vem na lista de um negócio. */
+  /** Link rastreado (9638): aberturas contadas. Só vem na lista de um negócio. */
   visualizacoes?: number;
   ultima_visualizacao_em?: string | null;
 }

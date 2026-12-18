@@ -1,5 +1,5 @@
 /**
- * O LINK RASTREADO DA PROPOSTA (migration 9634) — as regras puras.
+ * O LINK RASTREADO DA PROPOSTA (migration 9638) — as regras puras.
  *
  * A proposta continua saindo pelo WhatsApp como PDF. A legenda do documento
  * passa a levar um link curto (`/p/prp_…`) que entrega o MESMO PDF e conta

@@ -50,7 +50,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   const { data, error } = await q;
   if (error) return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
-  // Link rastreado (9634): só a lista de UM negócio (o dossiê) leva as
+  // Link rastreado (9638): só a lista de UM negócio (o dossiê) leva as
   // aberturas. Calculadas de `crm_proposal_views`, nunca guardadas na proposta.
   if (leadId && data && data.length > 0) {
     const aberturas = await aberturasDasPropostas(

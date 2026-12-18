@@ -290,7 +290,7 @@ beforeAll(() => {
           values (v_proposta, v_org, 'RLS invariant item', 1, 1000, 1000);
         end if;
 
-        -- 9634 — o link rastreado da proposta e as aberturas contadas. A sessão
+        -- 9638 — o link rastreado da proposta e as aberturas contadas. A sessão
         -- só LÊ (o servidor grava); a semente dá uma linha a cada org para o
         -- cross-tenant valer porque o vizinho TEM linha, não porque está vazio.
         if not exists (select 1 from public.crm_proposal_links where proposal_id = v_proposta) then
@@ -861,7 +861,7 @@ export const TABLES = [
   // consistência contra crm_proposals.organization_id. Confirmado com o
   // insert do seed acima, que usa a mesma org nos dois lados.
   "crm_proposal_items",
-  // migration 9634 — o link rastreado da proposta (só o hash do token) e as
+  // migration 9638 — o link rastreado da proposta (só o hash do token) e as
   // aberturas contadas. Leitura org-scoped; a escrita é só do servidor.
   "crm_proposal_links",
   "crm_proposal_views",

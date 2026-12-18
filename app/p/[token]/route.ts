@@ -1,5 +1,5 @@
 /**
- * GET /p/<token> — o link rastreado da proposta (migration 9634).
+ * GET /p/<token> — o link rastreado da proposta (migration 9638).
  *
  * Pública: quem abre é o cliente, pelo link que chegou na legenda do PDF no
  * WhatsApp, sem sessão. A organização sai da LINHA achada pelo hash do token,

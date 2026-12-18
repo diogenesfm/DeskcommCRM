@@ -1,6 +1,6 @@
 /**
  * As páginas que o CLIENTE vê quando o link rastreado da proposta não abre o
- * PDF (rota `app/p/[token]/route.ts`, migration 9634).
+ * PDF (rota `app/p/[token]/route.ts`, migration 9638).
  *
  * São páginas para gente, não respostas de API: quem abre é o cliente, no
  * navegador do celular, a partir do WhatsApp. Por isso HTML curto, no idioma

@@ -154,7 +154,7 @@ export const POLITICAS_DE_AVISO = {
   // Mesmo par de `message_send_stuck`, para a proposta — o cron devolve a
   // rascunho sozinho, sem reenviar; quem lê decide se envia de novo.
   proposta_travada: { refs: ["proposal"], orientacao: "Confira a proposta antes de decidir se precisa enviar novamente." },
-  // O link rastreado (9634): o cliente voltou à proposta. O aviso pede AÇÃO —
+  // O link rastreado (9638): o cliente voltou à proposta. O aviso pede AÇÃO —
   // ligar agora —, e a proposta é onde estão os valores para a conversa.
   proposta_visualizada: { refs: ["proposal"], orientacao: "Ligue hoje para o cliente e tire as dúvidas sobre a proposta enquanto o interesse está quente." },
   proposta_pronta_para_revisao: {

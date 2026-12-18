@@ -252,7 +252,7 @@ export async function POST(_req: NextRequest, ctx: Ctx): Promise<Response> {
     pdfPath = salvo.path;
     signedUrl = salvo.signedUrl;
 
-    // Link rastreado (migration 9634): a legenda leva um link curto que entrega
+    // Link rastreado (migration 9638): a legenda leva um link curto que entrega
     // o mesmo PDF e conta quem abriu. Falha ao gravar o link NUNCA impede o
     // envio: a proposta sai como sempre saiu, só sem a legenda.
     const legenda = await legendaComLinkRastreado(admin, {

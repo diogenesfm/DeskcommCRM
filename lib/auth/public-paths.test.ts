@@ -164,7 +164,7 @@ describe("isPublicPath", () => {
   });
 
   /**
-   * O link rastreado da proposta (migration 9634): o cliente abre `/p/prp_<token>` sem sessão. Só a
+   * O link rastreado da proposta (migration 9638): o cliente abre `/p/prp_<token>` sem sessão. Só a
    * forma exata do token passa; o resto de `/p/` continua exigindo sessão.
    */
   it("libera o link rastreado da proposta pela forma exata do token, e nada mais em /p/", () => {

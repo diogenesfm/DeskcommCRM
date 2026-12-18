@@ -129,7 +129,7 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // ele que a ação de WhatsApp precisa no contexto do motor; o telefone e o
   // `call_id` viajam no payload.
   "voice_call.missed": "contact",
-  // O CLIENTE ABRIU A PROPOSTA (link rastreado, migration 9634). Publicado na
+  // O CLIENTE ABRIU A PROPOSTA (link rastreado, migration 9638). Publicado na
   // PRIMEIRA abertura contada (`lib/propostas/abertura-da-proposta.ts`). A
   // entidade é o NEGÓCIO da proposta; o `proposal_id` viaja no payload.
   "proposal.viewed": "crm_lead",

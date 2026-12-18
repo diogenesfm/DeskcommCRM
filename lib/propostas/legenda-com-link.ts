@@ -1,5 +1,5 @@
 /**
- * A legenda do PDF da proposta com o link rastreado (migration 9634).
+ * A legenda do PDF da proposta com o link rastreado (migration 9638).
  *
  * Gera um token novo a cada envio (o reenvio troca o hash, e o link antigo
  * deixa de abrir), grava só o hash em `crm_proposal_links` e devolve o texto da

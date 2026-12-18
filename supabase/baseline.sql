@@ -10521,7 +10521,7 @@ alter table public.agent_inbox_items
     -- que nunca sairia. Nasce com `ref_kind='conversation'` (destino clicável) e
     -- dedup por (kind, conversa). Entra NESTA lista (#159, bloco único).
     'followup_descartado',
-    -- (migration 9634) O cliente abriu o link rastreado da proposta pela
+    -- (migration 9638) O cliente abriu o link rastreado da proposta pela
     -- terceira vez em 48 horas: o dono do negócio é avisado (`para_user_id`)
     -- para ligar enquanto o interesse está quente. Nasce com
     -- `ref_kind='proposal'` e dedup por (kind, proposta) aberta. Entra NESTA
@@ -94241,7 +94241,7 @@ on conflict (id) do update
 
 notify pgrst, 'reload schema';
 
--- 9634: link rastreado da proposta comercial (crm_proposal_links e crm_proposal_views).
+-- 9638: link rastreado da proposta comercial (crm_proposal_links e crm_proposal_views).
 -- O kind proposta_visualizada entrou no bloco único do agent_inbox_items_kind_check, acima.
 
 create table if not exists public.crm_proposal_links (

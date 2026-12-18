@@ -29,7 +29,7 @@ describe("gatilhoOferecido", () => {
     expect(gatilhoOferecido("voice_call.missed", [], "voice_call.missed")).toBe(true);
   });
 
-  it("a proposta aberta (link rastreado, 9634) só aparece com Propostas ligado", () => {
+  it("a proposta aberta (link rastreado, 9638) só aparece com Propostas ligado", () => {
     expect(gatilhoOferecido("proposal.viewed", [])).toBe(false);
     expect(gatilhoOferecido("proposal.viewed", ["propostas"])).toBe(true);
   });

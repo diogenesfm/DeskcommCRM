@@ -234,7 +234,7 @@ export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
   // #4365 — as condições são as do CONTATO: quem monta a regra quer filtrar
   // QUEM ligou (tags, nome), e o fato em si (a ligação perdida) já é o gatilho.
   "voice_call.missed": CONTACT_FIELDS,
-  // Link rastreado (9634): a regra filtra pelo NEGÓCIO da proposta aberta.
+  // Link rastreado (9638): a regra filtra pelo NEGÓCIO da proposta aberta.
   "proposal.viewed": LEAD_FIELDS,
 };
 

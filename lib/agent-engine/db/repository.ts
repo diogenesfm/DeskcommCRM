@@ -117,7 +117,7 @@ export type InboxKind =
   // A proposta rascunhada pela IA precisa de revisão de uma pessoa — a Central
   // acompanha até resolver.
   | 'proposta_pronta_para_revisao'
-  // (migration 9634) O cliente abriu o link rastreado da proposta 3 vezes em 48
+  // (migration 9638) O cliente abriu o link rastreado da proposta 3 vezes em 48
   // horas: o dono do negócio é avisado para ligar enquanto o interesse está quente.
   | 'proposta_visualizada'
   // (migration 0501) A organização voltou de uma suspensão e há conversas que

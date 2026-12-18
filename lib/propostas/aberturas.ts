@@ -1,5 +1,5 @@
 /**
- * Quantas vezes cada proposta foi aberta pelo link rastreado (migration 9634).
+ * Quantas vezes cada proposta foi aberta pelo link rastreado (migration 9638).
  *
  * Calculado das linhas de `crm_proposal_views` (doutrina DIRC: nada guardado na
  * proposta para sincronizar). Usado pela lista de propostas de UM negócio, que

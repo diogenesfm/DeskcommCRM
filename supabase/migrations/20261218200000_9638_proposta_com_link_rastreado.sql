@@ -1,5 +1,5 @@
 -- manifest: **A proposta enviada ganha um link rastreado: cada abertura fica registrada e o dono do negócio é avisado quando o cliente volta a ela.** O envio pelo WhatsApp continua mandando o PDF, agora com a legenda trazendo um link curto (`/p/prp_…`). Quem abre o link recebe o mesmo PDF; o servidor grava a abertura em `crm_proposal_views` (sem IP: só um resumo SHA-256 do visitante, para não contar duas vezes a mesma pessoa em 30 minutos) e, na terceira abertura em 48 horas, abre o aviso `proposta_visualizada` na Central para o dono do negócio (`para_user_id`), além de publicar `proposal.viewed` para as automações. O token fica só como hash em `crm_proposal_links`, que só o servidor escreve (a sessão só lê, pela organização). Kind novo no bloco ÚNICO do `agent_inbox_items_kind_check`, antes de `other`, espelhado no baseline. Aditiva e idempotente.
--- 9634: link rastreado da proposta comercial.
+-- 9638: link rastreado da proposta comercial.
 --
 -- Duas tabelas, e não colunas em `crm_proposals`, de propósito:
 --   * a sessão (`authenticated`) pode dar UPDATE em `crm_proposals` em rascunho e

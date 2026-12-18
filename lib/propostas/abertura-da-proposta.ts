@@ -1,5 +1,5 @@
 /**
- * A ABERTURA DO LINK RASTREADO (migration 9634) — o que acontece quando o
+ * A ABERTURA DO LINK RASTREADO (migration 9638) — o que acontece quando o
  * cliente abre `/p/prp_…`.
  *
  * Sem sessão: a organização vem SÓ da linha de `crm_proposal_links` achada

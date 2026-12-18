@@ -226,7 +226,7 @@ export type ActivityType =
   | "proposal_expired"
   | "proposal_value_changed"
   /**
-   * O cliente abriu o link rastreado da proposta (migration 9634): na primeira
+   * O cliente abriu o link rastreado da proposta (migration 9638): na primeira
    * abertura e quando chega a 3 em 48 horas. O que aconteceu vai no `reason`.
    */
   | "proposal_viewed"
