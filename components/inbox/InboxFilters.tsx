@@ -447,6 +447,10 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
    * O NÚMERO VISÍVEL é o de conversas NÃO LIDAS da aba (pedido do dono,
    * 14/12/2026); o total aparece na dica, ao parar o cursor. A segunda contagem
    * é a MESMA rota com `unread=true` — a régua não muda, só o recorte.
+   *
+   * A FILA é a exceção (pedido do dono, 18/12/2026): o número dela é o de
+   * conversas SEM RESPOSTA, lidas ou não. Com as não lidas, Fila e Todas
+   * mostravam o mesmo número.
    */
   const { data: naoLidas } = useConversationCounts(activeOrg?.orgId ?? null, {
     assigned_to: value.assigned_to,
@@ -457,7 +461,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     sector_id: value.sector_id,
   });
   const naoLidasFor: Partial<Record<InboxTab, number>> = {
-    unassigned: naoLidas?.fila ?? naoLidas?.unassigned,
+    unassigned: value.onlyUnread ? (naoLidas?.fila ?? naoLidas?.unassigned) : countFor.unassigned,
     ai: naoLidas?.automatico,
     mine: naoLidas?.mine,
     all: naoLidas?.all,
@@ -1060,6 +1064,8 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
               const dicaDoTotal =
                 typeof total !== "number"
                   ? undefined
+                  : tab === "unassigned"
+                    ? `${total} ${total === 1 ? t("conversa aguardando resposta") : t("conversas aguardando resposta")}`
                   : totalTruncado
                     ? t("Mais de 99 conversas no total")
                     : `${total} ${total === 1 ? t("conversa no total") : t("conversas no total")}`;

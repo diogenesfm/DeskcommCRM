@@ -87,6 +87,8 @@ export {
   PencilSimple,
   MagnifyingGlass,
   Pause,
+  Queue,
+  Money,
   Play,
   SkipForward,
   Copy,

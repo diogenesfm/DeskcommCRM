@@ -88,6 +88,9 @@ import {
   vereditoDoNumero,
 } from "@/lib/channels/numero-do-atendente";
 import { emitirFalhaDeEntrega } from "@/lib/messaging/falha-de-entrega";
+import { lerChavePix } from "@/lib/messaging/chave-pix";
+import { CHAVE_DAS_MENCOES, lerMencoesDeGrupo, textoComMencoesResolvidas } from "@/lib/messaging/mencoes-de-grupo";
+import { enderecosMencionados } from "@/lib/messaging/mencoes-no-envio";
 import { previaDaMensagem } from "@/lib/messaging/previa-da-mensagem";
 import { recebidasQueARespostaLe } from "@/lib/messaging/recebidas-a-ler";
 import { canalMarcaLidasPorMensagem } from "@/lib/channels/capabilities";
@@ -209,6 +212,19 @@ async function removerEcoDoProprioEnvio(
         .neq("id", minhaLinhaId);
       if (erroSufixo)
         console.error("[messages.send] não consegui remover o eco por sufixo", erroSufixo.message);
+      // Em grupo o id pode vir com o participante no fim (`true_<grupo>_<id>_<lid>`).
+      if (candidatos.some((c) => c.includes("@g.us_"))) {
+        const { error: erroDoGrupo } = await supabase
+          .from("messages")
+          .delete()
+          .eq("organization_id", organizationId)
+          .eq("conversation_id", conversationId)
+          .eq("sent_via", "external_device")
+          .like("external_id", `true\\_%@g.us\\_${bare}\\_%`)
+          .neq("id", minhaLinhaId);
+        if (erroDoGrupo)
+          console.error("[messages.send] não consegui remover o eco do grupo", erroDoGrupo.message);
+      }
     }
   } catch (err) {
     console.error(
@@ -961,6 +977,10 @@ export async function sendMessageHandler(
 
   let outboundBody = input.body ?? null;
   let outboundMetadata: Record<string, unknown> = { ...(input.metadata ?? {}) };
+  // Quem a mensagem marca (só em grupo). Validado item a item; fora de grupo a chave sai.
+  const mencoesDoEnvio = c.is_group ? lerMencoesDeGrupo(input.metadata) : [];
+  delete outboundMetadata[CHAVE_DAS_MENCOES];
+  if (mencoesDoEnvio.length > 0) outboundMetadata[CHAVE_DAS_MENCOES] = mencoesDoEnvio;
 
   // ─── Assinatura do emissor (#2066) ─────────────────────────────────────────
   // Opt-in por organização (`organizations.settings.assinatura_mensagens`). A
@@ -1023,7 +1043,9 @@ export async function sendMessageHandler(
     const coberta =
       (origemDoEmissor === "user" && configAss.humanos) ||
       (origemDoEmissor === "ai" && configAss.ia);
-    if (coberta) {
+    // A chave Pix sozinha sai sem o nome em cima: o cliente copia a mensagem inteira.
+    const soAChavePix = !!input.body && input.body === lerChavePix(orgAssinatura?.settings)?.chave;
+    if (coberta && !soAChavePix) {
       let nomeDoAtendente: string | null = null;
       if (origemDoEmissor === "user" && ctx.actor.type === "user") {
         nomeDoAtendente = (await nomesDosAtendentes(ctx.organization_id, [ctx.actor.id])).get(ctx.actor.id) ?? null;
@@ -1771,6 +1793,7 @@ export async function sendMessageHandler(
           kind: input.type,
           body: corpoDoCanal(input.body ?? "") ?? "",
           replyToExternalId: citada?.external_id ?? null,
+          ...(mencoesDoEnvio.length > 0 ? { mentions: enderecosMencionados(input.body, mencoesDoEnvio) } : {}),
           ...lidas,
         }));
       }
@@ -2082,7 +2105,7 @@ export async function sendMessageHandler(
     last_outbound_at: now,
     last_message_at: now,
     last_message_preview: previewFrom({
-      body: input.body,
+      body: textoComMencoesResolvidas(input.body ?? null, mencoesDoEnvio) ?? undefined,
       media_url: input.media_url,
       media_storage_path: input.media_storage_path,
       type: input.type,

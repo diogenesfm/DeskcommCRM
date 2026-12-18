@@ -25,6 +25,7 @@ import {
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
+import { ItemDeSequenciaDeAudios } from "@/components/inbox/media/ItemDeSequenciaDeAudios";
 import { ItensDeSincronizacao } from "@/components/inbox/ItensDeSincronizacao";
 import { canalSincronizaComOCelular } from "@/lib/channels/capabilities";
 import { Phone, MagnifyingGlass, DotsThree, Pause, Archive, EyeSlash, UserCircle, UsersThree, Robot, Check, DownloadSimple, CalendarCheck, IdentificationCard } from "@/lib/ui/icons";
@@ -918,6 +919,7 @@ export function ConversationHeader({
             {canalSincronizaComOCelular(conversation.channel_sessions?.provider) && (
               <ItensDeSincronizacao conversationId={conversation.id} />
             )}
+            <ItemDeSequenciaDeAudios />
             {podeExportar && (
               <>
                 <DropdownMenuSeparator />

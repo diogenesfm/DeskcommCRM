@@ -5,7 +5,7 @@ import type {
   ConversationWithContact,
 } from "@/hooks/inbox/useConversationsRealtime";
 import { comandoDaConversa, ehAFila } from "@/lib/inbox/comando-da-conversa";
-import { respondidaPeloCelular } from "@/lib/inbox/respondida-pelo-celular";
+import { aguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas/messaging";
 import { marcadoresEscolhidos } from "@/lib/inbox/marcador-da-conversa";
 
@@ -205,9 +205,9 @@ export function julgarAtualizacao(
   if (filtros.gestao && !atual.grupo_de_gestao) return "sai";
 
   // Respondida pelo celular (9636): a Fila é de quem aguarda resposta. A régua é
-  // o espelho da rota (`respondidaPeloCelular`), e o caminho de volta (o cliente
+  // o espelho da rota (`aguardaResposta`), e o caminho de volta (o cliente
   // escreveu de novo) já é recarga: `last_inbound_at` está em CAMPOS_DA_ORDEM.
-  if (ehAFila(filtros) && respondidaPeloCelular(atual)) return "sai";
+  if (ehAFila(filtros) && !aguardaResposta(atual, { grupos: filtros.is_group === true })) return "sai";
 
   if (filtros.comando && filtros.comando.length > 0) {
     // `comandoDaConversa` é a régua única de "quem manda" (a linha da lista usa a

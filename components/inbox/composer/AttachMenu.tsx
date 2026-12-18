@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { CalendarDots, FileText, ImageSquare, Plus, UserCircle } from "@/lib/ui/icons";
+import { CalendarDots, FileText, ImageSquare, Money, Plus, UserCircle } from "@/lib/ui/icons";
 
 interface Props {
   disabled?: boolean;
@@ -27,10 +27,12 @@ interface Props {
    * dessa linha, então não teria como esconder-se pela mesma medida.
    */
   onAgendar?: () => void;
+  /** Envia a chave Pix da empresa. */
+  onPix?: () => void;
 }
 
 /** Menu "+" do composer (padrão WhatsApp): Fotos e vídeos / Documento / Contato. */
-export function AttachMenu({ disabled, onPick, onPickContact, onAgendar }: Props) {
+export function AttachMenu({ disabled, onPick, onPickContact, onAgendar, onPix }: Props) {
   const t = useT();
   const mediaRef = useRef<HTMLInputElement | null>(null);
   const docRef = useRef<HTMLInputElement | null>(null);
@@ -94,6 +96,16 @@ export function AttachMenu({ disabled, onPick, onPickContact, onAgendar }: Props
               >
                 <UserCircle size={18} weight="duotone" className="text-primary" aria-hidden />
                 {t("Contato")}
+              </button>
+            )}
+            {onPix && (
+              <button
+                type="button"
+                className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+                onClick={onPix}
+              >
+                <Money size={18} weight="duotone" className="text-primary" aria-hidden />
+                {t("Chave Pix")}
               </button>
             )}
             {onAgendar && (

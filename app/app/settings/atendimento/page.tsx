@@ -27,6 +27,8 @@ import { loadChannelRoutingSettings } from "@/lib/routing/channel-policies";
 import { configAssinatura } from "@/lib/messaging/assinatura";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { regrasDeCliente, telefoneDeFichaVaziaLigado, nomeInformadoLigado, duplicadosPorNomeLigado } from "@/lib/schemas/settings";
+import { lerChavePix } from "@/lib/messaging/chave-pix";
+import { ChavePixForm } from "./_chavePix";
 import { AssinaturaForm, type PessoaDaEquipe } from "./_assinatura-form";
 import { nomesDosAtendentesCom } from "@/lib/users/nome-do-atendente";
 import { HistoricoDoAssinarComo } from "./_historico-assinar-como";
@@ -139,6 +141,7 @@ export default async function AtendimentoSettingsPage() {
         setoresLigado={setoresLigado}
       />
       <ChannelRoutingForm initial={channels} setores={setores?.data ?? undefined} />
+      <ChavePixForm inicial={lerChavePix(settings)} podeMudar={podeAdministrarEmpresa(user, activeOrg)} />
       <AssinaturaForm initial={assinaturaInicial} equipe={equipe} />
       {activeOrg.role === "admin" && <HistoricoDoAssinarComo />}
       <NomeInformado ligada={nomeInformadoLigado({ crm: settings.crm })} idioma={idioma} podeMudar={podeAdministrarEmpresa(user, activeOrg)} />

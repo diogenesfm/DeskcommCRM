@@ -22,6 +22,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
 import { canonicalPhoneBR, phoneLookupVariants } from "@/lib/channels/phone-variants";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { idCurtoDeGrupo } from "@/lib/grupos/id-curto";
 import { grupoLiberaIa } from "@/lib/grupos/ia-no-grupo";
 import { logger } from "@/lib/logger";
 import { CHAVE_DAS_MENCOES, textoComMencoesResolvidas } from "@/lib/messaging/mencoes-de-grupo";
@@ -290,11 +291,6 @@ async function ehEcoDoEnvioPeloCrm(
     return false;
   }
   return true;
-}
-
-/** `<fromMe>_<grupo>@g.us_<id>[_<participante>]` → `<id>`. Sem esse formato, devolve como veio. */
-export function idCurtoDeGrupo(externalId: string): string {
-  return /@g\.us_([^_]+)/.exec(externalId)?.[1] ?? externalId;
 }
 
 /** Implementação real. `admin` é service role: toda consulta filtra `organization_id`. */

@@ -1,44 +1,47 @@
-/**
- * O número ao lado de "Inbox" no menu: quantas conversas esperam uma PESSOA.
- *
- * Medido numa loja (26/09/2026): a IA passou duas conversas para a equipe numa
- * manhã (cliente irritado, reclamação) e o dono só soube abrindo o Inbox e
- * procurando. Ele pediu para ver as transferências no menu.
- */
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+/** O número vermelho ao lado de "Inbox" no menu: o total de MENSAGENS não lidas. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
 
-const contagem: { fila?: number; unassigned: number } = { unassigned: 0 };
+const contagem: { mensagens_nao_lidas?: { total: number; grupos: number } } = {};
 vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { orgId: "org-1" } }) }));
 vi.mock("@/hooks/inbox/useConversationCounts", () => ({
-  useConversationCounts: () => ({ data: { ...contagem, mine: 0, all: 0 } }),
+  useConversationCounts: () => ({ data: { ...contagem, fila: 151, unassigned: 151, mine: 0, all: 0 } }),
 }));
 
+import { somarNaoLidas } from "@/app/api/v1/conversations/counts/route";
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { sidebarGroups } from "@/lib/navigation/registry";
 
-describe("contador da fila no menu", () => {
-  it("mostra quantas conversas esperam uma pessoa", () => {
-    contagem.fila = 2;
+describe("contador de mensagens não lidas no menu", () => {
+  beforeEach(cleanup);
+
+  it("mostra mensagens por ler, e não conversas da Fila; a dica separa os grupos", () => {
+    contagem.mensagens_nao_lidas = { total: 1009, grupos: 852 };
     render(<ContadorDaFila compacto={false} />);
-    expect(screen.getByTestId("contador-da-fila").textContent).toBe("2");
+    const selo = screen.getByTestId("contador-da-fila");
+    expect(selo.textContent).toBe("1.009");
+    expect(selo.getAttribute("title")).toContain("157 em conversas, 852 em grupos");
   });
 
-  it("lê o nome antigo quando a rota ainda não manda `fila`", () => {
-    delete contagem.fila;
-    contagem.unassigned = 3;
-    render(<ContadorDaFila compacto={false} />);
-    expect(screen.getAllByTestId("contador-da-fila").at(-1)?.textContent).toBe("3");
+  it("tudo lido, ou cache antigo sem o campo: não desenha nada", () => {
+    contagem.mensagens_nao_lidas = { total: 0, grupos: 0 };
+    expect(render(<ContadorDaFila compacto={false} />).container.innerHTML).toBe("");
+    delete contagem.mensagens_nao_lidas;
+    expect(render(<ContadorDaFila compacto={false} />).container.innerHTML).toBe("");
   });
 
-  it("sem ninguém esperando, não desenha nada — número zero treina a ignorar o número", () => {
-    contagem.fila = 0;
-    contagem.unassigned = 0;
-    const { container } = render(<ContadorDaFila compacto={false} />);
-    expect(container.innerHTML).toBe("");
+  it("a soma é de mensagens, com os grupos à parte", () => {
+    expect(
+      somarNaoLidas([
+        { is_group: false, unread_count_for_assignee: 2 },
+        { is_group: true, unread_count_for_assignee: 40 },
+        { is_group: false, unread_count_for_assignee: null },
+      ]),
+    ).toEqual({ total: 42, grupos: 40 });
+    expect(somarNaoLidas(null)).toEqual({ total: 0, grupos: 0 });
   });
 
-  it("Inbox está no menu com o contador da fila declarado", () => {
+  it("Inbox está no menu com o contador declarado", () => {
     const atendimento = sidebarGroups(true, null).find((g) => g.group.id === "atendimento");
     expect(atendimento?.items.find((i) => i.href === "/app/inbox")?.contador).toBe("fila");
   });
