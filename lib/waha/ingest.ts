@@ -1920,8 +1920,10 @@ async function handleOutboundFromUserPhone(
   // O carimbo é o horário em que a mensagem foi ESCRITA (o mesmo do `sent_at`),
   // como na entrada: com `now`, um lote atrasado do WAHA punha mensagens velhas
   // do celular por cima da prévia e fazia a resposta do cliente parecer respondida.
+  // Um instante só para os dois carimbos da conversa (o de sempre e o do celular).
+  const instanteDaFala = dataDoTimestamp(p.timestamp, now);
   if (!(ehEco && ecoEstado.institucional)) {
-    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), dataDoTimestamp(p.timestamp, now));
+    await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), instanteDaFala);
   }
 
   // ── RESPONDIDA PELO CELULAR SAI DA FILA (migration 9636) ─────────────────
@@ -1934,7 +1936,7 @@ async function handleOutboundFromUserPhone(
   if (!ehEco && !comandoAplicado) {
     const { error: erroDoCarimbo } = await admin.rpc("fn_marcar_respondida_pelo_celular" as never, {
       p_conv: conversationId,
-      p_at: dataDoTimestamp(p.timestamp, now),
+      p_at: instanteDaFala,
     } as never);
     if (erroDoCarimbo) {
       logger.warn("waha.ingest: resposta pelo celular sem carimbo (a conversa segue na Fila)", {
