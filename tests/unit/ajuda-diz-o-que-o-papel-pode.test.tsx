@@ -86,13 +86,13 @@ describe("a ajuda diz o alcance de cada papel", () => {
 });
 
 describe("o bloco aparece na tela com o papel de quem está olhando", () => {
-  it("o gerente vê o agente e as etapas, e não vê os canais", () => {
+  it("o gerente vê o agente, as etapas e os canais (adicionar canal é dele)", () => {
     render(<AjudaConteudo />);
     expect(screen.getByTestId("ajuda-do-papel")).toBeInTheDocument();
     expect(screen.getByTestId("ajuda-papel--app-ai-agents")).toBeInTheDocument();
     expect(screen.getByTestId("ajuda-papel--app-settings-tenant-pipelines")).toBeInTheDocument();
-    expect(screen.getByTestId("ajuda-limite--app-connections")).toBeInTheDocument();
-    expect(screen.queryByTestId("ajuda-papel--app-connections")).toBeNull();
+    expect(screen.getByTestId("ajuda-papel--app-connections")).toBeInTheDocument();
+    expect(screen.queryByTestId("ajuda-limite--app-connections")).toBeNull();
   });
 
   it("porta que a empresa escondeu do menu não vira atalho no bloco, como no índice", () => {

@@ -11,6 +11,7 @@ import {
 import { DEFAULT_VISIBILITY_MODE, roleAtLeast, type VisibilityMode } from "@/lib/auth/types";
 import { clientePelaAgendaLigado, clientePelaVendaLigado } from "@/lib/schemas/settings";
 import { AuthProvider } from "@/hooks/auth/AuthProvider";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 import { ProvedorDeCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas";
 import { AppShell } from "./_components/AppShell";
 import { EstiloDaMarcaDaOrganizacao } from "./_components/EstiloDaMarcaDaOrganizacao";
@@ -39,6 +40,7 @@ import { ConexaoCaidaBanner } from "@/components/app/ConexaoCaidaBanner";
 import { SaldoDaIaBanner } from "@/components/app/SaldoDaIaBanner";
 import { FaixaDaCobranca } from "@/components/cobranca/FaixaDaCobranca";
 import { FaixasDeCima } from "@/components/shell/FaixasDeCima";
+import { AvisoSomenteLeitura } from "@/components/shell/AvisoSomenteLeitura";
 import { faixaDaCobranca, type FaixaDaCobranca as Faixa } from "@/lib/cobranca/faixa";
 import { logger } from "@/lib/logger";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
@@ -148,7 +150,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
      *    aplica. Vigiado por
      *    `tests/unit/faixa-respeita-os-canais-do-atendente.test.tsx`.
      */
-    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, conectados] = await Promise.all([
+    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, conectados, permissoes] = await Promise.all([
       admin
         .from("organizations")
         .select("onboarded_at, status, settings, timezone")
@@ -175,6 +177,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       modulosNaTela(activeOrg.orgId, user.idioma ? { locale: user.idioma } : {}).catch(
         (): Awaited<ReturnType<typeof modulosNaTela>> => [],
       ),
+      // Permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md): só
+      // apresentação (menu, botões); erro vira null e o menu segue só o papel.
+      minhasPermissoesNaPagina(activeOrg.orgId),
     ]);
 
     const orgRow = orgRes.data;
@@ -254,6 +259,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       capacidades_ligadas: capacidadesLigadas(orgRow?.settings, modulos, telefonia),
       // Só slug e título descem ao navegador; o endereço do serviço fica no servidor.
       modulos_conectados: conectados.map((m) => ({ slug: m.slug, titulo: m.titulo })),
+      permissoes,
     };
 
     // A faixa do teste grátis (spec da cobrança §9): uma consulta a mais SÓ com
@@ -418,6 +424,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <ImpersonateBanner impersonating={impersonating} />
           <ConexaoCaidaBanner caidas={conexoesCaidas} />
           <SaldoDaIaBanner />
+          <AvisoSomenteLeitura />
           {faixa !== null && <FaixaDaCobranca faixa={faixa} fuso={orgFuso} />}
         </FaixasDeCima>
         {needsMfaGate ? (

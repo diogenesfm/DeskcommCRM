@@ -149,10 +149,20 @@ describe("sidebarGroups", () => {
   });
 
   it("omite o grupo inteiro quando o papel não vê nenhum item dele", () => {
-    // CANAIS é todo manager+/admin: um agent não deve ver o título órfão.
-    const ids = sidebarGroups(AGENT.platform, AGENT.role).map((g) => g.group.id);
+    // Conexões abre para todos (reconectar o próprio número —
+    // docs/specs/permissoes-por-cargo.md); com a grade tirando Conexões do
+    // agent (a tela e o reconectar), CANAIS fica sem item e o título não pode sobrar órfão.
+    const semConexoes = {
+      cargo: "agent" as const,
+      cargoPadrao: { "/app/connections": "nenhum" as const, "canais.reconectar": "nenhum" as const },
+      pessoa: {},
+    };
+    const ids = sidebarGroups(AGENT.platform, AGENT.role, undefined, undefined, undefined, undefined, semConexoes)
+      .map((g) => g.group.id);
     expect(ids).not.toContain("canais");
     expect(ids).toContain("atendimento");
+    // Controle: sem a linha da grade, o agent vê Canais (para reconectar).
+    expect(sidebarGroups(AGENT.platform, AGENT.role).map((g) => g.group.id)).toContain("canais");
   });
 
   it("a ordem dentro do grupo de IA é a do uso real: agentes, follow-ups, casos", () => {

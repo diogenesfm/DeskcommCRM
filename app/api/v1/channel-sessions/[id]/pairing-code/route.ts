@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { requireRole } from "@/lib/auth/require-role";
+import { exigirAcao, liberarTrocaDeNumero } from "@/lib/permissoes/exigir";
 import { mfaEmDivida } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail } from "@/lib/api/wrappers";
@@ -24,11 +24,9 @@ export async function POST(
   const headers = { "Cache-Control": "no-store, max-age=0" };
   const supportDenied = await requireSupportWrite();
   if (supportDenied) return supportDenied;
-  const authz = await requireRole("admin", {
-    requestId,
-    resource: "channel_sessions",
-    allowPlatformAdmin: true,
-  });
+  const idDoCanal = z.string().uuid().safeParse((await params).id);
+  // "Reconectar canais" da grade, em canal que a pessoa vê (docs/specs/permissoes-por-cargo.md).
+  const authz = await exigirAcao("canais.reconectar", { requestId, canalId: idDoCanal.success ? idDoCanal.data : undefined });
   if (!authz.ok) return authz.response;
   if (await mfaEmDivida())
     return fail("mfa_required", "Confirme a verificação em duas etapas.", 403, {
@@ -45,6 +43,7 @@ export async function POST(
       400,
       { requestId, headers },
     );
+  await liberarTrocaDeNumero(authz.org.orgId, path.data.id);
   try {
     const result = await requestChannelPairingCode(
       await createClient(),

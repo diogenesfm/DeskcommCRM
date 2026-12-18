@@ -106,7 +106,7 @@ export function QuadroDoModulo({ modulo }: { modulo: ModuloNaTela }) {
   const destinos = useMemo(() => {
     const mapa = new Map<string, string>();
     const repetidos = new Set<string>();
-    for (const d of permitidos(platform, role, modulosLigados, capacidadesLigadas)) {
+    for (const d of permitidos(platform, role, modulosLigados, capacidadesLigadas, activeOrg?.permissoes)) {
       const id = idDeNavegacao(d.href);
       if (!id) continue;
       if (mapa.has(id)) repetidos.add(id);
@@ -114,7 +114,7 @@ export function QuadroDoModulo({ modulo }: { modulo: ModuloNaTela }) {
     }
     for (const id of repetidos) mapa.delete(id); // id ambíguo: não resolve para ninguém
     return mapa;
-  }, [platform, role, modulosLigados, capacidadesLigadas]);
+  }, [platform, role, modulosLigados, capacidadesLigadas, activeOrg?.permissoes]);
 
   const contexto = useMemo<MensagemParaOModulo>(
     () => ({
