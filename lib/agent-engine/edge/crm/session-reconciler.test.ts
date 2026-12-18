@@ -159,9 +159,97 @@ describe("sessão presa em STARTING (#4870)", () => {
 });
 
 /**
- * A regra que decide se o watchdog RELIGA a sessão. Religar FAILED é o que o
- * vigia de saúde recusa (pode ser banimento); SCAN_QR_CODE e STARTING já têm
- * dono. Só STOPPED: credencial no disco, sessão parada depois de restart.
+ * ─── SESSÃO DERRUBADA PARA `FAILED` (14/12/2026) ────────────────────────────
+ *
+ * O WhatsApp devolveu 503 aos dois números, o WAHA desistiu e deixou FAILED, e
+ * ninguém religou por 10 horas. Um clique em Reconectar bastou. O watchdog
+ * agora dá esse clique, com teto (`religar-failed.ts`).
+ */
+describe("sessão em FAILED (14/12/2026)", () => {
+  const cfg = {
+    wahaBaseUrl: "http://127.0.0.1:9999",
+    wahaApiKey: "test-key",
+    intervalMs: 1,
+    redriveMinAgeMs: 0,
+    redriveBatchSize: 1,
+    redriveSpacingMs: 0,
+  };
+
+  it("⭐ FAILED há 5 minutos é religada — stop e start, nunca logout — e a tentativa fica contada", async () => {
+    const { chamadas } = transporteQueResponde("FAILED");
+    const { pool, escritas } = bancoDaSessao({
+      status: "FAILED",
+      last_status_change_at: new Date(Date.now() - minutos(5)),
+      metadata: {},
+    });
+
+    await reconcileSessions(pool, cfg, createLogger());
+
+    expect(chamadas.some((u) => u.includes("/stop"))).toBe(true);
+    expect(chamadas.some((u) => u.includes("/start"))).toBe(true);
+    expect(chamadas.some((u) => u.includes("/logout"))).toBe(false);
+    const contador = escritas.find((e) => e.params.includes("vigia_failed"));
+    expect(contador, "o contador do religar não foi gravado").toBeDefined();
+    expect(JSON.parse(String(contador!.params[2]))).toMatchObject({ tentativas: 1, esgotado: false });
+    // O espelho vai para STARTING, como no retomar de STOPPED.
+    const update = escritas.find((e) => /set status = \$2/.test(e.sql));
+    expect(update?.params[1]).toBe("STARTING");
+  });
+
+  it("FAILED de 1 minuto ainda espera; canal desativado nunca é religado", async () => {
+    const primeiro = transporteQueResponde("FAILED");
+    const recente = bancoDaSessao({ status: "FAILED", last_status_change_at: new Date(Date.now() - minutos(1)), metadata: {} });
+    await reconcileSessions(recente.pool, cfg, createLogger());
+    expect(primeiro.chamadas.some((u) => u.includes("/stop"))).toBe(false);
+    vi.restoreAllMocks();
+
+    const segundo = transporteQueResponde("FAILED");
+    const desativado = bancoDaSessao({
+      status: "FAILED",
+      last_status_change_at: new Date(Date.now() - minutos(30)),
+      metadata: { disabled: true },
+    });
+    await reconcileSessions(desativado.pool, cfg, createLogger());
+    expect(segundo.chamadas.some((u) => u.includes("/stop"))).toBe(false);
+  });
+
+  it("no teto, para de religar e marca o fim do episódio", async () => {
+    const { chamadas } = transporteQueResponde("FAILED");
+    const { pool, escritas } = bancoDaSessao({
+      status: "FAILED",
+      last_status_change_at: new Date(Date.now() - minutos(5)),
+      metadata: {
+        vigia_failed: { tentativas: 3, esgotado: false, ultimo_religar_em: new Date(Date.now() - minutos(45)).toISOString() },
+      },
+    });
+
+    await reconcileSessions(pool, cfg, createLogger());
+
+    expect(chamadas.some((u) => u.includes("/stop") || u.includes("/start"))).toBe(false);
+    const contador = escritas.find((e) => e.params.includes("vigia_failed"));
+    expect(JSON.parse(String(contador!.params[2]))).toMatchObject({ tentativas: 3, esgotado: true });
+  });
+
+  it("de volta a WORKING, o contador é apagado: a próxima queda tem o teto inteiro", async () => {
+    transporteQueResponde("WORKING");
+    const { pool, escritas } = bancoDaSessao({
+      status: "STARTING",
+      last_status_change_at: new Date(Date.now() - minutos(1)),
+      metadata: { vigia_failed: { tentativas: 1, esgotado: false, ultimo_religar_em: new Date().toISOString() } },
+    });
+
+    await reconcileSessions(pool, cfg, createLogger());
+
+    const limpeza = escritas.find((e) => /- \$2::text/.test(e.sql) && e.params.includes("vigia_failed"));
+    expect(limpeza, "o contador do religar não foi apagado").toBeDefined();
+  });
+});
+
+/**
+ * A regra que decide se o watchdog RETOMA a sessão parada. FAILED tem regra
+ * própria, com teto (`religar-failed.ts`, testada acima); SCAN_QR_CODE e
+ * STARTING já têm dono. Por aqui, só STOPPED: credencial no disco, sessão
+ * parada depois de restart.
  */
 describe("deveRetomarSessao", () => {
   it("retoma só STOPPED", () => {

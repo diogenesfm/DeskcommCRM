@@ -225,6 +225,8 @@ interface Importacao {
   desde?: string | null;
   ate?: string | null;
   cursor: Partial<CursorDaImportacao> | null;
+  /** Importação de UMA conversa (botão Sincronizar, migration 9629). Nulo: o número inteiro. */
+  chat_id?: string | null;
   conversas_feitas: number | null;
   mensagens_gravadas: number | null;
   mensagens_existentes: number | null;
@@ -485,10 +487,17 @@ export async function rodarUmaRodada(
 
       const offsetDaPagina = cursor.indiceConversa;
       chamadas += 1;
-      const pagina = await canal.paginaDeConversas(nomeNoCanal, {
-        limit: PAGINA_DE_CONVERSAS,
-        offset: offsetDaPagina,
-      });
+      // Uma conversa só: a "lista do canal" tem um item, na posição 0. Sem
+      // `ultimaEm`, a janela é decidida pelas próprias mensagens (`desde`).
+      const pagina = imp.chat_id
+        ? offsetDaPagina === 0
+          ? { conversas: [{ chatId: imp.chat_id, ultimaEm: null, posicao: 0 }], lidas: 1 }
+          : { conversas: [], lidas: 0 }
+        : await canal.paginaDeConversas(nomeNoCanal, {
+            limit: PAGINA_DE_CONVERSAS,
+            offset: offsetDaPagina,
+          });
+      if (imp.chat_id) chamadas -= 1;
       if (pagina.lidas === 0) return await encerrar("concluida", { erro: null });
 
       for (const conversa of pagina.conversas) {

@@ -99,6 +99,7 @@ describe("config de atendimento — routing + visibilidade na mesma porta", () =
     const {
       handoff_return_after_minutes: _padrao,
       conversation_stays_with_attendant: _fica,
+      primeira_resposta_assume: _primeiraAssume,
       manual_reply_silence_minutes: _silencio,
       unanswered_return_minutes: _devolveAoRodizio,
       ...semPrazo

@@ -1,5 +1,6 @@
 "use client";
-import { useState, type RefObject } from "react";
+import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
+import { useEffect, useState, type RefObject } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import {
@@ -23,6 +24,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
+import { ItensDeSincronizacao } from "@/components/inbox/ItensDeSincronizacao";
+import { canalSincronizaComOCelular } from "@/lib/channels/capabilities";
 import { Phone, MagnifyingGlass, DotsThree, Pause, Archive, EyeSlash, UserCircle, UsersThree, Robot, Check, DownloadSimple, CalendarCheck, IdentificationCard } from "@/lib/ui/icons";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
@@ -85,6 +89,12 @@ interface Props {
   onAbrirFicha?: (porta: HTMLElement) => void;
   /** Se a gaveta está aberta — vira o `aria-expanded` da porta. */
   fichaAberta?: boolean;
+  /**
+   * "Mais ações…" do menu do botão direito na lista (docs/specs/menu-do-botao-direito.md):
+   * o cabeçalho abre o seu ⋯ ao montar (ou quando a prop liga) e avisa que atendeu.
+   */
+  abrirMenuDeAcoes?: boolean;
+  onMenuDeAcoesAberto?: () => void;
 }
 
 /**
@@ -121,8 +131,16 @@ export function ConversationHeader({
   botaoBuscaRef,
   onAbrirFicha,
   fichaAberta,
+  abrirMenuDeAcoes = false,
+  onMenuDeAcoesAberto,
 }: Props) {
   const t = useT();
+  const [menuDeAcoesAberto, setMenuDeAcoesAberto] = useState(false);
+  useEffect(() => {
+    if (!abrirMenuDeAcoes) return;
+    setMenuDeAcoesAberto(true);
+    onMenuDeAcoesAberto?.();
+  }, [abrirMenuDeAcoes, onMenuDeAcoesAberto]);
   const { user, activeOrg } = useAuth();
   const claim = useClaimConversation();
   const release = useReleaseConversation();
@@ -398,6 +416,7 @@ export function ConversationHeader({
           <ChannelLogo channel={conversation.channel_sessions} size={20} />
           <h2 className="min-w-0 truncate text-sm font-semibold" title={displayName}>{displayName}</h2>
           <SoComQueryClient><SeloDaAssinaturaTemporaria conversationId={conversation.id} /></SoComQueryClient>
+          <EtiquetaDaCategoria categoria={conversation.categoria_do_contato} />
           <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-[10px]">
             {t(STATUS_LABEL[status] ?? status)}
           </Badge>
@@ -424,14 +443,12 @@ export function ConversationHeader({
               não-WA) não há rótulo nenhum e esta barra fica exatamente como
               estava — o badge é acréscimo, não substituição. */}
           {rotuloCanal && (
-            <Badge
-              variant="outline"
-              className="h-4 min-w-0 max-w-[9rem] truncate px-1.5 text-[10px]"
+            <SeloDoCanal
+              canal={conversation.channel_sessions}
+              rotulo={rotuloCanal}
               title={`${t("Entrou por")} ${rotuloCanal}`}
-              data-testid="canal-da-conversa"
-            >
-              <span className="truncate">{rotuloCanal}</span>
-            </Badge>
+              testId="canal-da-conversa"
+            />
           )}
           {ehAdminDaOrg && <SeloDeAcessoAdministrativo conversationId={conversation.id} />}
         </div>
@@ -700,7 +717,7 @@ export function ConversationHeader({
             O nome acessível é "Mais ações", o mesmo da barra de ações em lote.
             No celular o gatilho tem 44px (`w-11`, como a busca ao lado); o
             `lg:w-8` só vale onde há ponteiro fino. */}
-        <DropdownMenu>
+        <DropdownMenu open={menuDeAcoesAberto} onOpenChange={setMenuDeAcoesAberto}>
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"
@@ -898,6 +915,9 @@ export function ConversationHeader({
                 PDF é do histórico do cliente, e a rota não lê a tabela de
                 notas. O `title` diz isso a quem está começando; o gate é o da
                 rota (`podeExportar`), então o item não aparece para `viewer`. */}
+            {canalSincronizaComOCelular(conversation.channel_sessions?.provider) && (
+              <ItensDeSincronizacao conversationId={conversation.id} />
+            )}
             {podeExportar && (
               <>
                 <DropdownMenuSeparator />

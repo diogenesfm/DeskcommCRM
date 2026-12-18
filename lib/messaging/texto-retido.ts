@@ -49,6 +49,13 @@ export const PREVIA_DA_APAGADA_PELO_CONTATO = "Mensagem apagada pelo contato";
 export const CAMPO_TEXTO_RETIDO = "texto_retido";
 
 /**
+ * O campo que diz "esta apagada pelo contato veio INTEIRA, porque quem lê pode
+ * vê-la" (decisão do dono, 15/12/2026): texto e mídia aparecem direto na bolha,
+ * com o aviso de que o contato apagou. Sem clique por mensagem.
+ */
+export const CAMPO_APAGADA_VISIVEL = "apagada_visivel";
+
+/**
  * Os perfis que o administrador pode marcar na tela — a mesma lista de papéis
  * humanos que a Equipe usa (`PAPEIS_HUMANOS`), e não uma segunda lista manual
  * que divergiria na primeira vez que alguém mexesse numa só.
@@ -131,11 +138,17 @@ type MensagemMascaravel = {
 export function mascararTextoRetido<T extends MensagemMascaravel>(
   mensagem: T,
   portaLigada: boolean,
-): T & { texto_retido?: boolean } {
+  quemLePodeVer = false,
+): T & { texto_retido?: boolean; apagada_visivel?: boolean } {
   if (mensagem.revoked_at == null || mensagem.direction !== "inbound") return mensagem;
 
+  // Quem lê tem perfil autorizado: a apagada vem inteira (texto, transcrição e
+  // mídia), marcada para a bolha dizer que o contato apagou. Sem porta ligada
+  // nada passa, mesmo que o chamador diga que pode.
+  if (portaLigada && quemLePodeVer) return { ...mensagem, [CAMPO_APAGADA_VISIVEL]: true };
+
   const retido = portaLigada && Boolean(mensagem.body?.trim());
-  const mascarada: T & { texto_retido?: boolean } = {
+  const mascarada: T & { texto_retido?: boolean; apagada_visivel?: boolean } = {
     ...mensagem,
     body: null,
     media_derived_text: null,

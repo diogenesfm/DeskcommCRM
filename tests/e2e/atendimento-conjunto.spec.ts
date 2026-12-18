@@ -158,7 +158,9 @@ test("convite chega em Minhas, permite resposta e revogação retira o acesso se
     const linhaConvidada = convidada.page.locator(`[data-conversation-id="${principal.id}"]`);
     await expect(linhaConvidada).toBeVisible({ timeout: 15_000 });
     await esperarContagemMinhas(1);
-    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toContainText("1");
+    // O badge mostra só as NÃO LIDAS (categorias de contato); o total da aba vai
+    // para a dica dela, e é ele que tem de bater com a contagem da API.
+    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toHaveAttribute("title", "1 conversa no total");
     await linhaConvidada.click();
     await expect(convidada.page.getByText(`Contexto sintético ${prefixo}`, { exact: true })).toBeVisible();
     const caixa = convidada.page.getByPlaceholder("Escreva uma mensagem…", { exact: true });

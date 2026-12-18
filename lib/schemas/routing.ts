@@ -104,6 +104,14 @@ export const routingConfigSchema = z.object({
    * No TypeScript, quem lê é `conversaFicaComQuemAtendeu()`, com a mesma régua.
    */
   conversation_stays_with_attendant: z.boolean().default(false),
+  /**
+   * "Quem responde primeiro assume" (decisão do dono, 16/12/2026). Ligado:
+   * o primeiro envio humano pelo Inbox num atendimento SEM dono o assume, pelo
+   * mesmo claim condicional do botão Assumir. Diferente do ajuste acima, NÃO
+   * mexe na reabertura: o atendimento encerrado que recebe mensagem nova volta
+   * sem dono, e quem responder primeiro assume de novo.
+   */
+  primeira_resposta_assume: z.boolean().default(false),
 });
 export type RoutingConfig = z.infer<typeof routingConfigSchema>;
 
@@ -119,6 +127,14 @@ export function conversaFicaComQuemAtendeu(settings: unknown): boolean {
   const routing = (settings as Record<string, unknown>).routing;
   if (!routing || typeof routing !== "object") return false;
   return (routing as Record<string, unknown>).conversation_stays_with_attendant === true;
+}
+
+/** Lê "quem responde primeiro assume" com a mesma régua: só o booleano `true` liga. */
+export function primeiraRespostaAssume(settings: unknown): boolean {
+  if (!settings || typeof settings !== "object") return false;
+  const routing = (settings as Record<string, unknown>).routing;
+  if (!routing || typeof routing !== "object") return false;
+  return (routing as Record<string, unknown>).primeira_resposta_assume === true;
 }
 
 /**
@@ -164,6 +180,8 @@ export const atendimentoConfigPatchSchema = routingConfigSchema.extend({
     .optional(),
   /** Opcional pela mesma razão: cliente antigo não desliga o ajuste por omissão. */
   conversation_stays_with_attendant: z.boolean().optional(),
+  /** Opcional pela mesma razão: cliente antigo não desliga o ajuste por omissão. */
+  primeira_resposta_assume: z.boolean().optional(),
   /** Opcional pela mesma razão: cliente antigo não volta o prazo para 60 por omissão. */
   manual_reply_silence_minutes: z
     .number()
@@ -207,6 +225,7 @@ export function mesclarSettingsDeAtendimento(
     visibility_mode,
     handoff_return_after_minutes,
     conversation_stays_with_attendant,
+    primeira_resposta_assume,
     manual_reply_silence_minutes,
     unanswered_return_minutes,
     ...routingInput
@@ -222,6 +241,7 @@ export function mesclarSettingsDeAtendimento(
         : routingAtual.handoff_return_after_minutes,
     conversation_stays_with_attendant:
       conversation_stays_with_attendant ?? routingAtual.conversation_stays_with_attendant,
+    primeira_resposta_assume: primeira_resposta_assume ?? routingAtual.primeira_resposta_assume,
     manual_reply_silence_minutes:
       manual_reply_silence_minutes !== undefined
         ? manual_reply_silence_minutes

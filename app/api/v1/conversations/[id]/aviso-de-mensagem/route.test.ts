@@ -23,6 +23,7 @@ const estado = vi.hoisted(() => ({
     sessao?.provider === "transporte-qualquer" ? "whatsapp" : "unknown",
   ),
   carregar: vi.fn(),
+  silenciaram: vi.fn(),
   adminCriado: vi.fn(),
   org: { data: { settings: {}, locale: "pt-BR" }, error: null } as { data: unknown; error: { message: string } | null },
 }));
@@ -79,6 +80,10 @@ vi.mock("@/lib/notifications/destinatarios-da-mensagem", async (original) => ({
   carregarDestinatariosDaMensagem: (...args: unknown[]) => estado.carregar(...args),
 }));
 
+vi.mock("@/lib/notifications/silencio-da-conversa", () => ({
+  quemSilenciouAConversa: (...args: unknown[]) => estado.silenciaram(...args),
+}));
+
 import { GET } from "./route";
 
 async function pergunta(id = CONV) {
@@ -100,6 +105,8 @@ beforeEach(() => {
   estado.conversaVisivel = true;
   estado.sessao = null;
   estado.carregar.mockReset();
+  estado.silenciaram.mockReset();
+  estado.silenciaram.mockResolvedValue([]);
   estado.adminCriado.mockReset();
   estado.org = { data: { settings: {}, locale: "pt-BR" }, error: null };
 });
@@ -113,6 +120,15 @@ describe("aviso-de-mensagem", () => {
     expect(corpo.data).toEqual({ avisar: true, conteudo: "nome", canal: "unknown", cor_por_canal: true });
     // Os fatos são lidos na organização ATIVA da sessão, para ESTA conversa.
     expect(estado.carregar.mock.calls[0]!.slice(1)).toEqual([ORG, CONV]);
+  });
+
+  it("quem silenciou a conversa (menu do botão direito) não é avisado; os outros sim", async () => {
+    estado.carregar.mockResolvedValue({ tipo: "todos" });
+    estado.silenciaram.mockResolvedValue(["u-ana"]);
+    expect((await pergunta()).corpo.data?.avisar).toBe(false);
+    expect(estado.silenciaram.mock.calls[0]!.slice(1)).toEqual([ORG, CONV]);
+    estado.userId = "u-outro";
+    expect((await pergunta()).corpo.data?.avisar).toBe(true);
   });
 
   it("com responsável → avisa o responsável", async () => {

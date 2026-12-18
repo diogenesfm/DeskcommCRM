@@ -2,24 +2,39 @@
 /**
  * Ações da conversa acrescentadas nas melhorias de dez/2026, para o menu "Mais
  * ações" do cabeçalho: marcar como não lida, fixar no topo, marcar o grupo como
- * grupo de gestão e "Assinar como…" por 1 hora. E o selo que mostra, no
+ * grupo de gestão e "Assinar como…" (um item por nome cadastrado). E o selo que mostra, no
  * cabeçalho, que a troca de nome está valendo.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useAssinaturaTemporaria } from "@/hooks/inbox/useAssinaturaTemporaria";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { EnvelopeSimple, PushPin, PushPinSlash, Signature, UsersThree, X } from "@/lib/ui/icons";
+import type { Categoria } from "@/lib/contacts/categorias";
+import { opcoesDeCategoria } from "@/lib/contacts/opcoes-de-categoria";
+import { EnvelopeSimple, PushPin, PushPinSlash, Signature, Tag, UsersThree, X } from "@/lib/ui/icons";
 
 interface ConversaDoMenu {
   id: string;
   is_group?: boolean | null;
   fixada_em?: string | null;
   grupo_de_gestao?: boolean | null;
+  /** Categoria do contato copiada na conversa (migration 9631). */
+  categoria_do_contato?: string | null;
+}
+
+/** "15 min", "1h", "12h": a duração da troca no rótulo do menu. */
+export function duracaoLegivel(minutos: number): string {
+  return minutos < 60 ? `${minutos} min` : `${Math.round(minutos / 60)}h`;
+}
+
+/** A lista do menu; resposta de uma versão anterior da API traz só `nome_alternativo`. */
+function nomesDoMenu(estado: { nomes_alternativos?: string[]; nome_alternativo: string | null }): string[] {
+  if (estado.nomes_alternativos && estado.nomes_alternativos.length > 0) return estado.nomes_alternativos;
+  return estado.nome_alternativo ? [estado.nome_alternativo] : [];
 }
 
 function hora(iso: string) {
@@ -31,12 +46,15 @@ export function AcoesExtrasDaConversa({
   conversation,
   podeMarcarGestao,
   onMarcadaComoNaoLida,
+  semNaoLidaEFixar = false,
 }: {
   conversation: ConversaDoMenu;
   /** Gerente para cima: a rota recusa os demais, então o item nem aparece. */
   podeMarcarGestao: boolean;
   /** Quem marca como não lida sai da conversa: aberta, ela seria lida de novo. */
   onMarcadaComoNaoLida?: () => void;
+  /** No menu do botão direito esses dois já vêm no bloco do WhatsApp. */
+  semNaoLidaEFixar?: boolean;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -63,6 +81,18 @@ export function AcoesExtrasDaConversa({
     onError: () => toast.error(t("Não consegui salvar.")),
   });
 
+  // Categoria do contato (docs/specs/categorias-de-contato.md): qualquer
+  // atendente marca. A conversa muda de aba — por isso recarrega as contagens.
+  const categoria = useMutation({
+    mutationFn: (nova: Categoria) =>
+      apiClient.post(`/api/v1/conversations/${conversation.id}/categoria`, { categoria: nova }),
+    onSuccess: () => {
+      void recarregarListas();
+      void qc.invalidateQueries({ queryKey: ["conversation-counts"] });
+    },
+    onError: () => toast.error(t("Não consegui mudar a categoria do contato.")),
+  });
+
   const fixada = Boolean(conversation.fixada_em);
   const ehGestao = Boolean(conversation.grupo_de_gestao);
   const assinatura = estado.data;
@@ -70,6 +100,8 @@ export function AcoesExtrasDaConversa({
   return (
     <>
       <DropdownMenuSeparator />
+      {!semNaoLidaEFixar && (
+        <>
       <DropdownMenuItem data-testid="acao-marcar-nao-lida" onSelect={() => naoLida.mutate()}>
         <EnvelopeSimple size={16} aria-hidden className="mr-2" />
         {t("Marcar como não lida")}
@@ -82,26 +114,49 @@ export function AcoesExtrasDaConversa({
         )}
         {fixada ? t("Desafixar conversa") : t("Fixar no topo")}
       </DropdownMenuItem>
+        </>
+      )}
       {conversation.is_group && podeMarcarGestao && (
         <DropdownMenuItem data-testid="acao-grupo-de-gestao" onSelect={() => gestao.mutate(!ehGestao)}>
           <UsersThree size={16} aria-hidden className="mr-2" />
           {ehGestao ? t("Deixar de ser grupo de gestão") : t("Marcar como grupo de gestão")}
         </DropdownMenuItem>
       )}
-      {assinatura?.disponivel && !assinatura.ativa && (
-        <DropdownMenuItem
-          data-testid="acao-assinar-como"
-          title={t("Por 1 hora, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.")}
-          onSelect={() =>
-            ligar.mutate(undefined, {
-              onError: () => toast.error(t("Não consegui trocar o nome.")),
-            })
-          }
-        >
-          <Signature size={16} aria-hidden className="mr-2" />
-          {`${t("Assinar como")} ${assinatura.nome_alternativo ?? ""} (1h)`}
-        </DropdownMenuItem>
+      {!conversation.is_group && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-[11px] font-medium text-text-muted">
+            {t("Categoria do contato")}
+          </DropdownMenuLabel>
+          {opcoesDeCategoria(conversation.categoria_do_contato).map((opcao) => (
+            <DropdownMenuItem
+              key={opcao.categoria}
+              data-testid={`acao-categoria-${opcao.categoria}`}
+              onSelect={() => categoria.mutate(opcao.categoria)}
+            >
+              <Tag size={16} aria-hidden className="mr-2" />
+              {t(opcao.rotulo)}
+            </DropdownMenuItem>
+          ))}
+        </>
       )}
+      {assinatura?.disponivel &&
+        !assinatura.ativa &&
+        nomesDoMenu(assinatura).map((nome) => (
+          <DropdownMenuItem
+            key={nome}
+            data-testid="acao-assinar-como"
+            title={t("Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.")}
+            onSelect={() =>
+              ligar.mutate(nome, {
+                onError: () => toast.error(t("Não consegui trocar o nome.")),
+              })
+            }
+          >
+            <Signature size={16} aria-hidden className="mr-2" />
+            {`${t("Assinar como")} ${nome} (${duracaoLegivel(assinatura.duracao_min ?? 60)})`}
+          </DropdownMenuItem>
+        ))}
     </>
   );
 }

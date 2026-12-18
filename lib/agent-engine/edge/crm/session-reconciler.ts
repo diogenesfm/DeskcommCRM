@@ -11,8 +11,10 @@
  *   2. RETOMA: sessão STOPPED que ainda é nossa (não arquivada) volta a subir.
  *      Restart de container, OOM e sono do Docker deixam a credencial no disco
  *      e a sessão parada — o envio exige WORKING, então inbound e auto-resposta
- *      morrem até alguém clicar Reconectar. FAILED não entra: pode ser banimento,
- *      e religar sozinho piora; SCAN_QR_CODE também não — tem gente no celular.
+ *      morrem até alguém clicar Reconectar. FAILED tem regra própria e com teto
+ *      (`lib/channels/religar-failed.ts`, dez/2026): até 3 religamentos
+ *      espaçados, como o operador faria à mão, e depois o aviso. SCAN_QR_CODE
+ *      nunca — tem gente no celular.
  *   3. REDRIVE: mensagens `sent_via in ('ai','automation','system')` presas em `queued` cuja sessão está
  *      WORKING são reenviadas pelo WAHA (com espaçamento anti-rajada) e marcadas
  *      `sent`. Só linhas ainda `queued` entram, então nada é reenviado duas vezes
@@ -44,6 +46,15 @@ import {
   temEstadoDoVigia,
   type EstadoDoVigiaDeStarting,
 } from '@/lib/channels/starting-preso';
+import {
+  CHAVE_DO_RELIGAR_FAILED,
+  decidirReligarFailed,
+  estadoDoReligarParaMetadata,
+  lerEstadoDoReligar,
+  limitesDoReligarFailed,
+  temEstadoDoReligar,
+  type EstadoDoReligarFailed,
+} from '@/lib/channels/religar-failed';
 
 import type { Logger } from '../../obs/logger';
 
@@ -207,6 +218,38 @@ async function limparEstadoDoVigia(pool: pg.Pool, ids: string[], log: Logger): P
   }
 }
 
+/** Grava (ou apaga, com `null`) o contador do religar de `FAILED` em `metadata`. */
+async function gravarEstadoDoReligar(
+  pool: pg.Pool,
+  ids: string[],
+  estado: EstadoDoReligarFailed | null,
+  log: Logger,
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    if (estado === null) {
+      await pool.query(
+        `update channel_sessions
+            set metadata = coalesce(metadata, '{}'::jsonb) - $2::text
+          where id = any($1::uuid[]) and metadata ? $2::text`,
+        [ids, CHAVE_DO_RELIGAR_FAILED],
+      );
+    } else {
+      await pool.query(
+        `update channel_sessions
+            set metadata = coalesce(metadata, '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb)
+          where id = any($1::uuid[])`,
+        [ids, CHAVE_DO_RELIGAR_FAILED, JSON.stringify(estadoDoReligarParaMetadata(estado))],
+      );
+    }
+  } catch (err) {
+    log.warn('watchdog: não consegui gravar o contador do religar de FAILED', {
+      channel_session_ids: ids,
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+    });
+  }
+}
+
 /** Corrige o espelho channel_sessions para o status REAL do WAHA e retoma STOPPED. */
 export async function reconcileSessions(
   pool: pg.Pool,
@@ -308,6 +351,61 @@ export async function reconcileSessions(
     }
 
     let nextStatus = wahaStatus;
+
+    // ─── SESSÃO DERRUBADA PARA `FAILED` (dez/2026) ─────────────────────────
+    //
+    // O transporte desiste depois de reconectar por um tempo e deixa `FAILED`,
+    // mesmo com a credencial intacta. A regra e o teto moram em
+    // `religar-failed.ts`; aqui só se executa. O relógio é o do espelho em
+    // `FAILED` (o tick que vê a queda primeiro só grava o status).
+    if (wahaStatus === 'FAILED') {
+      const agoraMs = Date.now();
+      const estado = lerEstadoDoReligar(nossas[0]?.metadata);
+      const decisao = decidirReligarFailed({
+        status: wahaStatus,
+        msNoStatus:
+          nossas[0]?.status === 'FAILED' ? idadeNoStatusEmMs(nossas[0]?.last_status_change_at, agoraMs) : null,
+        estado,
+        agoraMs,
+        canalDesativado: nossas.some((n) => canalDesativado(n.metadata)),
+        limites: limitesDoReligarFailed(),
+      });
+      if (decisao.acao === 'religar') {
+        if (signal?.aborted) break;
+        // Conta a tentativa ANTES do resultado: um religar que falhou na rede
+        // também gasta o teto, senão um transporte fora do ar seria martelado.
+        await gravarEstadoDoReligar(
+          pool,
+          nossas.map((n) => n.id),
+          { tentativas: decisao.tentativas, ultimoReligarEm: agoraMs, esgotado: false },
+          log,
+        );
+        const religou = await restartWahaSession(cfg, s.name);
+        if (religou) nextStatus = 'STARTING';
+        log.warn('watchdog: sessão em FAILED foi religada (stop + start, sem logout)', {
+          waha_session: s.name,
+          tentativa: decisao.tentativas,
+          aceito: religou,
+        });
+      } else if (decisao.acao === 'esgotado' && decisao.avisarAgora) {
+        await gravarEstadoDoReligar(
+          pool,
+          nossas.map((n) => n.id),
+          { ...estado, esgotado: true },
+          log,
+        );
+        log.error('watchdog: sessão em FAILED não voltou depois das tentativas automáticas', {
+          waha_session: s.name,
+          tentativas: decisao.tentativas,
+        });
+      }
+    } else if (wahaStatus === 'WORKING' && nossas.some((n) => temEstadoDoReligar(n.metadata))) {
+      // Voltou: o episódio acabou, e a próxima queda começa com o teto inteiro.
+      // Só no WORKING: o STARTING e o FAILED seguintes são o MESMO episódio.
+      await gravarEstadoDoReligar(pool, nossas.map((n) => n.id), null, log);
+      log.info('watchdog: sessão voltou a WORKING depois do religar de FAILED', { waha_session: s.name });
+    }
+
     if (deveRetomarSessao(wahaStatus)) {
       const started = await startWahaSession(cfg, s.name);
       if (started) {

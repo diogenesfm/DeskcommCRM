@@ -129,13 +129,17 @@ describe("digitar filtra — e só filtra", () => {
     // A chave da query de contagens é o FILTRO (`tag`, `tagMode`, …). Se a busca
     // mexesse em `value`, cada tecla seria uma consulta ao servidor — é exatamente
     // o "sem consulta por tecla" da issue, medido pela chave e não por achado.
+    // A faixa faz DUAS contagens por render (o total e o das não lidas, que é o
+    // número das abas): cada uma é comparada com ela mesma, antes e depois.
     expect(h.contagens).toHaveBeenCalled();
-    const chaveAntes = JSON.stringify(h.contagens.mock.calls[0]?.[1]);
+    const daContagem = (naoLidas: boolean) =>
+      h.contagens.mock.calls.filter((c: unknown[]) => Boolean((c[1] as { unread?: boolean } | undefined)?.unread) === naoLidas);
+    const antes = [false, true].map((n) => JSON.stringify(daContagem(n)[0]?.[1]));
 
     await user.type(campo, "quente");
 
-    const chaveDepois = JSON.stringify(h.contagens.mock.calls.at(-1)?.[1]);
-    expect(chaveDepois).toBe(chaveAntes);
+    const depois = [false, true].map((n) => JSON.stringify(daContagem(n).at(-1)?.[1]));
+    expect(depois).toEqual(antes);
     // E a chave continua dizendo "nenhuma etiqueta escolhida": a busca só
     // decide o que está VISÍVEL na lista, nunca o que está FILTRADO na consulta.
     expect(h.contagens.mock.calls.at(-1)?.[1]).toMatchObject({ tag: [] });

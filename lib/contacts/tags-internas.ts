@@ -53,7 +53,14 @@ import { normalizarTags } from "./tag-normalizada";
 export function ehContatoInterno(
   tagsDoContato: readonly string[] | null | undefined,
   tagsInternas: readonly string[] | null | undefined,
+  /**
+   * A CATEGORIA do contato (`contacts.contact_type`, migration 9631): spam,
+   * equipe e fornecedor são internos por definição — a IA nunca responde a eles
+   * (docs/specs/categorias-de-contato.md). Ausente = só a etiqueta decide.
+   */
+  categoria?: string | null,
 ): boolean {
+  if (categoria && categoria !== "cliente") return true;
   const internas = new Set(normalizarTags(tagsInternas ?? []));
   if (internas.size === 0) return false;
   return normalizarTags(tagsDoContato ?? []).some((tag) => internas.has(tag));
@@ -86,7 +93,9 @@ export function ehContatoInterno(
  * dado de fora.
  */
 export function sqlContatoInterno(referenciaDoContato: string): string {
-  return `exists (
+  // A categoria vem primeiro (docs/specs/categorias-de-contato.md): spam, equipe
+  // e fornecedor são internos sem precisar de etiqueta.
+  return `(${referenciaDoContato}.contact_type <> 'cliente' or exists (
   select 1
     from organizations o
     cross join lateral jsonb_array_elements_text(
@@ -98,7 +107,7 @@ export function sqlContatoInterno(referenciaDoContato: string): string {
    where o.id = ${referenciaDoContato}.organization_id
      and left(lower(btrim(interna.valor)), 40) <> ''
      and left(lower(btrim(do_contato.etiqueta)), 40) = left(lower(btrim(interna.valor)), 40)
-)`;
+))`;
 }
 
 /**

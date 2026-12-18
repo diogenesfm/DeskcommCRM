@@ -11733,5 +11733,22 @@
   "Voltar ao meu nome": "Kendi adıma dön",
   "antes da hora": "süresinden önce",
   "vez": "kez",
-  "vezes": "kez"
+  "vezes": "kez",
+  "Você não tem permissão para assinar com outro nome.": "Başka bir adla imzalama izniniz yok.",
+  "Escolha um dos nomes cadastrados.": "Kayıtlı adlardan birini seçin.",
+  "Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": "Belirtilen süre boyunca bu konuşmadaki mesajlarınız bu adla gider. Sonra kendi adınıza döner.",
+  "Nomes alternativos do atendente": "Temsilcinin alternatif adları",
+  "Um nome por linha, até 10. Na conversa, quem tem permissão escolhe um destes nomes para assinar por um tempo; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": "Her satıra bir ad, en fazla 10. Konuşmada izni olan kişi bir süre imzalamak için bu adlardan birini seçer; sonra kendi adına döner. Her kullanım aşağıda kaydedilir. Boş bırakmak seçeneği kapatır.",
+  "Os nomes não podem ter asterisco nem passar de 120 letras.": "Adlar yıldız içeremez ve 120 karakteri geçemez.",
+  "No máximo 10 nomes.": "En fazla 10 ad.",
+  "Por quanto tempo vale a troca": "Değişiklik ne kadar sürer",
+  "30 minutos": "30 dakika",
+  "2 horas": "2 saat",
+  "4 horas": "4 saat",
+  "8 horas": "8 saat",
+  "12 horas": "12 saat",
+  "Quem pode assinar com outro nome": "Kim başka bir adla imzalayabilir",
+  "Só gerentes e administradores": "Yalnızca yöneticiler ve idareciler",
+  "Só as pessoas escolhidas (e os administradores)": "Yalnızca seçilen kişiler (ve idareciler)",
+  "Não consegui carregar a equipe.": "Ekip yüklenemedi."
 }

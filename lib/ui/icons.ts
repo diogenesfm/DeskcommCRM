@@ -19,6 +19,9 @@ export {
   UsersThree,
   PushPin,
   PushPinSlash,
+  // categorias de contato: abas Parceiros e Spam
+  Handshake,
+  Prohibit,
   Sticker,
   Signature,
   Storefront,
@@ -64,6 +67,10 @@ export {
   List,
   Bell,
   BellSlash,
+  // menu do botão direito: favorita, limpar conversa e desfazer a limpeza.
+  Star,
+  Broom,
+  ArrowCounterClockwise,
   DeviceMobile,
   EnvelopeSimple,
   PaperPlaneTilt,

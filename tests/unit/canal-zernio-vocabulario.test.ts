@@ -47,6 +47,8 @@ describe("capabilities do canal intermediado", () => {
       reportaConversao: true,
       // O visto por id de mensagem é do canal por QR (#5015).
       marcaLidasPorMensagem: false,
+      // Sincronizar com o celular (9629) é só do canal por QR.
+      sincronizaComOCelular: false,
     });
   });
 

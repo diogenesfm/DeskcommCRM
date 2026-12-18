@@ -6233,5 +6233,22 @@
   "Voltar ao meu nome": "恢复我的名字",
   "antes da hora": "提前结束",
   "vez": "次",
-  "vezes": "次"
+  "vezes": "次",
+  "Você não tem permissão para assinar com outro nome.": "您无权使用其他名字签名。",
+  "Escolha um dos nomes cadastrados.": "请选择一个已登记的名字。",
+  "Pelo tempo indicado, as suas mensagens nesta conversa saem com este nome. Depois volta ao seu.": "在显示的时间内，您在此对话中的消息将以此名字发出。之后恢复为您的名字。",
+  "Nomes alternativos do atendente": "客服备用名字",
+  "Um nome por linha, até 10. Na conversa, quem tem permissão escolhe um destes nomes para assinar por um tempo; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.": "每行一个名字，最多 10 个。在对话中，有权限的人可选择其中一个名字签名一段时间；之后恢复为本人名字。每次使用都会记录在下方。留空则关闭此选项。",
+  "Os nomes não podem ter asterisco nem passar de 120 letras.": "名字不能包含星号，也不能超过 120 个字符。",
+  "No máximo 10 nomes.": "最多 10 个名字。",
+  "Por quanto tempo vale a troca": "切换持续多久",
+  "30 minutos": "30 分钟",
+  "2 horas": "2 小时",
+  "4 horas": "4 小时",
+  "8 horas": "8 小时",
+  "12 horas": "12 小时",
+  "Quem pode assinar com outro nome": "谁可以用其他名字签名",
+  "Só gerentes e administradores": "仅经理和管理员",
+  "Só as pessoas escolhidas (e os administradores)": "仅所选人员（及管理员）",
+  "Não consegui carregar a equipe.": "无法加载团队。"
 }

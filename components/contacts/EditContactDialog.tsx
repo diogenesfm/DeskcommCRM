@@ -83,6 +83,9 @@ interface FormShape {
 const ROTULO_DO_TIPO: Record<ContactType, string> = {
   cliente: "Cliente",
   fornecedor: "Fornecedor",
+  // Categorias de contato (docs/specs/categorias-de-contato.md).
+  spam: "Spam",
+  equipe: "Equipe e parceiros",
 };
 
 interface Props {

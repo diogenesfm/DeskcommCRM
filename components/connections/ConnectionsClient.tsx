@@ -65,6 +65,7 @@ import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 import { useT } from "@/hooks/i18n/useT";
 import { AgendaDePausa } from "@/components/connections/AgendaDePausa";
+import { AparenciaDoCanal } from "./AparenciaDoCanal";
 import { RenomearConexao } from "./RenomearConexao";
 import { DefeitoDoNumero, numeroComDefeito } from "./DefeitoDoNumero";
 
@@ -723,6 +724,12 @@ export function ConnectionsClient({
                   {!soReconectar && <RenomearConexao
                     channelId={c.id}
                     currentName={c.display_name}
+                    onSaved={() => qc.invalidateQueries({ queryKey: ["channel-sessions"] })}
+                  />}
+                  {!soReconectar && <AparenciaDoCanal
+                    channelId={c.id}
+                    cor={c.cor}
+                    logoCaminho={c.logo_caminho}
                     onSaved={() => qc.invalidateQueries({ queryKey: ["channel-sessions"] })}
                   />}
                   {/* Some no canal oficial em vez de aparecer desabilitado: não é

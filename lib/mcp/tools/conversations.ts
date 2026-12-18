@@ -108,6 +108,9 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
         // omitir a chave seria erro de tipo — não omissão silenciosa.
         tag: undefined,
         modo: undefined,
+        // Categoria de contato: a régua padrão da rota (spam fora da lista),
+        // `undefined` explícito pela mesma razão do `tag`.
+        categoria: undefined,
         // O CONTATO VAI NA CONSULTA, não no recorte depois dela (#2184).
         // Filtrar a página já truncada escondia a conversa mais antiga do
         // mesmo cliente (fora da página) e deixava o cursor descrevendo a

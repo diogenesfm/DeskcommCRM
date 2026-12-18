@@ -158,6 +158,12 @@ export interface ChannelCapabilities {
    * trabalho jogado fora no caminho da resposta.
    */
   marcaLidasPorMensagem: boolean;
+  /**
+   * O canal deixa sincronizar a conversa com o celular (9629): etiquetas do
+   * WhatsApp Business, mensagens antigas do chat e marcar lida/não lida no
+   * aparelho? É a pergunta do menu da conversa antes de mostrar os itens.
+   */
+  sincronizaComOCelular: boolean;
 }
 
 /**
@@ -677,6 +683,12 @@ export interface ChannelAdapter {
 
   /** Liga/desliga o recebimento de grupos na sessão; `true` só com a troca confirmada. */
   setGroupIntake?(input: { sessionRef: string; receive: boolean }): Promise<boolean>;
+
+  /**
+   * O número SAI do grupo de verdade (deixa de ser participante). Resolve só com
+   * a saída confirmada; lança se o canal recusar. Ausente = o canal não sai de grupo.
+   */
+  leaveGroup?(input: { sessionRef: string; groupChatId: string }): Promise<void>;
 
   /**
    * Envia uma DEFINIÇÃO APROVADA — o único caminho de volta quando a janela de

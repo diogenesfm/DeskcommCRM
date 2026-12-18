@@ -34,6 +34,8 @@ interface LinhaDeElegibilidade {
   org_status: string | null;
   /** `contacts.tags` — a régua de contato interno (#2353) e a da equipe (#3534). */
   contact_tags: string[] | null;
+  /** Categoria do contato (migration 9631): fora de cliente, a IA não responde. */
+  contact_type: string | null;
   /** `organizations.settings` — as listas moram em `.crm.internal_contact_tags` e `.crm.team_contact_tags`. */
   org_settings: unknown;
   /** `channel_sessions.provider` — o seam de canais decide o teto do anônimo. */
@@ -72,6 +74,7 @@ export async function decidirElegibilidadeDaConversa(
         ct.ai_authorized_at          as ai_authorized_at,
         ct.social_identity           as social_identity,
         ct.tags                      as contact_tags,
+        ct.contact_type              as contact_type,
         o.status                     as org_status,
         o.settings                   as org_settings
       from conversations cv
@@ -112,6 +115,7 @@ export async function decidirElegibilidadeDaConversa(
     contactSocialIdentity: r.social_identity,
     forceHuman: r.force_human,
     contactTags: r.contact_tags,
+    contactType: r.contact_type,
     orgSettings: r.org_settings,
     aiOptOut: r.ai_opt_out,
     assigneeKind: r.assignee_kind,

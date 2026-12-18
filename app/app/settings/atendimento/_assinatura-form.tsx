@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
+import { DURACOES_DA_TROCA_MIN, LIMITE_DE_NOMES_ALTERNATIVOS, type QuemTroca } from "@/lib/messaging/assinatura";
 
 export interface AssinaturaConfig {
   humanos: boolean;
@@ -20,22 +21,65 @@ export interface AssinaturaConfig {
   nome_ia: string;
   /** #3310: a IA assina com o nome de cada agente (desligado = `nome_ia`). */
   por_agente: boolean;
-  /** Nome do "Assinar como…" por 1 hora numa conversa. Vazio = desligado. */
-  nome_alternativo: string;
+  /** Os nomes do "Assinar como…", um por linha (a tela edita o texto; a API recebe a lista). */
+  nomes_alternativos: string;
+  duracao_min: number;
+  quem_troca: QuemTroca;
+  usuarios_que_trocam: string[];
 }
 
-export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
+/** Uma pessoa da equipe, para a escolha de quem pode assinar com outro nome. */
+export interface PessoaDaEquipe {
+  id: string;
+  nome: string;
+}
+
+const OPCOES_DE_QUEM_TROCA: readonly QuemTroca[] = ["todos", "gerentes", "escolhidos"];
+
+const ROTULO_DA_DURACAO: Record<number, string> = {
+  15: "15 minutos",
+  30: "30 minutos",
+  60: "1 hora",
+  120: "2 horas",
+  240: "4 horas",
+  480: "8 horas",
+  720: "12 horas",
+};
+
+/** O texto da caixa vira a lista: uma linha por nome, sem linhas vazias. */
+export function nomesDoTexto(texto: string): string[] {
+  return texto
+    .split(/\r?\n/)
+    .map((n) => n.trim())
+    .filter(Boolean);
+}
+
+export function AssinaturaForm({ initial, equipe = [] }: { initial: AssinaturaConfig; equipe?: PessoaDaEquipe[] }) {
   const t = useT();
   const [form, setForm] = useState(initial);
   const [salvo, setSalvo] = useState(initial);
   const [isPending, startTransition] = useTransition();
   const sujo = JSON.stringify(form) !== JSON.stringify(salvo);
+  const nomes = nomesDoTexto(form.nomes_alternativos);
+  const nomeInvalido = nomes.find((n) => n.length > 120 || /[*]/.test(n));
+  const nomesDemais = nomes.length > LIMITE_DE_NOMES_ALTERNATIVOS;
+
+  function alternarPessoa(id: string, marcado: boolean) {
+    setForm((f) => ({
+      ...f,
+      usuarios_que_trocam: marcado
+        ? [...new Set([...f.usuarios_que_trocam, id])]
+        : f.usuarios_que_trocam.filter((u) => u !== id),
+    }));
+  }
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
+    if (nomeInvalido || nomesDemais) return;
     startTransition(async () => {
       try {
-        await apiClient.patch("/api/v1/settings/assinatura", form);
+        const { nomes_alternativos: _texto, ...resto } = form;
+        await apiClient.patch("/api/v1/settings/assinatura", { ...resto, nomes_alternativos: nomes });
         setSalvo(form);
         toast.success(t("Assinatura salva."));
       } catch (err) {
@@ -96,22 +140,91 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
           <p className="text-xs text-muted-foreground">{t("Sem asteriscos nem quebra de linha.")}</p>
         </div>
         <div className="max-w-sm space-y-1">
-          <Label htmlFor="assinatura-nome-alternativo">{t("Nome alternativo do atendente")}</Label>
-          <Input
+          <Label htmlFor="assinatura-nome-alternativo">{t("Nomes alternativos do atendente")}</Label>
+          <textarea
             id="assinatura-nome-alternativo"
             data-testid="assinatura-nome_alternativo"
-            value={form.nome_alternativo}
-            maxLength={120}
+            value={form.nomes_alternativos}
+            rows={3}
             disabled={isPending}
             placeholder={t("Ex.: Diógenes Fidel")}
-            onChange={(e) => setForm((f) => ({ ...f, nome_alternativo: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, nomes_alternativos: e.target.value }))}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
           <p className="text-xs text-muted-foreground">
             {t(
-              "Na conversa, o atendente pode assinar com este nome por 1 hora; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.",
+              "Um nome por linha, até 10. Na conversa, quem tem permissão escolhe um destes nomes para assinar por um tempo; depois volta ao próprio nome. Cada uso fica registrado abaixo. Vazio desliga a opção.",
             )}
           </p>
+          {nomeInvalido ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t("Os nomes não podem ter asterisco nem passar de 120 letras.")}
+            </p>
+          ) : null}
+          {nomesDemais ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t("No máximo 10 nomes.")}
+            </p>
+          ) : null}
         </div>
+        <div className="max-w-sm space-y-1">
+          <Label htmlFor="assinatura-duracao">{t("Por quanto tempo vale a troca")}</Label>
+          <select
+            id="assinatura-duracao"
+            data-testid="assinatura-duracao_min"
+            value={form.duracao_min}
+            disabled={isPending}
+            onChange={(e) => setForm((f) => ({ ...f, duracao_min: Number(e.target.value) }))}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            {DURACOES_DA_TROCA_MIN.map((m) => (
+              <option key={m} value={m}>
+                {t(ROTULO_DA_DURACAO[m] ?? `${m} minutos`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <fieldset className="space-y-2" data-testid="assinatura-quem_troca">
+          <legend className="text-sm font-medium">{t("Quem pode assinar com outro nome")}</legend>
+          {OPCOES_DE_QUEM_TROCA.map((valor) => (
+            <label key={valor} className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="assinatura-quem-troca"
+                value={valor}
+                checked={form.quem_troca === valor}
+                disabled={isPending}
+                onChange={() => setForm((f) => ({ ...f, quem_troca: valor }))}
+                className="h-4 w-4 accent-primary"
+              />
+              {valor === "todos"
+                ? t("Todos os atendentes")
+                : valor === "gerentes"
+                  ? t("Só gerentes e administradores")
+                  : t("Só as pessoas escolhidas (e os administradores)")}
+            </label>
+          ))}
+          {form.quem_troca === "escolhidos" ? (
+            <div className="ml-6 max-h-48 space-y-1 overflow-y-auto" data-testid="assinatura-pessoas">
+              {equipe.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t("Não consegui carregar a equipe.")}</p>
+              ) : (
+                equipe.map((p) => (
+                  <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={form.usuarios_que_trocam.includes(p.id)}
+                      disabled={isPending}
+                      onChange={(e) => alternarPessoa(p.id, e.target.checked)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {p.nome}
+                  </label>
+                ))
+              )}
+            </div>
+          ) : null}
+        </fieldset>
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -132,7 +245,7 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
         </label>
       </Card>
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo}>
+        <Button type="submit" disabled={isPending || !sujo || Boolean(nomeInvalido) || nomesDemais}>
           {isPending ? t("Salvando…") : t("Salvar assinatura")}
         </Button>
         {sujo ? <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span> : null}

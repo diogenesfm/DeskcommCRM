@@ -79,7 +79,7 @@ describe("normalizarAbas — o metadata é dado alheio", () => {
 
   it("as que não vieram entram no fim, visíveis, na ordem padrão", () => {
     const r = normalizarAbas([{ id: "mine", visivel: true }, { id: "ai", visivel: false }]);
-    expect(ids(r)).toEqual(["mine", "ai", "unassigned", "all", "closed", "archived", "pessoal"]);
+    expect(ids(r)).toEqual(["mine", "ai", "unassigned", "parceiros", "all", "closed", "archived", "spam", "pessoal"]);
     expect(r.slice(2).every((a) => a.visivel)).toBe(true);
   });
 
@@ -124,7 +124,7 @@ describe("faixaDaPessoa — o que a barra desenha", () => {
       { id: "all", visivel: false },
     ]);
     expect(faixaDaPessoa(TODAS, pref)).toEqual({
-      faixa: ["unassigned", "mine", "ai", "closed", "pessoal"],
+      faixa: ["unassigned", "mine", "ai", "parceiros", "closed", "spam", "pessoal"],
       ocultas: ["archived", "all"],
     });
   });
@@ -160,15 +160,16 @@ describe("juntarComAsForaDoPapel — gravar o diálogo não apaga o que o papel 
       { id: "archived", visivel: true },
     ];
     const r = juntarComAsForaDoPapel(editadas, gravadas);
-    expect(ids(r)).toEqual(["mine", "unassigned", "ai", "closed", "archived", "all", "pessoal"]);
+    expect(ids(r)).toEqual(["mine", "unassigned", "ai", "closed", "archived", "all", "parceiros", "spam", "pessoal"]);
     expect(r.find((a) => a.id === "all")).toEqual({ id: "all", visivel: false });
   });
 });
 
 describe("moverAba", () => {
   it("move sem perder nem duplicar", () => {
-    const r = moverAba(abasPadrao(), 2, 0);
-    expect(ids(r)).toEqual(["mine", "ai", "unassigned", "all", "closed", "archived", "pessoal"]);
+    // "Minhas" é a quarta desde a aba Parceiros (categorias de contato).
+    const r = moverAba(abasPadrao(), 3, 0);
+    expect(ids(r)).toEqual(["mine", "ai", "unassigned", "parceiros", "all", "closed", "archived", "spam", "pessoal"]);
   });
 
   it.each([

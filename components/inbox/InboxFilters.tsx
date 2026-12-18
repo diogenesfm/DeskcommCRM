@@ -13,6 +13,7 @@ import {
   Tag,
   UsersThree,
   PushPin,
+  Star,
 } from "@/lib/ui/icons";
 import { ICONE_DA_ABA } from "@/components/inbox/icones-das-abas";
 import { Input } from "@/components/ui/input";
@@ -66,7 +67,13 @@ export type InboxTab =
    * A aba "Pessoal" (#4434): o fora-da-operação que continua alcançável para
    * quem marcou o contato. Não é trabalho, e por isso fecha a faixa.
    */
-  | "pessoal";
+  | "pessoal"
+  /**
+   * Categorias de contato (docs/specs/categorias-de-contato.md): "Parceiros" é a
+   * Fila de quem é equipe ou fornecedor; "Spam" é o lugar exclusivo do spam.
+   */
+  | "parceiros"
+  | "spam";
 
 /**
  * A faixa na ORDEM DO TRABALHO (#2498): primeiro o que o robô conduz, depois o
@@ -86,6 +93,8 @@ const INBOX_TABS: { value: InboxTab; label: string }[] = [
   // régua do motor) — e a posição sim: ela era a última fora do padrão.
   { value: "ai", label: "Automático" },
   { value: "unassigned", label: "Fila" },
+  // Categorias de contato: a Fila de equipe e fornecedores, ao lado da Fila.
+  { value: "parceiros", label: "Parceiros" },
   { value: "mine", label: "Minhas" },
   { value: "all", label: "Todas" },
   { value: "closed", label: "Fechadas" },
@@ -93,6 +102,8 @@ const INBOX_TABS: { value: InboxTab; label: string }[] = [
   // separada dela porque são passados diferentes (#923): fechada é atendimento
   // encerrado, arquivada é o que saiu da fila de trabalho sem ser destruído.
   { value: "archived", label: "Arquivadas" },
+  // Spam: fora de toda aba de trabalho, sem aviso; fica no fim, antes do Pessoal.
+  { value: "spam", label: "Spam" },
   // PESSOAL (#4434): o fora-da-operação que continua alcançável. Fecha a faixa de
   // propósito — é o único lugar da tela que não é trabalho, e o operador
   // atravessa as abas de atendimento para chegar nele.
@@ -141,6 +152,8 @@ export interface InboxFiltersValue {
   onlyGroups?: boolean;
   /** Só os grupos de gestão (melhorias de dez/2026): manda `gestao=true`. */
   onlyGestao?: boolean;
+  /** Só as favoritas de quem olha (menu do botão direito): manda `favoritas=true`. */
+  onlyFavoritas?: boolean;
   /**
    * Só as conversas deste atendente (id do usuário). Filtro de GERENTE para cima;
    * ausente = todas. A aba Minhas já é "as minhas", então ali ele não vale.
@@ -427,6 +440,32 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     // DESTE usuário. Opcional na resposta por causa de cache antigo (ver
     // `ConversationCounts`), então `undefined` some, não vira zero.
     pessoal: counts?.pessoal,
+    parceiros: counts?.parceiros,
+    spam: counts?.spam,
+  };
+  /**
+   * O NÚMERO VISÍVEL é o de conversas NÃO LIDAS da aba (pedido do dono,
+   * 14/12/2026); o total aparece na dica, ao parar o cursor. A segunda contagem
+   * é a MESMA rota com `unread=true` — a régua não muda, só o recorte.
+   */
+  const { data: naoLidas } = useConversationCounts(activeOrg?.orgId ?? null, {
+    assigned_to: value.assigned_to,
+    unread: true,
+    tag: etiquetas,
+    tagMode: value.tagMode,
+    channel_session_id: value.channel_session_id,
+    sector_id: value.sector_id,
+  });
+  const naoLidasFor: Partial<Record<InboxTab, number>> = {
+    unassigned: naoLidas?.fila ?? naoLidas?.unassigned,
+    ai: naoLidas?.automatico,
+    mine: naoLidas?.mine,
+    all: naoLidas?.all,
+    closed: naoLidas?.closed,
+    archived: naoLidas?.archived,
+    pessoal: naoLidas?.pessoal,
+    parceiros: naoLidas?.parceiros,
+    spam: naoLidas?.spam,
   };
   // O NOME do botão do menu das abas, para o leitor de tela. Sem ocultas, é a
   // porta do diálogo; com ocultas, "Mais abas" — no celular a barra de baixo já
@@ -435,7 +474,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
   // explícito, porque o nome calculado do conteúdo cola o rótulo no contador
   // ("Arquivadas1"). O contador segue a mesma regra do visível (só depois de
   // montar), para servidor e cliente não divergirem na hidratação.
-  const contadorDaAtiva = countFor[value.tab];
+  const contadorDaAtiva = naoLidasFor[value.tab];
   const nomeDoMenuDasAbas =
     ocultas.length === 0
       ? t("Personalizar abas")
@@ -696,6 +735,23 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           >
             <PushPin size={14} weight={value.onlyGestao ? "fill" : "regular"} aria-hidden />
             {t("Gestão")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={value.onlyFavoritas ?? false}
+            onClick={() => onChange({ ...value, onlyFavoritas: !value.onlyFavoritas })}
+            data-testid="filtro-favoritas"
+            title={t("Só as conversas que você marcou como favoritas")}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              value.onlyFavoritas
+                ? "border-accent bg-accent text-accent-foreground"
+                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+            )}
+          >
+            <Star size={14} weight={value.onlyFavoritas ? "fill" : "regular"} aria-hidden />
+            {t("Favoritas")}
           </button>
         </div>
 
@@ -995,13 +1051,23 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             {tabs.map((tab) => {
               const meta = INBOX_TABS.find((t) => t.value === tab)!;
               const Icone = ICONE_DA_ABA[tab];
-              const count = countFor[tab];
-              const truncada =
-                (tab === "closed" || tab === "archived") && contagensTruncadas.includes(tab);
+              // O badge mostra as NÃO LIDAS; o total vai para a dica da aba.
+              const count = naoLidasFor[tab];
+              const total = countFor[tab];
+              const historico = tab === "closed" || tab === "archived";
+              const truncada = historico && (naoLidas?.truncadas ?? []).includes(tab);
+              const totalTruncado = historico && contagensTruncadas.includes(tab);
+              const dicaDoTotal =
+                typeof total !== "number"
+                  ? undefined
+                  : totalTruncado
+                    ? t("Mais de 99 conversas no total")
+                    : `${total} ${total === 1 ? t("conversa no total") : t("conversas no total")}`;
               return (
                 <TabsTrigger
                   key={tab}
                   value={tab}
+                  title={depoisDeMontar ? dicaDoTotal : undefined}
                   // Ícone em cima, rótulo embaixo e o contador no canto. A base de
                   // 54px é o que põe quatro por linha na coluna de 272px; o teto de um
                   // quarto alinha a segunda linha com a primeira.
@@ -1021,7 +1087,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                       title={
                         truncada
                           ? t("Mais de 99: esta aba conta o histórico inteiro")
-                          : undefined
+                          : dicaDoTotal
                       }
                     >
                       {/* `99+` e não `100`: no teto o total não foi contado, e um
@@ -1093,7 +1159,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   >
                     {ocultas.map((tab) => {
                       const Icone = ICONE_DA_ABA[tab];
-                      const count = countFor[tab];
+                      const count = naoLidasFor[tab];
                       return (
                         <DropdownMenuRadioItem key={tab} value={tab} className="text-xs">
                           <Icone size={14} className="mr-2 shrink-0" aria-hidden />

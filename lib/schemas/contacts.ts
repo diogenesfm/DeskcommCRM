@@ -9,6 +9,8 @@
  */
 import { z } from "zod";
 
+import { CATEGORIAS } from "@/lib/contacts/categorias";
+
 import { normalizarTag, normalizarTags } from "@/lib/contacts/tag-normalizada";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
@@ -33,7 +35,9 @@ export const PHONE_REGEX = /^\+\d{8,15}$/;
  * a coluna de quem já é fornecedor — mesma régua do `source` no PATCH, que
  * ficou sem default exatamente por isso (`contactPatchSchema`, mais abaixo).
  */
-export const CONTACT_TIPOS = ["cliente", "fornecedor"] as const;
+// Categorias de contato (migration 9631): spam e equipe entraram ao lado de
+// cliente e fornecedor. A lista mora em `lib/contacts/categorias.ts`.
+export const CONTACT_TIPOS = CATEGORIAS;
 export const contactTypeSchema = z.enum(CONTACT_TIPOS);
 export type ContactType = z.infer<typeof contactTypeSchema>;
 

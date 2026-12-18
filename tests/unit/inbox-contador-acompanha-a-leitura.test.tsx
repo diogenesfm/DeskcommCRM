@@ -113,6 +113,14 @@ function contadorDaAbaTodas(): string | null {
   return aba.querySelector("span")?.textContent ?? null;
 }
 
+/**
+ * O TOTAL da aba "Todas" — desde as categorias de contato o badge mostra só as
+ * não lidas, e o total vai para a dica (`title`) da aba.
+ */
+function totalDaAbaTodas(): string | null {
+  return screen.getByRole("tab", { name: /Todas/ }).getAttribute("title");
+}
+
 function perguntasDe(url: string): string[] {
   return servidor.consultas.filter((u) => u === url);
 }
@@ -149,15 +157,15 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
     // de reperguntar a contagem.
     montar(BARRA_SEM_FILTRO);
 
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("8"));
+    await waitFor(() => expect(totalDaAbaTodas()).toBe("8 conversas no total"));
 
-    // A leitura acontece de verdade (o POST some da fila) e o número continua 8.
+    // A leitura acontece de verdade (o POST some da fila) e o total continua 8.
     await waitFor(() => expect(perguntasDe(URL_DA_CONTAGEM).length).toBeGreaterThan(0));
     await waitFor(
       () => expect(servidor.consultas.some((u) => u.endsWith("/mark-read"))).toBe(true),
       { timeout: 8_000 },
     );
-    expect(contadorDaAbaTodas()).toBe("8");
+    expect(totalDaAbaTodas()).toBe("8 conversas no total");
   });
 
   it("repergunta TODA contagem da família, não só o sufixo que estava na tela", { timeout: 20_000 }, async () => {
@@ -168,11 +176,11 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
     // o número dela não mude.
     montar(BARRA_SEM_FILTRO);
 
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("8"));
+    await waitFor(() => expect(totalDaAbaTodas()).toBe("8 conversas no total"));
     expect(perguntasDe(URL_DA_CONTAGEM)).toHaveLength(1);
 
     await waitFor(() => expect(perguntasDe(URL_DA_CONTAGEM)).toHaveLength(2), { timeout: 8_000 });
-    expect(contadorDaAbaTodas()).toBe("8");
+    expect(totalDaAbaTodas()).toBe("8 conversas no total");
   });
 });
 

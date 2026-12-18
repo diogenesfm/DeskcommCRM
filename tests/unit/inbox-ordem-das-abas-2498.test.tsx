@@ -76,10 +76,12 @@ describe("as sete abas, na ordem pedida pela #2498", () => {
     expect(abasRenderizadas()).toEqual([
       "Automático",
       "Fila",
+      "Parceiros",
       "Minhas",
       "Todas",
       "Fechadas",
       "Arquivadas",
+      "Spam",
       "Pessoal",
     ]);
   });
@@ -97,10 +99,12 @@ describe("as sete abas, na ordem pedida pela #2498", () => {
     expect(pares).toEqual([
       "ai=Automático",
       "unassigned=Fila",
+      "parceiros=Parceiros",
       "mine=Minhas",
       "all=Todas",
       "closed=Fechadas",
       "archived=Arquivadas",
+      "spam=Spam",
       "pessoal=Pessoal",
     ]);
   });
@@ -122,10 +126,12 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
     expect(visibleInboxTabs("manager", "all")).toEqual([
       "ai",
       "unassigned",
+      "parceiros",
       "mine",
       "all",
       "closed",
       "archived",
+      "spam",
       "pessoal",
     ]);
   });
@@ -136,9 +142,11 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
     expect(visibleInboxTabs("agent", "own")).toEqual([
       "ai",
       "unassigned",
+      "parceiros",
       "mine",
       "closed",
       "archived",
+      "spam",
     ]);
   });
 
@@ -146,10 +154,12 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
     expect(visibleInboxTabs("agent", "all")).toEqual([
       "ai",
       "unassigned",
+      "parceiros",
       "mine",
       "all",
       "closed",
       "archived",
+      "spam",
     ]);
   });
 

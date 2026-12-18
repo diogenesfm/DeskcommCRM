@@ -26,6 +26,8 @@ export interface ContatoDaProspeccao {
   /** "Sempre atendimento humano" (issue 2379): a marca PERMANENTE que nenhuma origem reabre. */
   ai_opt_out?: boolean;
   tags?: readonly string[] | null;
+  /** Categoria do contato (migration 9631): spam, equipe e fornecedor não recebem abordagem fria. */
+  contact_type?: string | null;
 }
 
 /** As listas de etiqueta da organização que vetam a abordagem fria. */
@@ -67,6 +69,10 @@ export function motivoDoVetoDoContato(
   if (contact.is_personal) return "Contato marcado como pessoal.";
   if (contact.ai_opt_out) return "Contato marcado como sempre atendimento humano.";
   if (contact.force_human) return "Contato passado para atendimento humano.";
+  // Categoria (docs/specs/categorias-de-contato.md): vem antes da etiqueta para
+  // a frase dizer o motivo certo.
+  if (contact.contact_type && contact.contact_type !== "cliente")
+    return "Contato de categoria que não recebe envio automático.";
   if (ehContatoInterno(contact.tags, etiquetas.internas))
     return "Contato interno (marcado por etiqueta).";
   if (ehContatoDaEquipe(contact.tags, etiquetas.daEquipe))
@@ -90,7 +96,8 @@ function etiquetasDaOrganizacao(settings: unknown): EtiquetasQueVetam {
   return { internas: tagsInternasDaOrg(settings), daEquipe: tagsDaEquipeDaOrg(settings) };
 }
 
-const COLUNAS_DO_CONTATO = "is_blocked,force_human,is_anonymized,source,consent,is_personal,ai_opt_out,tags";
+const COLUNAS_DO_CONTATO =
+  "is_blocked,force_human,is_anonymized,source,consent,is_personal,ai_opt_out,tags,contact_type";
 
 /** A leitura da organização que a guarda precisa: só as listas de etiqueta. */
 function lerOrganizacao(db: SupabaseClient, organizationId: string) {

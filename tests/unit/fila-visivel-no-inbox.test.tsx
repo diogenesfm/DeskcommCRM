@@ -113,7 +113,9 @@ describe("#3876 — a contagem por fila", () => {
   it("a rota devolve `por_fila` por setor, com o predicado da Fila", () => {
     const rota = fonte("app/api/v1/conversations/counts/route.ts");
     expect(rota).toMatch(/por_fila: Object\.fromEntries\(contagensPorFila\)/);
-    expect(rota).toMatch(/countExact\(\[\.\.\.semOFiltroDaTela, \["sector_id", idDaFila\] as const\]\)/);
+    // `NA_FILA`: a contagem por fila tem o mesmo recorte de categoria da Fila
+    // (só cliente; spam, equipe e fornecedor ficam fora).
+    expect(rota).toMatch(/countExact\(\[\.\.\.semOFiltroDaTela, \["sector_id", idDaFila\] as const\], undefined, NA_FILA\)/);
     expect(rota).toMatch(/comandosDaFila\(automaticoDaOrg\)/);
     // O filtro da TELA não pode entrar na contagem POR fila: `sector_id = A AND
     // sector_id = B` zeraria todas as filas menos uma.

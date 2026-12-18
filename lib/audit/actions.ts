@@ -432,6 +432,9 @@ export const AUDIT_ACTIONS = [
   // Rótulo interno do canal (channel_sessions.display_name); nada vai ao
   // provedor. Emitida por app/api/v1/channel-sessions/[id]/name.
   "channel.renamed",
+  // Cor e logo do canal na lista de conversas (migration 9633). Emitida por
+  // app/api/v1/channel-sessions/[id]/aparencia e .../[id]/logo.
+  "channel.appearance_updated",
   // Funil de entrada do número (migration 9430): onde a conversa nova daquele
   // número vira negócio. Emitida por app/api/v1/channel-sessions/[id]/entrada.
   "channel.entry_pipeline_changed",
@@ -1360,6 +1363,7 @@ export const AUDIT_ACTIONS = [
   // A assinatura do emissor (#2066, PR #2079): quem ligou ou desligou o nome de
   // quem fala nas mensagens ao cliente, e com que nome a IA passou a assinar.
   "settings.message_signature_updated",
+  "settings.category_colors_updated",
 
   // A identidade da Página/WABA que a Meta exige no Purchase de clique-para-WhatsApp
   // (#2098): gravada pela tela de Conversões, em `organizations.settings.conversions`.
@@ -1830,6 +1834,28 @@ export const AUDIT_ACTIONS = [
   "channel.group_management_set",
   "sticker.favorited",
   "sticker.unfavorited",
+  // Categorias de contato (docs/specs/categorias-de-contato.md): spam, equipe e
+  // parceiros, fornecedor. Metadata leva só as duas categorias e o id da conversa.
+  "contact.category_changed",
+  // Menu do botão direito (9632): silenciar e favoritar valem só para quem fez;
+  // limpar oculta no CRM as recebidas; sair do grupo sai de verdade no WhatsApp.
+  // Metadata: a duração do silêncio, ou quantas mensagens a limpeza mexeu.
+  "conversation.muted",
+  "conversation.unmuted",
+  "conversation.favorited",
+  "conversation.unfavorited",
+  "conversation.cleared",
+  "conversation.clear_undone",
+  "conversation.left_group",
+  // Sincronizar com o WhatsApp (9629): o botão da conversa, o "Sincronizar
+  // todas" das etiquetas do número e o "marcar como não lida". Metadata leva
+  // só contagens e ids, nunca o texto das mensagens.
+  "conversation.whatsapp_sincronizada",
+  "conversation.marcada_nao_lida",
+  "channel.etiquetas_sincronizadas",
+  // Catálogo da Meta como fonte do catálogo (9629). Metadata leva o id do
+  // catálogo e os 4 últimos caracteres do token, nunca o token.
+  "catalog.fonte_meta_salva",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

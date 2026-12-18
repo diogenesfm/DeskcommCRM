@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *
  * Reusados pelo Route Handler REST e por MCP tools (S-13.03/04).
  */
+import { aplicarFiltroDeCategoria, condicaoDeBuscaPorCategoria, filtroDeCategoria } from "@/lib/inbox/categoria-na-lista";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "@/lib/api/types";
@@ -30,6 +31,7 @@ import {
   idsDeConexoesPrivadas,
 } from "@/lib/channels/acesso-ao-canal";
 import { TETO_DE_PESSOAIS, podeVerPessoal } from "@/lib/inbox/pessoal";
+import { anexarCamposDaPessoa, idsDasFavoritas } from "@/lib/inbox/conversa-do-usuario-na-lista";
 
 // O escape da gramática do `or=` mora na régua única (`lib/inbox/termo-de-busca`);
 // continua exportado daqui porque é daqui que os testes o leem desde a #3918.
@@ -92,9 +94,9 @@ const SELECT_COLS = `
   comando_da_conversa,
   automatico_da_conversa,
   usable_for_rag,
-  fixada_em, grupo_de_gestao,
+  fixada_em, grupo_de_gestao, categoria_do_contato,
   contacts:contact_id (id, display_name, name, address_book_name, phone_number, is_anonymized, tags, is_blocked, is_personal, personal_owner_user_id, contact_type, avatar_storage_path, force_human),
-  channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform)
+  channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform, cor, logo_caminho)
 `;
 
 /**
@@ -361,6 +363,20 @@ export async function listConversationsHandler(
   // Conversas fixadas no topo (melhorias de dez/2026) e a categoria "Grupo de gestão".
   if (q.fixadas === "true") query = query.not("fixada_em", "is", null);
   if (q.gestao === "true") query = query.eq("grupo_de_gestao", true);
+  // FAVORITAS (docs/specs/menu-do-botao-direito.md): por pessoa. Lista vazia é
+  // resposta (nada favoritado), e não `in ()`, que o PostgREST recusa.
+  if (q.favoritas === "true") {
+    const favoritas = await idsDasFavoritas(supabase, ctx.organization_id, atorHumanoId);
+    if (favoritas.length === 0) return { conversations: [], cursor: null, has_more: false };
+    query = query.in("id", favoritas);
+  }
+  // CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): a régua é a
+  // MESMA das contagens (`lib/inbox/categoria-na-lista.ts`). Spam fica fora de
+  // toda aba que não o pede; a Fila perde também equipe e fornecedor (Parceiros).
+  query = aplicarFiltroDeCategoria(
+    query,
+    filtroDeCategoria({ categorias: q.categoria, fila: isQueue, termo: q.search }),
+  );
   // ⚠️ O MARCADOR FILTRADO É O DA CONVERSA **OU** O DO CONTATO.
   //
   // Era só `conversations.tags`, e o relato mede o buraco: *"adicionei a tag nele
@@ -495,6 +511,9 @@ export async function listConversationsHandler(
     // primeira chega inteiro ao banco. O telefone também sobrevive: `somenteDigitos`
     // descarta tudo que não é dígito, inclusive o curinga.
     const s = termoSeguroParaOr(normalizarTermoDeBusca(q.search));
+    // A palavra de uma categoria ("spam", "fornecedores", "parceiros") também
+    // acha as conversas daquela categoria (docs/specs/categorias-de-contato.md).
+    const porCategoria = condicaoDeBuscaPorCategoria(q.search);
 
     // ─── A BUSCA ALCANÇA O CONTATO, NÃO SÓ A ÚLTIMA MENSAGEM ──────────────
     //
@@ -582,8 +601,10 @@ export async function listConversationsHandler(
     );
     if (ids.length > 0) {
       query = query.or(
-        `last_message_preview.ilike.*${s}*,contact_id.in.(${ids.join(",")})`,
+        `last_message_preview.ilike.*${s}*,contact_id.in.(${ids.join(",")})${porCategoria ? `,${porCategoria}` : ""}`,
       );
+    } else if (porCategoria) {
+      query = query.or(`last_message_preview.ilike.*${s}*,${porCategoria}`);
     } else {
       // Sem ids casados, um `contact_id.in.()` vazio é SQL inválido no
       // PostgREST — a busca por conteúdo segue sozinha, como antes.
@@ -628,7 +649,9 @@ export async function listConversationsHandler(
       ? encodeCursor({ sort: (last[sortCol] as string | null) ?? null, id: last.id })
       : null;
 
-  return { conversations: page, cursor, has_more: hasMore };
+  // Silêncio e favorita de QUEM está olhando (9632), para o menu do botão direito.
+  const comAPessoa = await anexarCamposDaPessoa(supabase, ctx.organization_id, atorHumanoId, page);
+  return { conversations: comAPessoa, cursor, has_more: hasMore };
 }
 
 // ---------------------------------------------------------------------------

@@ -91,7 +91,7 @@ import { emitirFalhaDeEntrega } from "@/lib/messaging/falha-de-entrega";
 import { previaDaMensagem } from "@/lib/messaging/previa-da-mensagem";
 import { recebidasQueARespostaLe } from "@/lib/messaging/recebidas-a-ler";
 import { canalMarcaLidasPorMensagem } from "@/lib/channels/capabilities";
-import { mascararTextoRetido, perfisDoTextoRetido } from "@/lib/messaging/texto-retido";
+import { mascararTextoRetido, perfisDoTextoRetido, podeVerTextoRetido } from "@/lib/messaging/texto-retido";
 import { pedirReenvioDoDesacelerado, reenvioDesaceleradoAtende } from "@/lib/messaging/reenvio-desacelerado";
 import { MOTIVO_CONEXAO_FORA } from "@/lib/messaging/fila-ao-reconectar";
 import { esperaPedidaPeloCanal } from "@/lib/channels/erro-da-plataforma";
@@ -577,7 +577,14 @@ export async function listMessagesHandler(
   // ao menos um perfil autorizado. A consulta às configurações só acontece se a
   // página tem alguma apagada pelo contato, e é PLANA (sem `maybeSingle`) pelo
   // mesmo motivo das consultas do topo: o dublê do invariante de paginação.
+  //
+  // DESDE 15/12/2026 (decisão do dono): a PESSOA cujo perfil está autorizado
+  // recebe a apagada inteira — texto, transcrição e mídia —, marcada
+  // `apagada_visivel` para a bolha avisar que o contato apagou. Só pessoa: agente
+  // de IA, token de integração e automação seguem recebendo a máscara, para a IA
+  // nunca responder a um conteúdo que o cliente retirou.
   let portaLigada = false;
+  let quemLePodeVer = false;
   if (page.some((m) => m.direction === "inbound" && m.revoked_at != null)) {
     const { data: orgs } = await supabase
       .from("organizations")
@@ -586,9 +593,10 @@ export async function listMessagesHandler(
       .limit(1);
     const settings = ((orgs ?? []) as Array<{ settings?: unknown }>)[0]?.settings ?? null;
     portaLigada = perfisDoTextoRetido(settings).length > 0;
+    quemLePodeVer = ctx.actor.type === "user" && podeVerTextoRetido(settings, ctx.actor.role);
   }
   return {
-    messages: page.map((m) => mascararTextoRetido(m, portaLigada)).reverse(),
+    messages: page.map((m) => mascararTextoRetido(m, portaLigada, quemLePodeVer)).reverse(),
     cursor,
     has_more: hasMore,
   };
@@ -1019,9 +1027,9 @@ export async function sendMessageHandler(
       let nomeDoAtendente: string | null = null;
       if (origemDoEmissor === "user" && ctx.actor.type === "user") {
         nomeDoAtendente = (await nomesDosAtendentes(ctx.organization_id, [ctx.actor.id])).get(ctx.actor.id) ?? null;
-        // "Assinar como…" por 1 hora nesta conversa: vence o nome do atendente
-        // enquanto não expira. Leitura que falha cai no nome de sempre.
-        if (configAss.nomeAlternativo && isServiceRoleConfigured()) {
+        // "Assinar como…" nesta conversa: vence o nome do atendente enquanto não
+        // expira. Leitura que falha cai no nome de sempre.
+        if (configAss.nomesAlternativos.length > 0 && isServiceRoleConfigured()) {
           const temporaria = await assinaturaTemporariaAtiva(createAdminClient(), {
             organizationId: ctx.organization_id,
             conversationId: input.conversation_id,

@@ -5,6 +5,7 @@
  * /api/v1/messages. Validações compartilhadas entre rota REST e webhooks
  * (quando o payload entra na pipeline pós-verificação HMAC).
  */
+import { CATEGORIAS } from "@/lib/contacts/categorias";
 import { z } from "zod";
 import { COMANDOS_DO_BANCO, type ComandoDoBanco } from "@/lib/inbox/comando-da-conversa";
 import {
@@ -570,6 +571,22 @@ export const listConversationsQuerySchema = z.object({
   fixadas: z.enum(["true"]).optional(),
   /** Só os grupos de gestão (`grupo_de_gestao`). */
   gestao: z.enum(["true"]).optional(),
+  /** Só as favoritas de quem pede (`conversa_do_usuario`, menu do botão direito). */
+  favoritas: z.enum(["true"]).optional(),
+  /**
+   * CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): uma ou várias,
+   * repetidas na URL (`?categoria=equipe&categoria=fornecedor`, a aba Parceiros).
+   * Ausente = a régua padrão (spam fora; na Fila, também equipe e fornecedor).
+   * Lista vazia vira `undefined` pelo mesmo motivo do `tag`.
+   */
+  categoria: z
+    .union([z.enum(CATEGORIAS), z.array(z.enum(CATEGORIAS)).max(CATEGORIAS.length)])
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      const lista = Array.isArray(v) ? v : [v];
+      return lista.length > 0 ? lista : undefined;
+    }),
   /**
    * A aba "Pessoal" (#4434). `"true"`/`"false"` como STRING, pelo MESMO motivo de
    * `is_group` logo acima: `z.coerce.boolean()` transformaria `"false"` em `true`

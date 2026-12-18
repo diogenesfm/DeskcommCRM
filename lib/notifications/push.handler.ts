@@ -13,6 +13,7 @@ import {
 } from "./web_push";
 import { carregarDestinatariosDaMensagem, type DestinatariosDaMensagem } from "./destinatarios-da-mensagem";
 import { logger } from "@/lib/logger";
+import { quemSilenciouAConversa } from "./silencio-da-conversa";
 import { vapidPronto } from "./vapid";
 import { organizacaoDoPush, pushDoAvisoDaCentral } from "./push-dos-avisos";
 import {
@@ -113,7 +114,16 @@ async function handleInbound(row: EventRow): Promise<HandlerResult> {
   // Quem DEVE ser avisado (`destino`) nunca alarga quem PODE ver: nome e prévia
   // só saem para quem a RLS de `conversations` deixaria abrir a conversa.
   const soUsuarios = destino.tipo === "restrito" ? destino.userIds : undefined;
-  const { sent } = await enviarPushAQuemVeAConversa(row.organization_id, conversationId, payload, soUsuarios);
+  // Quem silenciou esta conversa (menu do botão direito) não recebe push de mensagem.
+  const silenciaram = await quemSilenciouAConversa(createAdminClient(), row.organization_id, conversationId);
+  const { sent } = await enviarPushAQuemVeAConversa(
+    row.organization_id,
+    conversationId,
+    payload,
+    soUsuarios,
+    undefined,
+    silenciaram,
+  );
   const detail = soUsuarios ? `sent:${sent};restrito:${soUsuarios.length}` : `sent:${sent}`;
   return { consumer_key: WEB_PUSH_INBOUND_KEY, status: "ok", detail };
 }
@@ -182,7 +192,15 @@ async function handleGroupInbound(row: EventRow): Promise<HandlerResult> {
     href: `/app/inbox?id=${conversationId}`,
     tipo: "message",
   };
-  const { sent } = await enviarPushAQuemVeAConversa(row.organization_id, conversationId, payload);
+  const silenciaram = await quemSilenciouAConversa(createAdminClient(), row.organization_id, conversationId);
+  const { sent } = await enviarPushAQuemVeAConversa(
+    row.organization_id,
+    conversationId,
+    payload,
+    undefined,
+    undefined,
+    silenciaram,
+  );
   return { consumer_key: WEB_PUSH_INBOUND_KEY, status: "ok", detail: `sent:${sent}` };
 }
 

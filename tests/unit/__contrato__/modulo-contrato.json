@@ -220,6 +220,7 @@
       "POST /api/v1/products/[id]/ai-presentation/audio",
       "POST /api/v1/products/[id]/fotos",
       "POST /api/v1/products/feed",
+      "POST /api/v1/products/feed/meta",
       "POST /api/v1/products/import",
       "PUT /api/v1/message-templates/[id]/ordem",
       "PUT /api/v1/products/[id]/fotos"
@@ -231,6 +232,7 @@
       "GET /api/v1/attendants/sectors",
       "GET /api/v1/settings/atendimento",
       "GET /api/v1/settings/campanhas",
+      "GET /api/v1/settings/cores-das-categorias",
       "GET /api/v1/settings/links-de-contato",
       "GET /api/v1/settings/proposal-templates",
       "GET /api/v1/settings/proposal-templates/[id]",
@@ -246,6 +248,7 @@
       "PATCH /api/v1/settings/atendimento",
       "PATCH /api/v1/settings/campanhas",
       "PATCH /api/v1/settings/catalogo",
+      "PATCH /api/v1/settings/cores-das-categorias",
       "PATCH /api/v1/settings/links-de-contato",
       "PATCH /api/v1/settings/proposal-templates/[id]",
       "PATCH /api/v1/settings/proposals",
@@ -329,12 +332,15 @@
       "GET /api/v1/conversations/counts",
       "PATCH /api/v1/conversations/[id]",
       "POST /api/v1/conversations/[id]/assinatura-temporaria",
+      "POST /api/v1/conversations/[id]/categoria",
       "POST /api/v1/conversations/[id]/close",
       "POST /api/v1/conversations/[id]/drafts",
       "POST /api/v1/conversations/[id]/drafts/consume",
+      "POST /api/v1/conversations/[id]/favorita",
       "POST /api/v1/conversations/[id]/fixar",
       "POST /api/v1/conversations/[id]/grupo-de-gestao",
       "POST /api/v1/conversations/[id]/ia-com-dono",
+      "POST /api/v1/conversations/[id]/limpar",
       "POST /api/v1/conversations/[id]/mark-unread",
       "POST /api/v1/conversations/[id]/media",
       "POST /api/v1/conversations/[id]/notes",
@@ -344,6 +350,9 @@
       "POST /api/v1/conversations/[id]/pause-ai",
       "POST /api/v1/conversations/[id]/reactivate-bot",
       "POST /api/v1/conversations/[id]/reopen",
+      "POST /api/v1/conversations/[id]/sair-do-grupo",
+      "POST /api/v1/conversations/[id]/silenciar",
+      "POST /api/v1/conversations/[id]/sincronizar-whatsapp",
       "POST /api/v1/conversations/[id]/snooze",
       "POST /api/v1/conversations/[id]/transfer",
       "POST /api/v1/conversations/[id]/transferir-agente",
@@ -1178,7 +1187,27 @@
         {
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
-          "hash": "ae4235911ca49257"
+          "hash": "95ec8276fb0a7b85"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/categoria": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "0c9b81ee0afaf1fa"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/favorita": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "2b5677a8f75292cb"
         }
       ],
       "resposta": []
@@ -1199,6 +1228,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "cc441ee0ebfcc11d"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/limpar": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "943dd7acf0715ada"
         }
       ],
       "resposta": []
@@ -1229,6 +1268,16 @@
           "nome": "corpoSchema",
           "origem": "local",
           "hash": "93671da7b5102b7f"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/silenciar": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "8c58d5a1063fab32"
         }
       ],
       "resposta": []
@@ -1613,6 +1662,16 @@
       ],
       "resposta": []
     },
+    "/api/v1/products/feed/meta": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "bde4509700e7a2d0"
+        }
+      ],
+      "resposta": []
+    },
     "/api/v1/proposals": {
       "corpo": [
         {
@@ -1798,6 +1857,16 @@
       ],
       "resposta": []
     },
+    "/api/v1/settings/cores-das-categorias": {
+      "corpo": [
+        {
+          "nome": "coresSchema",
+          "origem": "local",
+          "hash": "518bcf8d30b02f29"
+        }
+      ],
+      "resposta": []
+    },
     "/api/v1/settings/links-de-contato": {
       "corpo": [
         {
@@ -1853,7 +1922,7 @@
         {
           "nome": "routingConfigSchema",
           "origem": "@/lib/schemas",
-          "hash": "4dba7560f048f69a"
+          "hash": "751cf453bf382dc8"
         }
       ],
       "resposta": []

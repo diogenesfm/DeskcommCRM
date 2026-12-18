@@ -174,7 +174,9 @@ test('a aba "Fechadas" mostra número', async ({ page }) => {
   expect(fechada.ok(), await fechada.text()).toBe(true);
 
   await page.reload();
-  await expect(page.getByRole("tab", { name: /Fechadas/i })).toHaveText(/\d/);
+  // Desde as categorias de contato o badge mostra só as NÃO LIDAS (a conversa
+  // fechada daqui não tem nenhuma); o tamanho do arquivo vai para a dica da aba.
+  await expect(page.getByRole("tab", { name: /Fechadas/i })).toHaveAttribute("title", /^[1-9]\d* conversas? no total$|^Mais de 99 conversas no total$/);
 });
 
 test("número e Não lidos sobrevivem à recarga e permanecem na sua organização", async ({ page }) => {

@@ -108,7 +108,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     conversationId,
     req,
     requestId,
-    { type: "user", id: user.id },
+    { type: "user", id: user.id, role: activeOrg.role },
     authUser.idioma,
     true,
   );

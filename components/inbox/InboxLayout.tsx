@@ -228,6 +228,13 @@ export function tabToFilter(
       // "Devolver ao automático"), então a aba vivia mostrando 2 enquanto o robô
       // atendia 47. Agora ela pergunta a régua do MOTOR.
       return { comando: ["automatico"] };
+    case "parceiros":
+      // CATEGORIAS DE CONTATO: a Fila de quem é equipe ou fornecedor — o MESMO
+      // comando da Fila, só que pedindo as duas categorias que ela exclui.
+      return { comando: comandosDaFila(automaticoDaOrg), categoria: ["equipe", "fornecedor"] };
+    case "spam":
+      // Todo spam, em qualquer status: o único lugar em que ele aparece sem busca.
+      return { categoria: ["spam"] };
     case "pessoal":
       // A ABA PESSOAL (#4434) INVERTE a exclusão da spec 21: a lista devolve SÓ
       // o pessoal de quem está olhando. Sem `status` de propósito — marcar um
@@ -249,6 +256,8 @@ const FILTER_TABS: InboxTab[] = [
   "archived",
   "ai",
   "pessoal",
+  "parceiros",
+  "spam",
 ];
 
 /**
@@ -404,7 +413,7 @@ function InboxNoEscopo({
   // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
   // limpá-la junto a tiraria do lugar sem ela ter pedido.
   const limparFiltrosAuxiliares = useCallback(() => {
-    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false });
+    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false, onlyFavoritas: false });
   }, [tab, setFilterValue]);
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? idNaUrl);
@@ -552,6 +561,7 @@ function InboxNoEscopo({
       unread: filterValue.onlyUnread || undefined,
       is_group: filterValue.onlyGroups || undefined,
       gestao: filterValue.onlyGestao || undefined,
+      favoritas: filterValue.onlyFavoritas || undefined,
       ...(filterValue.tab === "unassigned" ? { ordem_fila: ordemDaFila } : {}),
     }),
     [
@@ -567,6 +577,7 @@ function InboxNoEscopo({
       filterValue.onlyUnread,
       filterValue.onlyGroups,
       filterValue.onlyGestao,
+      filterValue.onlyFavoritas,
     ],
   );
 
@@ -781,6 +792,11 @@ function InboxNoEscopo({
   // É um SUPERCONJUNTO do `handleSelect` do upstream — o tipo dele não aceita
   // `null`, e sem isso o botão de voltar não teria o que chamar.
   //
+  // MENU DO BOTÃO DIREITO (docs/specs/menu-do-botao-direito.md): "Mais ações…"
+  // abre a conversa e pede ao cabeçalho que abra o ⋯ dela; o cabeçalho avisa
+  // quando atendeu, e o pedido some (trocar de conversa depois não reabre o menu).
+  const [menuDeAcoesPedidoPara, setMenuDeAcoesPedidoPara] = useState<string | null>(null);
+  const atenderPedidoDeMenu = useCallback(() => setMenuDeAcoesPedidoPara(null), []);
   const handleSelect = useCallback((id: string | null) => {
     if (id === selectedId || (id && !linhaPermitida(id))) return;
     // ?id= é o formato já usado pelos atalhos do CRM. A History API mantém a
@@ -797,6 +813,16 @@ function InboxNoEscopo({
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao]);
   const handleVisibleChange = useCallback((ids: string[]) => setVisibleIds(ids), []);
+  const fecharConversaAberta = useCallback(() => handleSelect(null), [handleSelect]);
+  const abrirMaisAcoes = useCallback(
+    (id: string) => {
+      setMenuDeAcoesPedidoPara(id);
+      handleSelect(id);
+    },
+    [handleSelect],
+  );
+  // Quem só lê (viewer) não tem o que fazer no menu: o clique direito fica com o navegador.
+  const podeAbrirMenuDaLista = roleAtLeast(activeOrg?.role, "agent");
   const handleFocusReply = useCallback(() => composerRef.current?.focus(), []);
   const handleClaim = useCallback(() => {
     if (!selectedConversation) return;
@@ -1179,6 +1205,9 @@ function InboxNoEscopo({
             onSelect={handleSelect}
             onVisibleChange={handleVisibleChange}
             podeAgirNaLinha={podeAgir}
+            podeAbrirMenu={podeAbrirMenuDaLista}
+            onFecharConversa={fecharConversaAberta}
+            onMaisAcoes={abrirMaisAcoes}
             onLimparFiltros={limparFiltrosAuxiliares}
             selecionados={selecao.selecionados}
             onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
@@ -1290,6 +1319,8 @@ function InboxNoEscopo({
               key={selectedConversation.id}
               conversation={selectedConversation}
               onAbrirConversa={handleSelect}
+              abrirMenuDeAcoes={menuDeAcoesPedidoPara === selectedConversation.id}
+              onMenuDeAcoesAberto={atenderPedidoDeMenu}
               onBuscar={() =>
                 buscaAberta
                   ? fecharBusca()

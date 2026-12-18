@@ -32,6 +32,7 @@ const inicial: AtendimentoConfig = {
   backoff_seconds: 60,
   visibility_mode: "all",
   handoff_return_after_minutes: null,
+  primeira_resposta_assume: false,
   conversation_stays_with_attendant: false,
   manual_reply_silence_minutes: null,
 };

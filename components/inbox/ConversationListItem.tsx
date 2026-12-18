@@ -4,9 +4,15 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
 import { formatDistanceToNowStrict } from "date-fns";
+import { EtiquetaDaCategoria } from "@/components/inbox/EtiquetaDaCategoria";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Robot, Sparkle, UsersThree, PushPin } from "@/lib/ui/icons";
+import { useRef, type CSSProperties } from "react";
+
+import { BellSlash, Check, Robot, Sparkle, Star, UsersThree, PushPin } from "@/lib/ui/icons";
+import { estaSilenciada } from "@/lib/inbox/conversa-do-usuario";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { SeloDoCanal } from "@/components/inbox/SeloDoCanal";
+import { aparenciaDoCanal } from "@/lib/channels/aparencia";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -104,7 +110,16 @@ interface Props {
    * sozinha: o selo só aparece com `true` porque afirmar o contrário seria pior.
    */
   mencionado?: boolean;
+  /**
+   * O menu do botão direito (docs/specs/menu-do-botao-direito.md): clique
+   * direito ou toque longo pedem o menu NO PONTO do gesto. Ausente = a linha
+   * deixa o navegador mostrar o menu dele (quem não pode agir nesta conversa).
+   */
+  onPedirMenu?: (id: string, x: number, y: number) => void;
 }
+
+/** Quanto o dedo precisa ficar parado para o toque virar "menu" (como no WhatsApp). */
+export const TOQUE_LONGO_MS = 500;
 
 /**
  * A COR SAI DE QUEM MANDA, NÃO DO STATUS.
@@ -187,6 +202,7 @@ export function ConversationListItem({
   onAlternarSelecao,
   onAlternarExemplo,
   mencionado = false,
+  onPedirMenu,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -224,6 +240,18 @@ export function ConversationListItem({
   // mensagem chegou (`20:43`, `Ontem 20:43`, `07/12 20:43`).
   const time = naFila ? horaDoEnvio(horaDaOrdem, t("Ontem")) : relativeTime(horaDaOrdem, localeDaData);
   const unread = conversation.unread_count_for_assignee ?? 0;
+  const silenciada = estaSilenciada(conversation.silenciada_ate);
+  const favorita = Boolean(conversation.favorita);
+
+  // TOQUE LONGO: o dedo parado por TOQUE_LONGO_MS abre o menu; mexer ou soltar
+  // antes cancela. O clique que o navegador dispara ao soltar depois do menu
+  // aberto não pode abrir a conversa — `engolirClique` o consome.
+  const toque = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const engolirClique = useRef(false);
+  const cancelarToque = () => {
+    if (toque.current) clearTimeout(toque.current);
+    toque.current = null;
+  };
 
 
   /**
@@ -278,6 +306,8 @@ export function ConversationListItem({
   // nome E sem número o badge continua não existindo, como estava.
   const canal = conversation.channel_sessions ?? null;
   const rotuloCanal = rotuloDoCanalDaConversa(canal, t);
+  // Cor do canal (docs/specs/cor-e-logo-do-canal.md): só `#RRGGBB` passa.
+  const corDoCanal = aparenciaDoCanal(canal).cor;
 
   /**
    * A CONVERSA MARCADA COMO EXEMPLO PARA O AGENTE (#3006).
@@ -335,7 +365,31 @@ export function ConversationListItem({
       <button
         type="button"
         data-conversation-id={conversation.id}
-        onClick={() => onSelect(conversation.id)}
+        onClick={() => {
+          if (engolirClique.current) {
+            engolirClique.current = false;
+            return;
+          }
+          onSelect(conversation.id);
+        }}
+        onContextMenu={(e) => {
+          if (!onPedirMenu) return;
+          e.preventDefault();
+          onPedirMenu(conversation.id, e.clientX, e.clientY);
+        }}
+        onTouchStart={(e) => {
+          if (!onPedirMenu || e.touches.length !== 1) return;
+          const { clientX, clientY } = e.touches[0]!;
+          cancelarToque();
+          toque.current = setTimeout(() => {
+            toque.current = null;
+            engolirClique.current = true;
+            onPedirMenu(conversation.id, clientX, clientY);
+          }, TOQUE_LONGO_MS);
+        }}
+        onTouchMove={cancelarToque}
+        onTouchEnd={cancelarToque}
+        onTouchCancel={cancelarToque}
         className={cn(
           "group relative flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-elevated",
           "focus-visible:outline-hidden focus-visible:bg-surface-elevated",
@@ -355,6 +409,16 @@ export function ConversationListItem({
       >
       {isSelected && (
         <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" aria-hidden />
+      )}
+      {/* A FAIXA DO CANAL: a cor que o administrador deu ao número em Conexões.
+          Selecionada, vale a faixa de seleção acima — as duas juntas brigariam. */}
+      {!isSelected && corDoCanal && (
+        <span
+          className="absolute inset-y-0 left-0 w-1 bg-[color:var(--cor-canal)]"
+          style={{ "--cor-canal": corDoCanal } as CSSProperties}
+          aria-hidden
+          data-testid="faixa-do-canal"
+        />
       )}
       <div className="relative shrink-0">
         <Avatar className="h-10 w-10">
@@ -424,6 +488,8 @@ export function ConversationListItem({
                 {t("Grupo")}
               </Badge>
             )}
+            {/* A categoria do contato (spam, equipe, fornecedor), na cor da empresa. */}
+            <EtiquetaDaCategoria categoria={conversation.categoria_do_contato} />
             {/*
               O SELO "MENCIONADO" (#2372), ao lado do nome.
 
@@ -441,6 +507,23 @@ export function ConversationListItem({
                 className="shrink-0 text-text-muted"
                 aria-label={t("Fixada no topo")}
                 data-testid="conversa-fixada"
+              />
+            )}
+            {favorita && (
+              <Star
+                size={12}
+                weight="fill"
+                className="shrink-0 text-amber-500"
+                aria-label={t("Favorita")}
+                data-testid="conversa-favorita"
+              />
+            )}
+            {silenciada && (
+              <BellSlash
+                size={12}
+                className="shrink-0 text-text-muted"
+                aria-label={t("Notificações silenciadas")}
+                data-testid="conversa-silenciada"
               />
             )}
             {mencionado && (
@@ -534,13 +617,12 @@ export function ConversationListItem({
                 lista (critério de aceite: layout utilizável com nomes maiores).
                 O `title` devolve o texto inteiro para quem passa o mouse. */}
             {mostrarCanal && rotuloCanal && (
-              <Badge
-                variant="outline"
-                className="h-4 min-w-0 max-w-[9rem] gap-1 truncate px-1.5 text-[10px] font-normal text-text-muted"
+              <SeloDoCanal
+                canal={canal}
+                rotulo={rotuloCanal}
                 title={`${t("Entrou por")} ${rotuloCanal}`}
-              >
-                <span className="truncate">{rotuloCanal}</span>
-              </Badge>
+                className={cn("gap-1 font-normal", !corDoCanal && "text-text-muted")}
+              />
             )}
             {c?.is_blocked && (
               <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">

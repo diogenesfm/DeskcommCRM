@@ -51,10 +51,10 @@ export function PerfisDoTextoRetidoForm({ inicial }: { inicial: Role[] }) {
     <Card className="space-y-3 p-4">
       <h2 className="text-sm font-medium">{t("Permissões")}</h2>
       <div className="space-y-1">
-        <p className="text-sm">{t("Ver o texto de mensagens apagadas pelo contato")}</p>
+        <p className="text-sm">{t("Ver mensagens apagadas pelo contato")}</p>
         <p className="text-xs text-muted-foreground">
           {t(
-            "Quando o contato apaga uma mensagem, o texto fica guardado e escondido. Marque os perfis que podem revelá-lo na conversa. Cada clique é registrado na auditoria, inclusive quando é negado. Sem nenhum perfil marcado, ninguém vê o texto.",
+            "Quando o contato apaga uma mensagem, o CRM guarda o texto e a mídia. Os perfis marcados veem a mensagem inteira na conversa, com o aviso de que o contato apagou. A IA e as integrações nunca recebem esse conteúdo. Sem nenhum perfil marcado, ninguém vê.",
           )}
         </p>
       </div>
