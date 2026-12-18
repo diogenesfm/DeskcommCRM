@@ -21,6 +21,7 @@ import type {
 import type { Conversation } from "@/lib/types/messaging";
 import { normalizarTermoDeBusca, termoSemAcento, termoSeguroParaOr } from "@/lib/inbox/termo-de-busca";
 import { ORDEM_DA_ESPERA, ehAFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
+import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
 import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
 import {
@@ -94,7 +95,7 @@ const SELECT_COLS = `
   comando_da_conversa,
   automatico_da_conversa,
   usable_for_rag,
-  fixada_em, grupo_de_gestao, categoria_do_contato,
+  fixada_em, grupo_de_gestao, categoria_do_contato, respondida_pelo_celular_em,
   contacts:contact_id (id, display_name, name, address_book_name, phone_number, is_anonymized, tags, is_blocked, is_personal, personal_owner_user_id, contact_type, avatar_storage_path, force_human),
   channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform, cor, logo_caminho)
 `;
@@ -323,6 +324,11 @@ export async function listConversationsHandler(
     // devolve a consulta intacta.
     query = comPreFiltroDoComando(query.in("comando_da_conversa", q.comando), q.comando);
   }
+  // A Fila é de quem AGUARDA resposta: a conversa cuja última fala é nossa, dada
+  // pelo celular fora do CRM, não está esperando ninguém (migration 9636). Vale
+  // para as duas portas da Fila (`comando` e o legado `assigned_to=unassigned`),
+  // pela mesma régua do contador e da posição (`soQuemAguardaResposta`).
+  if (isQueue) query = soQuemAguardaResposta(query);
   // Depois do `status` de propósito: pedir um status terminal E `exclude_finished`
   // é contradição, e a resposta certa para uma contradição é lista vazia — não
   // um dos dois lados escolhido em silêncio.
