@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { homeDaInterface } from "@/lib/navigation/interface";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 export default async function AppHome() {
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
@@ -9,6 +10,7 @@ export default async function AppHome() {
       org?.interface_settings,
       user.is_platform_admin && !user.support,
       org?.role ?? null,
+      await minhasPermissoesNaPagina(org?.orgId),
     ),
   );
 }

@@ -284,11 +284,20 @@ test.describe("navegação agrupada", () => {
     expect(dentroDaNav, "Configurações não pode depender de scroll para aparecer").toBe(false);
   });
 
-  test("um agent não vê o cabeçalho de um grupo que a permissão esvaziou", async ({ page }) => {
-    await login(page, creds.users.agent!.email);
+  test("um viewer não vê o cabeçalho de um grupo que a permissão esvaziou", async ({ page }) => {
+    await login(page, creds.users.viewer!.email);
 
-    // CANAIS é todo manager+/admin: o título não pode sobrar sozinho.
-    await expect(sidebar(page).getByRole("heading", { name: "Canais" })).toHaveCount(0);
+    // Nenhum título sobra sozinho: todo grupo do menu leva ao menos um link
+    // (item ou o "Ver tudo" do hub). O exemplo antigo era CANAIS para o agent,
+    // mas Conexões passou a abrir para todos, para reconectar o próprio número
+    // (docs/specs/permissoes-por-cargo.md); a regra pura está em
+    // tests/unit/navegacao-registry.test.ts, com a grade esvaziando Canais.
+    const grupos = sidebar(page).locator(".nav-grupo");
+    await expect(grupos.first()).toBeVisible();
+    const semLink = await grupos.evaluateAll((els) =>
+      els.filter((el) => el.querySelectorAll("a[href]").length === 0).map((el) => el.textContent?.trim() ?? ""),
+    );
+    expect(semLink).toEqual([]);
     await expect(sidebar(page).getByRole("heading", { name: "Atendimento" })).toBeVisible();
   });
 

@@ -858,7 +858,9 @@ export const NAV_CATALOG = [
       "Seus números de WhatsApp: por QR ou canal oficial da Meta, com saúde, reconexão e templates.",
     icon: "PlugsConnected",
     group: "canais",
-    minRole: "admin",
+    // Todos veem a tela para RECONECTAR o próprio número (docs/specs/permissoes-por-cargo.md);
+    // gerenciar e adicionar canal seguem a grade de permissões.
+    minRole: "viewer",
     sidebar: true,
     healthDot: true,
   },

@@ -63,6 +63,7 @@ import { mediaPersistHandler } from "@/workers/media-persist-worker.handler";
 import { ragIndexerHandler } from "@/workers/rag-indexer.handler";
 import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
 import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
+import { numeroDaReconexaoHandler } from "@/lib/channels/numero-da-reconexao.handler";
 
 const RODA: EventHandler[] = [
   followupReactivityHandler,
@@ -85,6 +86,9 @@ const RODA: EventHandler[] = [
   // banco, sem rede. A conversão que isso possa disparar no funil tem consumidor
   // próprio, e esse pula na organização parada.
   leituraDaConversaHandler,
+  // Reconectou com OUTRO número: desfaz a conexão e avisa na própria tela.
+  // Recusar é proteger, sem falar para fora; roda também na organização parada.
+  numeroDaReconexaoHandler,
 ];
 
 const PULA: EventHandler[] = [

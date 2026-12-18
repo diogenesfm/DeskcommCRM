@@ -3,7 +3,7 @@
  *      modelo para começar. Gestor e admin (a mesma régua da tela Follow-up).
  * POST /api/v1/followup-de-anuncios/playbook — salva uma versão nova; as
  *      anteriores ficam como estavam. Gestor e admin.
- * Desenho: docs/specs/followup-de-anuncios.md, seção 3.1 (migration 9634).
+ * Desenho: docs/specs/followup-de-anuncios.md, seção 3.1 (migration 9637).
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
