@@ -45,6 +45,12 @@ export function respondidaPeloCelular(c: FatosDaRespostaPeloCelular): boolean {
  * resposta. Lista, contador e posição chamam esta função, para a aba, o número
  * dela e a posição que o cliente ouve contarem o mesmo conjunto.
  */
-export function soQuemAguardaResposta<Q extends { eq(coluna: string, valor: boolean): Q }>(consulta: Q): Q {
-  return consulta.eq(COLUNA_RESPONDIDA_PELO_CELULAR, false);
+export function soQuemAguardaResposta<Q>(consulta: Q): Q {
+  // Sem `Q extends { eq(...): Q }` de propósito: com o construtor do PostgREST
+  // essa restrição recursiva estoura o TypeScript (TS2589, "excessively deep").
+  // Todo construtor de consulta do supabase-js tem `.eq` que devolve o próprio tipo.
+  return (consulta as unknown as { eq(coluna: string, valor: boolean): Q }).eq(
+    COLUNA_RESPONDIDA_PELO_CELULAR,
+    false,
+  );
 }
