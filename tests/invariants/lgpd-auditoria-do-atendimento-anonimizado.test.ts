@@ -9,6 +9,8 @@ import { beforeAll, describe, expect, it } from "vitest";
  * escreve SOBRE a conversa, e costumam nomear o cliente. Anonimizar o contato
  * tem de apagá-los; a nota, a semana e a primeira resposta ficam (medem o
  * atendimento, sem texto do cliente). A auditoria de OUTRO contato não muda.
+ * Desde a 9637: a justificativa e as evidências de cada critério e o motivo da
+ * revisão do gestor também somem; a nota de cada critério e a revisada ficam.
  */
 
 const container = process.env.TEST_DB_CONTAINER;
@@ -59,7 +61,20 @@ beforeAll(() => {
        where not exists (select 1 from public.auditorias_de_atendimento where contact_id = '${contato}');
     `);
   }
+  sql(`
+    update public.auditorias_de_atendimento a
+       set criterios = jsonb_build_array(jsonb_build_object(
+             'criterio', 'clareza', 'nota', 6, 'justificativa', n.name || ' ficou em dúvida', 'evidencias', jsonb_build_array('m1'))),
+           nota_final = 60, nota_revisada = 70, motivo_da_revisao = n.name || ' foi bem atendida', revisada_em = now()
+      from public.contacts n
+     where n.id = a.contact_id and a.organization_id = '${ORG}';
+  `);
 });
+
+function criterios(contato: string): string {
+  return sql(`select criterios::text || '|' || coalesce(nota_revisada::text, '<null>') || '|' || coalesce(motivo_da_revisao, '<null>')
+                from public.auditorias_de_atendimento where contact_id = '${contato}';`);
+}
 
 function linha(contato: string): string {
   return sql(`select nota || '|' || coalesce(primeira_resposta_segundos::text, '<null>') || '|' || achados::text || '|' ||
@@ -74,12 +89,23 @@ describe("a anonimização de LGPD alcança a auditoria do atendimento do contat
     );
   });
 
+  it("ANTES: o nome está legível na justificativa do critério e no motivo da revisão (controle positivo)", () => {
+    const antes = criterios(ALVO);
+    expect(antes).toContain("Maria Silva ficou em dúvida");
+    expect(antes).toContain("|70|Maria Silva foi bem atendida");
+  });
+
   it("anonimizar pela cascata real apaga resumo, próxima mensagem e achados, e mantém a nota", () => {
     sql(`select public.fn_lgpd_cascade_redact_contact('${ORG}', '${ALVO}', gen_random_uuid());`);
     expect(linha(ALVO)).toBe("7|120|[]|<null>|<null>");
   });
 
+  it("e apaga a justificativa e as evidências de cada critério e o motivo da revisão, mantendo as notas", () => {
+    expect(criterios(ALVO)).toBe('[{"nota": 6, "criterio": "clareza"}]|70|[redigido]');
+  });
+
   it("a auditoria de OUTRO contato não é tocada", () => {
+    expect(criterios(VIZINHO)).toContain("Joao Pereira ficou em dúvida");
     expect(linha(VIZINHO)).toBe(
       '7|120|["Cliente Joao Pereira perguntou o preço"]|Joao Pereira quer agendar na quinta|Oi Joao Pereira, podemos confirmar?',
     );
