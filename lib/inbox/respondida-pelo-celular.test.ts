@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aguardaResposta,
   COLUNA_RESPONDIDA_PELO_CELULAR,
   respondidaPeloCelular,
   soQuemAguardaResposta,
@@ -59,17 +60,38 @@ describe("respondidaPeloCelular", () => {
   });
 });
 
+describe("aguardaResposta", () => {
+  const esperando = { awaiting_since: "2026-12-18T10:00:00Z", last_inbound_at: "2026-12-18T10:00:00Z", is_group: false };
+  it("o cliente falou e ninguém respondeu → aguarda", () => {
+    expect(aguardaResposta(esperando)).toBe(true);
+  });
+  it("o cliente nunca falou, ou já respondemos pelo celular → não aguarda", () => {
+    expect(aguardaResposta({ ...esperando, awaiting_since: null })).toBe(false);
+    expect(aguardaResposta({ ...esperando, respondida_pelo_celular_em: "2026-12-18T10:05:00Z" })).toBe(false);
+  });
+  it("grupo só entra quando a pessoa filtrou grupos", () => {
+    expect(aguardaResposta({ ...esperando, is_group: true })).toBe(false);
+    expect(aguardaResposta({ ...esperando, is_group: true }, { grupos: true })).toBe(true);
+  });
+});
+
 describe("soQuemAguardaResposta", () => {
-  it("pede ao banco só as conversas NÃO respondidas pelo celular", () => {
-    const chamadas: Array<[string, unknown]> = [];
+  function pedir(opcoes?: { grupos?: boolean }) {
+    const chamadas: unknown[][] = [];
     const consulta = {
-      eq(coluna: string, valor: boolean) {
-        chamadas.push([coluna, valor]);
-        return consulta;
-      },
+      eq: (...a: unknown[]) => (chamadas.push(["eq", ...a]), consulta),
+      not: (...a: unknown[]) => (chamadas.push(["not", ...a]), consulta),
     };
-    expect(soQuemAguardaResposta(consulta)).toBe(consulta);
-    expect(chamadas).toEqual([[COLUNA_RESPONDIDA_PELO_CELULAR, false]]);
+    expect(soQuemAguardaResposta(consulta, opcoes)).toBe(consulta);
+    return chamadas;
+  }
+  const base = [["eq", COLUNA_RESPONDIDA_PELO_CELULAR, false], ["not", "awaiting_since", "is", null]];
+
+  it("pede ao banco só quem espera resposta, sem os grupos", () => {
+    expect(pedir()).toEqual([...base, ["eq", "is_group", false]]);
     expect(COLUNA_RESPONDIDA_PELO_CELULAR).toBe("respondida_pelo_celular");
+  });
+  it("com o filtro de grupos, não os tira", () => {
+    expect(pedir({ grupos: true })).toEqual(base);
   });
 });
