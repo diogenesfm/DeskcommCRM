@@ -99,6 +99,11 @@ const PROVA_PROPRIA: readonly Excecao[] = [
     razao:
       "tests/invariants/integracao-parceiros.test.ts (migration 9519) — JWT authenticated de duas organizações: cada admin lê só a linha da própria organização (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, na rota app/api/v1/integrations/parceiros/whatsapp e no handler de eventos). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo destas tabelas exige `admin`.",
   })),
+  ...["permissoes_do_cargo", "permissoes_da_pessoa"].map((tabela) => ({
+    tabela,
+    razao:
+      "tests/invariants/permissoes-por-cargo.test.ts (migration 9634) — JWT authenticated de duas organizações: cada admin lê só a própria organização (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, nas rotas app/api/v1/permissoes). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo destas tabelas exige `admin`.",
+  })),
   ...["relatorios_da_equipe", "relatorios_da_equipe_config"].map((tabela) => ({
     tabela,
     razao:

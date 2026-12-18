@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   resolveActiveOrg: vi.fn(),
   chatNoSiteLigado: vi.fn(),
+  permissoes: vi.fn(),
+  connectionsClient: vi.fn((_props: Record<string, unknown>) => null),
 }));
+vi.mock("@/lib/permissoes/ler-na-pagina", () => ({ minhasPermissoesNaPagina: mocks.permissoes }));
 
 vi.mock("@/lib/auth/server", () => ({
   requireAuth: mocks.requireAuth,
@@ -43,7 +46,9 @@ vi.mock("@/components/connections/CanalParceiroClient", () => ({
   CanalParceiroClient: () => null,
 }));
 vi.mock("@/components/connections/CanalVozClient", () => ({ CanalVozClient: () => null }));
-vi.mock("@/components/connections/ConnectionsClient", () => ({ ConnectionsClient: () => null }));
+vi.mock("@/components/connections/ConnectionsClient", () => ({
+  ConnectionsClient: (props: Record<string, unknown>) => mocks.connectionsClient(props),
+}));
 vi.mock("@/components/connections/TemplatesClient", () => ({ TemplatesClient: () => null }));
 vi.mock("@/components/connections/TemplatesParceiroClient", () => ({
   TemplatesParceiroClient: () => null,
@@ -83,4 +88,26 @@ it("com o chat no site desligado para a organização, a aba nem aparece", async
   mocks.chatNoSiteLigado.mockResolvedValue(false);
   await renderizarEm("es");
   expect(screen.queryByRole("tab", { name: "Chat en el sitio" })).toBeNull();
+});
+
+it("atendente_entra_so_para_reconectar_sem_abas_e_sem_adicionar", async () => {
+  mocks.resolveActiveOrg.mockResolvedValue({ orgId: "org-1", role: "agent" });
+  mocks.permissoes.mockResolvedValue({ cargo: "agent", cargoPadrao: {}, pessoa: {} });
+  await renderizarEm("pt-BR");
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(mocks.connectionsClient).toHaveBeenCalledWith(expect.objectContaining({ soReconectar: true, podeAdicionar: false }));
+});
+
+it("gerente_entra_para_reconectar_e_adicionar", async () => {
+  mocks.resolveActiveOrg.mockResolvedValue({ orgId: "org-1", role: "manager" });
+  mocks.permissoes.mockResolvedValue({ cargo: "manager", cargoPadrao: {}, pessoa: {} });
+  await renderizarEm("pt-BR");
+  expect(mocks.connectionsClient).toHaveBeenCalledWith(expect.objectContaining({ soReconectar: true, podeAdicionar: true }));
+});
+
+it("sem_reconectar_nem_adicionar_vai_para_sem_acesso", async () => {
+  mocks.resolveActiveOrg.mockResolvedValue({ orgId: "org-1", role: "agent" });
+  mocks.permissoes.mockResolvedValue({ cargo: "agent", cargoPadrao: {}, pessoa: { "canais.reconectar": "nenhum" } });
+  mocks.requireAuth.mockResolvedValue({ is_platform_admin: false, support: null, idioma: "pt-BR" });
+  await expect(ConnectionsPage()).rejects.toThrow("redirect:/app/sem-acesso?motivo=sem_permissao");
 });

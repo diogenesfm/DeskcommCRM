@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NavHub } from "@/components/shell/NavHub";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 import { loadCrmExtensions } from "@/lib/extensions/service";
 import { logger } from "@/lib/logger";
 import type { ExtensionGuideView } from "@/lib/extensions/view";
@@ -62,6 +63,7 @@ export default async function CrmHubPage() {
       isPlatformAdmin={user.is_platform_admin && !user.support}
       role={activeOrg?.role ?? null}
       interfaceSettings={activeOrg?.interface_settings}
+      permissoes={await minhasPermissoesNaPagina(activeOrg?.orgId)}
       modulosLigados={await modulosLigados(createAdminClient(), activeOrg?.orgId)}
       title={traduzir("CRM", idioma)}
       subtitle={traduzir(

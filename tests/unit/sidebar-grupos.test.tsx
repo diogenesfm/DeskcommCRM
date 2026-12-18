@@ -166,8 +166,18 @@ describe("Sidebar agrupado", () => {
   });
 
   it("não deixa cabeçalho órfão quando a permissão esvazia o grupo", () => {
-    // CANAIS é todo manager+/admin. Um agent não pode ver o título sozinho.
+    // Desde as permissões por cargo (docs/specs/permissoes-por-cargo.md) o agent vê
+    // Conexões para reconectar; com Conexões e Reconectar tirados na grade, o
+    // grupo CANAIS esvazia e o título não pode ficar sozinho.
     comoPapel("agent");
+    authRef.activeOrg = {
+      ...authRef.activeOrg!,
+      permissoes: {
+        cargo: "agent",
+        cargoPadrao: {},
+        pessoa: { "/app/connections": "nenhum", "canais.reconectar": "nenhum" },
+      },
+    };
     render(<Sidebar collapsed={false} />);
     const titulos = screen.getAllByRole("heading").map((el) => el.textContent?.trim());
     expect(titulos).not.toContain("Canais");

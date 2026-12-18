@@ -118,6 +118,7 @@ export function BarraInferior() {
     activeOrg?.modulos_ligados ?? [],
     activeOrg?.capacidades_ligadas ?? [],
     activeOrg?.modulos_conectados ?? [],
+    activeOrg?.permissoes,
   )) {
     for (const item of items) visiveis.set(item.href, item);
   }

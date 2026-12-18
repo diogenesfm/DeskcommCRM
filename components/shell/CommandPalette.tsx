@@ -74,6 +74,7 @@ export function CommandPalette({
         activeOrg?.modulos_ligados ?? [],
         activeOrg?.capacidades_ligadas ?? [],
         activeOrg?.modulos_conectados ?? [],
+        activeOrg?.permissoes,
       ),
     [
       user.is_platform_admin,
@@ -83,6 +84,7 @@ export function CommandPalette({
       activeOrg?.modulos_ligados,
       activeOrg?.capacidades_ligadas,
       activeOrg?.modulos_conectados,
+      activeOrg?.permissoes,
     ],
   );
 
