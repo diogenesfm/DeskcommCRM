@@ -80,9 +80,11 @@ export async function POST(req: NextRequest): Promise<Response> {
       return ok({ versao: anterior.versao, sem_mudanca: true }, { requestId });
     }
     const versao = (anterior?.versao ?? 0) + 1;
-    const { error } = await admin
+    const { data: salvo, error } = await admin
       .from("playbooks_de_venda")
-      .insert({ organization_id: org, versao, conteudo: parsed.data.conteudo, criado_por: auth.user.id });
+      .insert({ organization_id: org, versao, conteudo: parsed.data.conteudo, criado_por: auth.user.id })
+      .select("id")
+      .single();
     if (error?.code === "23505") continue;
     if (error) return fail("internal_error", "Não consegui salvar o playbook.", 500, { requestId });
     void audit({
@@ -90,7 +92,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       organizationId: org,
       actorUserId: auth.user.id,
       resourceType: "playbooks_de_venda",
-      resourceId: org,
+      resourceId: (salvo as { id: string } | null)?.id ?? null,
       requestId,
       metadata: { versao, caracteres: parsed.data.conteudo.length },
     });

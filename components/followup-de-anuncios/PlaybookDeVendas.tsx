@@ -7,15 +7,13 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
-import { api, type PlaybookDaApi } from "./api";
-
-function dataBr(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
+import { api, dataHora, type PlaybookDaApi } from "./api";
 
 export function PlaybookDeVendas() {
   const t = useT();
+  const idioma = useTagDeIdioma();
   const [dados, setDados] = useState<PlaybookDaApi | null>(null);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -72,7 +70,7 @@ export function PlaybookDeVendas() {
           <span className="text-warning">{t("Ainda sem playbook: a auditoria usa boas práticas gerais de venda.")}</span>
         )}
         <span className="text-text-muted">
-          {texto.length.toLocaleString("pt-BR")} / {dados.limite.toLocaleString("pt-BR")} {t("caracteres")}
+          {texto.length.toLocaleString(idioma)} / {dados.limite.toLocaleString(idioma)} {t("caracteres")}
         </span>
       </div>
       <Textarea
@@ -103,7 +101,7 @@ export function PlaybookDeVendas() {
                   {t("Versão")} {v.versao}
                 </button>
                 <span className="text-xs text-text-muted">
-                  {dataBr(v.created_at)}
+                  {dataHora(v.created_at, idioma)}
                   {v.criado_por ? ` · ${v.criado_por}` : ""}
                 </span>
               </li>

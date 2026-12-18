@@ -87564,6 +87564,45 @@ grant select on table public.storage_redaction_queue to authenticated;
 
 
 
+-- 9634 (funções): auditoria com playbook. Criadas aqui, antes da VARREDURA anon; a tabela
+-- playbooks_de_venda, o gatilho e as colunas novas da auditoria ficam no apêndice da 9634,
+-- no fim do arquivo. A anonimização redefine a função da 9627 (mais acima).
+-- Versão salva não muda: quem quer outro texto salva uma versão nova.
+create or replace function public.fn_playbooks_de_venda_imutavel()
+  returns trigger
+  language plpgsql
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  raise exception 'playbooks_de_venda: versão salva não muda; salve uma versão nova'
+    using errcode = 'check_violation';
+end$$;
+
+revoke all on function public.fn_playbooks_de_venda_imutavel() from public, anon, authenticated;
+
+create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.auditorias_de_atendimento a
+     set resumo = null,
+         proxima_mensagem = null,
+         achados = '[]'::jsonb,
+         criterios = coalesce(
+           (select jsonb_agg(jsonb_build_object('criterio', c->>'criterio', 'nota', c->'nota'))
+              from jsonb_array_elements(a.criterios) c),
+           '[]'::jsonb),
+         motivo_da_revisao = case when a.motivo_da_revisao is null then null else '[redigido]' end
+   where a.organization_id = new.organization_id
+     and a.contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -94259,19 +94298,6 @@ revoke all on table public.playbooks_de_venda from public, anon, authenticated;
 grant select on table public.playbooks_de_venda to authenticated;
 grant all on table public.playbooks_de_venda to service_role;
 
--- Versão salva não muda: quem quer outro texto salva uma versão nova.
-create or replace function public.fn_playbooks_de_venda_imutavel()
-  returns trigger
-  language plpgsql
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  raise exception 'playbooks_de_venda: versão salva não muda; salve uma versão nova'
-    using errcode = 'check_violation';
-end$$;
-
-revoke all on function public.fn_playbooks_de_venda_imutavel() from public, anon, authenticated;
-
 drop trigger if exists trg_playbooks_de_venda_imutavel on public.playbooks_de_venda;
 create trigger trg_playbooks_de_venda_imutavel
   before update on public.playbooks_de_venda
@@ -94305,28 +94331,5 @@ alter table public.auditorias_de_atendimento add constraint auditorias_de_atendi
     (nota_revisada is null and motivo_da_revisao is null and revisada_em is null)
     or (nota_revisada between 0 and 100 and length(motivo_da_revisao) between 1 and 500 and revisada_em is not null)
   );
-
-create or replace function public.fn_auditorias_de_atendimento_contato_anonimizado()
-  returns trigger
-  language plpgsql
-  security definer
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  update public.auditorias_de_atendimento a
-     set resumo = null,
-         proxima_mensagem = null,
-         achados = '[]'::jsonb,
-         criterios = coalesce(
-           (select jsonb_agg(jsonb_build_object('criterio', c->>'criterio', 'nota', c->'nota'))
-              from jsonb_array_elements(a.criterios) c),
-           '[]'::jsonb),
-         motivo_da_revisao = case when a.motivo_da_revisao is null then null else '[redigido]' end
-   where a.organization_id = new.organization_id
-     and a.contact_id = new.id;
-  return new;
-end$$;
-
-revoke all on function public.fn_auditorias_de_atendimento_contato_anonimizado() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
