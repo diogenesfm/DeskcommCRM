@@ -118,7 +118,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   // "Adicionar canal" da grade: de fábrica, Gerente e Administrador
   // (docs/specs/permissoes-por-cargo.md). A reserva no banco confere o mesmo
-  // (`fn_pode_adicionar_canal`, migration 9630).
+  // (`fn_pode_adicionar_canal`, migration 9635).
   const authz = await exigirAcao("canais.adicionar", { requestId });
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);

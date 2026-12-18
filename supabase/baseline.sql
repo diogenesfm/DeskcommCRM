@@ -94233,7 +94233,7 @@ on conflict (id) do update
 -- NENHUMA policy em `storage.objects` para `channel-logos`, de propósito:
 -- leitura pelo endpoint público do bucket; escrita e remoção só pelo `service_role`.
 
--- ---- permissões por cargo e por pessoa (migration 9629) ----
+-- ---- permissões por cargo e por pessoa (migration 9634) ----
 
 create table if not exists public.permissoes_do_cargo (
   organization_id  uuid not null references public.organizations(id) on delete cascade,
@@ -94312,7 +94312,7 @@ $$;
 revoke all on function public.fn_minhas_permissoes(uuid) from public, anon;
 grant execute on function public.fn_minhas_permissoes(uuid) to authenticated, service_role;
 
--- ---- gerente adiciona canal (migration 9630) ----
+-- ---- gerente adiciona canal (migration 9635) ----
 -- Troca de aparelho (revisão I3): quem pode adicionar canal abre o QR e, por
 -- 15 minutos, a trava do número aceita OUTRO aparelho nesta conexão
 -- (lib/permissoes/exigir.ts grava; lib/channels/numero-da-reconexao.ts lê).

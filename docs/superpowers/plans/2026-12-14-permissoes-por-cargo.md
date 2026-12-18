@@ -22,7 +22,7 @@
 - Eventos de auditoria: `team.permission_changed` (antes e depois), `channel.reconnected`, `channel.reconnect_refused_other_number`, mais o `authz.denied` existente.
 - Cada empresa tem as suas permissões (chave `organization_id`).
 - Textos novos em pt-BR, com as traduções es e en nos dicionários de `lib/i18n/traducoes/`.
-- Migração nova `9629` com espelho no `supabase/baseline.sql`; rodar `pnpm checar:colisao-de-migration`. Fragmento em `.changes/permissoes-por-cargo.md` (`exige_acao: nao`, novo recurso).
+- Migração nova `9634` (era 9629; renumerada após a junção do main) com espelho no `supabase/baseline.sql`; rodar `pnpm checar:colisao-de-migration`. Fragmento em `.changes/permissoes-por-cargo.md` (`exige_acao: nao`, novo recurso).
 - Administrador da plataforma: o atalho de plataforma continua como está; a porta da grade não se aplica a ele.
 
 ## Review Focus
@@ -38,7 +38,7 @@
 ### Task 1: Banco: tabelas e leitura das permissões
 
 **Files:**
-- Create: `supabase/migrations/20261214120000_9629_permissoes_por_cargo.sql`
+- Create: `supabase/migrations/20261218120000_9634_permissoes_por_cargo.sql`
 - Modify: `supabase/baseline.sql` (espelho)
 - Test: `tests/invariants/permissoes-por-cargo.test.ts`
 
@@ -49,7 +49,7 @@
 
 - [ ] **Step 1:** Testes de banco com dois tenants por JWT, no estilo de `tests/invariants/avisos-a-equipe.test.ts`: `admin_le_so_o_seu`, `manager_e_agent_leem_zero`, `escrita_direta_recusada`, `cargo_admin_recusado_pelo_check`, `fn_minhas_permissoes_devolve_so_a_pessoa_e_o_cargo_dela`, `fn_minhas_permissoes_null_para_nao_membro`, `fn_minhas_permissoes_nao_vaza_de_outra_org`.
 - [ ] **Step 2:** `pnpm test:db` → os novos falham.
-- [ ] **Step 3:** Migração 9629 (com o cabeçalho `-- manifest:` no padrão do projeto) e espelho no baseline; incluir as tabelas em `rls-completude-varredura`.
+- [ ] **Step 3:** Migração 9634 (com o cabeçalho `-- manifest:` no padrão do projeto) e espelho no baseline; incluir as tabelas em `rls-completude-varredura`.
 - [ ] **Step 4:** `pnpm test:db` e `pnpm checar:colisao-de-migration` → passam.
 - [ ] **Step 5:** Commit `feat(permissoes): tabelas e leitura das permissões por cargo e por pessoa`.
 

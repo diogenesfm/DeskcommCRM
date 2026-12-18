@@ -1,7 +1,7 @@
 /**
  * Leitura das permissões de quem chama (docs/specs/permissoes-por-cargo.md).
  *
- * Uma ida ao banco: `fn_minhas_permissoes(org)` (migration 9629) devolve o
+ * Uma ida ao banco: `fn_minhas_permissoes(org)` (migration 9634) devolve o
  * cargo, o padrão da empresa para esse cargo e as exceções da pessoa. `null` =
  * não é membro ativo, ou é um cargo fora da grade (`ai_operator`): a rota
  * decide como sempre. Erro de rede ou de RPC LANÇA, e quem chama fecha.

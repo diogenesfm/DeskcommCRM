@@ -1,5 +1,5 @@
 /**
- * Permissões por cargo e por pessoa (migration 9629, docs/specs/permissoes-por-cargo.md).
+ * Permissões por cargo e por pessoa (migration 9634, docs/specs/permissoes-por-cargo.md).
  *
  * As duas tabelas guardam só as DIFERENÇAS em relação ao padrão de fábrica, que
  * mora em `lib/permissoes/recursos.ts`. Só o admin da própria organização lê;
@@ -51,7 +51,7 @@ beforeAll(async () => {
     "insert into organizations(id,slug,legal_name,display_name) values($1,'permissoes-outra','Outra','Outra') on conflict (id) do nothing",
     [OUTRA_ORG],
   );
-  await query("insert into auth.users (id, email) values ($1, 'admin-9629@invariant.test') on conflict do nothing", [ADMIN_DE_FORA]);
+  await query("insert into auth.users (id, email) values ($1, 'admin-9634@invariant.test') on conflict do nothing", [ADMIN_DE_FORA]);
   await query(
     "insert into user_organizations (user_id, organization_id, role, accepted_at) values ($1,$2,'admin',now()) on conflict do nothing",
     [ADMIN_DE_FORA, OUTRA_ORG],
@@ -152,7 +152,7 @@ describe("fn_minhas_permissoes", () => {
   });
 });
 
-describe("fn_pode_adicionar_canal (migration 9630)", () => {
+describe("fn_pode_adicionar_canal (migration 9635)", () => {
   const pode = async (user: string) =>
     (await comoPessoa(user, "select public.fn_pode_adicionar_canal($1) as pode", [org])).rows[0].pode as boolean;
 
@@ -206,7 +206,7 @@ describe("fn_pode_adicionar_canal (migration 9630)", () => {
   });
 });
 
-describe("troca de aparelho (migration 9630)", () => {
+describe("troca de aparelho (migration 9635)", () => {
   it("coluna_da_janela_existe", async () => {
     const r = await query(
       "select data_type from information_schema.columns where table_schema='public' and table_name='channel_sessions' and column_name='troca_de_numero_liberada_ate'",
