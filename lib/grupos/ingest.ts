@@ -249,6 +249,54 @@ export async function gravarMensagemDeGrupo(
   return "gravada";
 }
 
+/**
+ * A mensagem enviada pelo CRM no grupo volta pelo webhook como se fosse do celular.
+ *
+ * O envio guarda o id curto (`3EB0…`) e o eco chega com o composto
+ * (`true_<grupo>_3EB0…`): o unique não os vê como iguais, e quem chega na mesma
+ * hora do envio passa pela conferência feita ANTES do insert. Medido em
+ * 18/12/2026: 0,4 s de diferença, e a mesma frase duas vezes na tela. Aqui se
+ * confere DEPOIS do insert, como a conversa individual já faz; o envio faz a
+ * metade dele (limpa o eco depois de gravar o id), e uma das duas sempre alcança.
+ */
+async function ehEcoDoEnvioPeloCrm(
+  admin: SupabaseClient,
+  row: Record<string, unknown>,
+  id: string,
+): Promise<boolean> {
+  if (row.direction !== "outbound" || typeof row.external_id !== "string") return false;
+  const curto = idCurtoDeGrupo(row.external_id);
+  if (curto === row.external_id) return false;
+  const { data: nossa } = await admin
+    .from("messages")
+    .select("id")
+    .eq("organization_id", row.organization_id as string)
+    .eq("conversation_id", row.conversation_id as string)
+    .eq("external_id", curto)
+    .neq("sent_via", "external_device")
+    .limit(1)
+    .maybeSingle();
+  if (!nossa) return false;
+  const { error } = await admin
+    .from("messages")
+    .delete()
+    .eq("organization_id", row.organization_id as string)
+    .eq("id", id);
+  if (error) {
+    logger.warn("[grupos.ingest] eco do próprio envio não removido", {
+      organization_id: row.organization_id,
+      causa: error.message,
+    });
+    return false;
+  }
+  return true;
+}
+
+/** `<fromMe>_<grupo>@g.us_<id>[_<participante>]` → `<id>`. Sem esse formato, devolve como veio. */
+export function idCurtoDeGrupo(externalId: string): string {
+  return /@g\.us_([^_]+)/.exec(externalId)?.[1] ?? externalId;
+}
+
 /** Implementação real. `admin` é service role: toda consulta filtra `organization_id`. */
 export function criarIngestDeGrupoDb(admin: SupabaseClient): IngestDeGrupoDb {
   return {
@@ -418,6 +466,7 @@ export function criarIngestDeGrupoDb(admin: SupabaseClient): IngestDeGrupoDb {
       // provedor é temporária, e quem a copia para o Storage é o worker de
       // `media.persist_requested`. Sem isto a foto do grupo some em horas.
       const id = (data as { id: string } | null)?.id ?? null;
+      if (id && (await ehEcoDoEnvioPeloCrm(admin, row, id))) return { status: "duplicada", messageId: null };
       if (id && row.media_url) {
         const org = row.organization_id as string;
         const { error: erroEvento } = await admin.rpc("emit_event" as never, {

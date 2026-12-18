@@ -1843,6 +1843,10 @@ export async function sendMessageHandler(
         if (erroAoMarcar?.code === "23505") ({ data: updated } = await marcarEnviada(false));
       }
       if (updated) message = updated as unknown as Message;
+      // No GRUPO o eco guarda o id composto e este envio o curto, então o unique
+      // não barra o eco que entrou entre a limpeza e o UPDATE. Com o id já
+      // gravado, limpa outra vez (a outra metade está em `lib/grupos/ingest.ts`).
+      if (c.is_group) await limparEco();
       }
     } catch (err) {
       if (err instanceof AgendaPuladoError) {
