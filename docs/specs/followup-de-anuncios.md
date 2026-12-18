@@ -121,7 +121,7 @@ Desenho aprovado pelo dono em 16/12/2026.
 - **Ainda não** (etapas 2 e 3 do desenho): critério "registro no CRM", pesos editáveis, auditoria no encerramento da conversa, resumo semanal ao gerente e o copiloto do vendedor.
 
 ### 3.2 Nota da auditoria na tela Desempenho (sem migration)
-- `GET /api/v1/metrics/auditoria?from&to&owner_user_id` (piso `agent`): por atendente, auditados, nota média (0 a 100) e contagem por faixa (`lib/followup-de-anuncios/desempenho.ts`). Vale a nota revisada quando existe; auditoria anterior à 9634 vale `nota × 10`. O agente de IA é uma linha à parte.
+- `GET /api/v1/metrics/auditoria?from&to&owner_user_id` (piso `agent`): por atendente, auditados, nota média (0 a 100) e contagem por faixa (`lib/followup-de-anuncios/desempenho.ts`). Vale a nota revisada quando existe; auditoria anterior à 9637 vale `nota × 10`. O agente de IA é uma linha à parte.
 - Gestor e admin veem a equipe e filtram por atendente; o atendente vê só a própria linha (o filtro é forçado na rota e a linha do agente não vem). Só números: nenhuma justificativa, evidência ou texto de conversa.
 - Período: semanas cuja segunda-feira cai entre a semana de `from` e a data de `to`; sem período, as últimas 4 semanas.
 - Tela: quadro "Nota da auditoria por atendente" (ou "Sua nota na auditoria") em Desempenho, depois de "Performance por atendente", com o mesmo período e o mesmo filtro de atendente.

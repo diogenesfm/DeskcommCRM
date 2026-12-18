@@ -69,7 +69,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     .gte("semana", desde)
     .lte("semana", ate)
     .limit(LIMITE_DE_LINHAS);
-  // `autor` nulo é auditoria anterior à 9634: era sempre de pessoa.
+  // `autor` nulo é auditoria anterior à 9637: era sempre de pessoa.
   if (dono) consulta = consulta.eq("atendente_user_id", dono).or("autor.is.null,autor.neq.agente");
   const { data, error } = await consulta;
   if (error) return fail("internal_error", t("Não foi possível ler as notas da auditoria."), 500, { requestId });

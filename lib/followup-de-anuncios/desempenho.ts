@@ -4,7 +4,7 @@
  *
  * Função pura: recebe as linhas de `auditorias_de_atendimento` e agrupa. A nota
  * que vale é a revisada pelo gerente quando existe; senão a final (0 a 100);
- * auditoria anterior à 9634 só tem a nota de 0 a 10, que vira ×10.
+ * auditoria anterior à 9637 só tem a nota de 0 a 10, que vira ×10.
  *
  * O agente de IA é uma linha à parte (`agente: true`), nunca somado a uma pessoa.
  * Conversa sem atendente identificado fica em `user_id: null`.
