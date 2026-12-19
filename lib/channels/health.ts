@@ -41,6 +41,7 @@ import {
   defeitoDoNumero,
   type DefeitoDoNumero,
 } from "./defeito-do-numero";
+import { MOTIVO_DESCONECTADO_PELA_META } from "./motivo-desconexao-da-meta";
 import { ehNomeDeSessaoE2E } from "./sessoes-e2e";
 
 /** Único estado em que mensagem entra e sai. Contrato do CRM (uppercase). */
@@ -365,6 +366,19 @@ export function avisoDaConexao(
   }
 
   if (!(STATUS_QUE_AVISAM as readonly string[]).includes(status)) return null;
+
+  if (saude.detail === MOTIVO_DESCONECTADO_PELA_META) {
+    return {
+      kind: "channel_number_alert",
+      severity: "critical",
+      title: traduzir("WhatsApp \"{nome}\" foi desconectado pela Meta", idioma).replace("{nome}", apelido),
+      body: traduzir(
+        "Nenhuma mensagem entra nem sai por este número. Abra Conexões para ver o motivo e conectar de novo.",
+        idioma,
+      ),
+      episodio: "DESCONECTADO_PELA_META",
+    };
+  }
 
   if (status === "SCAN_QR_CODE") {
     return {

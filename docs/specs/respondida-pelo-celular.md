@@ -43,5 +43,5 @@ Uma conversa está **respondida pelo celular** quando a última resposta genuín
 ## Fora do escopo
 
 - **Grupos de WhatsApp:** seguem o caminho próprio de ingestão de grupo.
-- **Canais Meta (Cloud API) e Zernio:** a regra é a mesma, mas só o WAHA, que são os números por QR em uso, carimba nesta entrega.
+- **Zernio:** a regra é a mesma, mas o canal ainda não carimba. Carimbam o WAHA (número por QR code) e o canal oficial da Meta em Coexistência (`coexistencia-sincronizacao.md`).
 - **Painel de operação do dia:** já compara `awaiting_since` com `last_outbound_at`, então já trata a conversa como respondida.

@@ -113,6 +113,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         lt: () => cadeia,
         lte: () => cadeia,
         is: () => cadeia,
+        or: () => cadeia,
         in: () => cadeia,
         update: () => cadeia,
         select: () => cadeia,
@@ -284,9 +285,11 @@ describe("a falha do DELETE sobe — ela não vira `apagadas: 0`", () => {
       from: () => ({
         select: () => ({
           is: () => ({
-            lt: () => ({
-              order: () => ({
-                limit: () => Promise.resolve({ data: null, error: { message: "timeout" } }),
+            or: () => ({
+              lt: () => ({
+                order: () => ({
+                  limit: () => Promise.resolve({ data: null, error: { message: "timeout" } }),
+                }),
               }),
             }),
           }),

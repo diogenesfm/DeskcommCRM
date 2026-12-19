@@ -117,6 +117,7 @@ function adminQueAnotaCortes(cortes: string[]) {
     q.select = () => q;
     q.is = () => q;
     q.lte = () => q;
+    q.or = () => q;
     q.update = () => q;
     q.delete = () => q;
     q.order = () => q;

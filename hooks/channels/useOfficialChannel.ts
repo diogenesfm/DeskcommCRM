@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { apiClient } from "@/lib/api/client";
+import type { EstadoDaSincronizacao } from "@/lib/channels/meta/sincronizacao-estado";
+import type { DesconexaoDaMeta } from "@/lib/channels/motivo-desconexao-da-meta";
 
 export interface OfficialChannelState {
   /**
@@ -22,6 +24,10 @@ export interface OfficialChannelState {
   displayName: string | null;
   phoneNumber: string | null;
   status: string | null;
+  /** O número também está no aplicativo WhatsApp Business do celular. */
+  coexistencia?: boolean;
+  sincronizacao?: EstadoDaSincronizacao | null;
+  desconexao?: DesconexaoDaMeta | null;
   /**
    * DE ONDE veio a conexão (#4074): `embedded_signup` = janela da Meta com o app
    * da instalação; `token_manual` = credencial colada na aba. `inferida` marca
@@ -81,6 +87,26 @@ export function useOfficialChannel() {
     queryKey: ["official-channel"],
     queryFn: async () => apiClient.get<{ data: OfficialChannelState }>("/api/v1/channels/official"),
     staleTime: 15_000,
+    // Só enquanto o histórico do celular está chegando, para a barra andar.
+    refetchInterval: (q) => {
+      const e = q.state.data?.data;
+      const s = e?.sincronizacao;
+      const chegando =
+        e?.coexistencia && !e.desconexao && s?.historico_aceito_em && !s.historico_concluido_em && !s.historico_recusado_em;
+      return chegando ? 15_000 : false;
+    },
+  });
+}
+
+/** Pede de novo à Meta os contatos e o histórico que ela ainda não aceitou. */
+export function usePedirSincronizacaoOficial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => apiClient.post<{ data: unknown }>("/api/v1/channels/official/sincronizar", {}),
+    onError: showApiError,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["official-channel"] });
+    },
   });
 }
 

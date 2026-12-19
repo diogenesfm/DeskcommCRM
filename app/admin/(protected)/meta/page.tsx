@@ -6,6 +6,8 @@ import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { basePublicaConfiguradaDaInstalacao, basePublicaDaMetaConfigurada } from "@/lib/webhooks/url-publica";
+
 import { FormularioDaMeta } from "./_form";
 
 export const metadata = { title: "API Oficial da Meta da instalação" };
@@ -69,6 +71,9 @@ export default async function Page() {
   // arquivo abre a tela vazia e conclui que o canal oficial não recebe nada.
   const doAmbiente = appDaMetaDoAmbiente();
 
+  const basePublica =
+    basePublicaDaMetaConfigurada() ?? basePublicaConfiguradaDaInstalacao({ aceitarMaquinaLocal: true });
+
   return (
     <FormularioDaMeta
       temSegredoSalvo={Boolean(linha?.app_secret_encrypted)}
@@ -83,6 +88,7 @@ export default async function Page() {
       // tela os mostra preenchidos, ao contrário da chave.
       appId={linha?.app_id ?? ""}
       configId={linha?.config_id ?? ""}
+      urlDoApp={basePublica ? `${basePublica}/api/v1/webhooks/meta/app` : null}
     />
   );
 }

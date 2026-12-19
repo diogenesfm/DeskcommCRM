@@ -209,12 +209,11 @@ describe("parser: smb_app_state_sync vira evento de contato", () => {
         typeof parseMetaWebhook
       >[0],
     );
-    // Um `field` que não tratamos (a #1632 fala em `history`; essa parte ficou
-    // fora de escopo) continua caindo fora de propósito, como todo evento
+    // Um `field` que não tratamos continua caindo fora de propósito, como todo evento
     // desconhecido — recusar viraria re-entrega em loop.
     const outroField = {
       object: "whatsapp_business_account",
-      entry: [{ id: "waba-1", changes: [{ field: "history", value: { history: [{ id: "wamid.X" }] } }] }],
+      entry: [{ id: "waba-1", changes: [{ field: "flows", value: { event: "FLOW_STATUS_CHANGE" } }] }],
     };
 
     expect(semNumero).toEqual([]);
