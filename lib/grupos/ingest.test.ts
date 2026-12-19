@@ -329,6 +329,8 @@ function adminDeMentira(cfg: {
         : (cfg.leitura?.[tabela] ?? { data: null, error: null });
     const q = {
       select: () => q,
+      delete: () => { cmd.op = "delete"; return q; },
+      neq: (c: string, v: unknown) => { cmd.filtros.push([`${c}!=`, v]); return q; },
       insert: (linha: unknown) => { cmd.op = "insert"; cmd.linha = linha; return q; },
       update: (linha: unknown) => { cmd.op = "update"; cmd.linha = linha; return q; },
       eq: (c: string, v: unknown) => { cmd.filtros.push([c, v]); return q; },
@@ -493,6 +495,34 @@ describe("criarIngestDeGrupoDb — dois webhooks do mesmo grupo novo terminam nu
     });
     expect(r).toEqual({ status: "duplicada", messageId: null });
     expect(rpcs).toHaveLength(0);
+  });
+
+  it("eco do envio feito pelo CRM sai, e a mensagem do CRM fica (a conversa mostrava as duas)", async () => {
+    const { admin, comandos, rpcs } = adminDeMentira({
+      insercao: { messages: { data: { id: "eco" }, error: null } },
+      leitura: { messages: { data: { id: "nossa" }, error: null } },
+    });
+    const r = await criarIngestDeGrupoDb(admin as never).inserirMensagem({
+      organization_id: ORG, conversation_id: "v", direction: "outbound", media_url: "https://x/y.jpg",
+      external_id: "true_1203@g.us_3EB0AB_777@lid",
+    });
+    expect(r).toEqual({ status: "duplicada", messageId: null });
+    expect(comandos.find((c) => c.op === "select")?.filtros).toEqual(
+      expect.arrayContaining([["external_id", "3EB0AB"], ["conversation_id", "v"], ["sent_via!=", "external_device"]]),
+    );
+    expect(comandos.find((c) => c.op === "delete")?.filtros).toEqual(
+      expect.arrayContaining([["id", "eco"], ["organization_id", ORG]]),
+    );
+    expect(rpcs).toHaveLength(0);
+  });
+
+  it("mensagem mandada pelo celular no grupo continua entrando", async () => {
+    const { admin, comandos } = adminDeMentira({ insercao: { messages: { data: { id: "m1" }, error: null } } });
+    const r = await criarIngestDeGrupoDb(admin as never).inserirMensagem({
+      organization_id: ORG, conversation_id: "v", direction: "outbound", external_id: "true_1203@g.us_3EB0AB",
+    });
+    expect(r).toEqual({ status: "ok", messageId: "m1" });
+    expect(comandos.some((c) => c.op === "delete")).toBe(false);
   });
 
   it("I2: reabrir só alcança conversa DE GRUPO, fechada, da própria organização", async () => {

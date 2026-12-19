@@ -58,6 +58,9 @@ vi.mock("@/hooks/inbox/useUploadMedia", () => ({
 vi.mock("@/hooks/inbox/useRascunhoAssistido", () => ({
   useRascunhoAssistido: () => ({ sugestao: undefined, invalidar: () => {} }),
 }));
+vi.mock("@/hooks/inbox/useParticipantesDoGrupo", () => ({
+  useParticipantesDoGrupo: () => ({ data: [] }),
+}));
 vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({ data: [] }),
 }));

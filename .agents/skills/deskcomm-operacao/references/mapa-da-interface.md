@@ -139,7 +139,7 @@ Hub: "Configurações" → `/app/settings`
 | Organização | Organização → Hub "Configurações" → Organização `/app/settings/tenant` | Dados da empresa, retenção de dados e encarregado de LGPD. | administrador |  |
 | Conversões | Organização → Hub "Configurações" → Conversões `/app/settings/conversoes` | Devolver ao anúncio as vendas que ele trouxe, e marcar a origem de quem chega pelo site. | administrador |  |
 | Meta Ads | Organização → Hub "Configurações" → Meta Ads `/app/settings/meta-ads` | Conectar a conta de anúncios para ler o desempenho das campanhas. | administrador |  |
-| Marca | Organização → Hub "Configurações" → Marca `/app/settings/marca` | O nome e a cor que sua empresa mostra dentro do sistema. | administrador | Com cor opcional para o tema escuro. |
+| Marca | Organização → Hub "Configurações" → Marca `/app/settings/marca` | O logo do menu, o nome e a cor que sua empresa mostra dentro do sistema. | administrador | Com cor opcional para o tema escuro. |
 | Plano e cobrança | Organização → Hub "Configurações" → Plano e cobrança `/app/settings/billing` | Pagamento, troca de plano e faturas da sua empresa. | administrador |  |
 | Tipos de agendamento | Organização → Hub "Configurações" → Tipos de agendamento `/app/settings/tenant/agenda` | O que se pode marcar, quanto dura, onde acontece e quem atende. | todos |  |
 | Propostas | Organização → Hub "Configurações" → Propostas `/app/settings/tenant/proposals` | Configure a validade padrão e condições para propostas comerciais. | gerente ou acima | Só aparece se o módulo `propostas` estiver ligado. |

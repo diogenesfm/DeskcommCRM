@@ -1,16 +1,17 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/hooks/i18n/useT";
 
 import { toast } from "sonner";
 
 import { CircleNotch, Pause, Play } from "@/lib/ui/icons";
+import * as tocador from "@/lib/inbox/tocador-de-audio";
 import { cn } from "@/lib/utils";
 
 import { MediaUnavailable } from "./MediaUnavailable";
 import { mediaSrc } from "./media-utils";
 
-const RATES = [1, 1.5, 2] as const;
+export const RATES = [1, 1.5, 2] as const;
 
 /** O que o Safari antigo do iPhone não toca e a rota sabe converter (`?formato=aac`). */
 const CONVERTIVEIS = new Set(["audio/ogg", "audio/webm", "audio/opus"]);
@@ -35,7 +36,7 @@ function tocaComCerteza(el: HTMLAudioElement, mime: string): boolean {
 /** O que o aparelho toca não muda enquanto a página vive: não há a que se inscrever. */
 const semInscricao = () => () => {};
 
-function fmt(seconds: number): string {
+export function fmt(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
@@ -53,10 +54,16 @@ interface Props {
    * fica de fora: a rota de nota não tem `?formato`.
    */
   mime?: string | null;
+  /**
+   * A conversa do áudio. Com ela, ele continua tocando quando a pessoa abre outra
+   * conversa e puxa o próximo da sequência (`lib/inbox/tocador-de-audio.ts`). Nota
+   * interna não passa: toca só no balão, como sempre.
+   */
+  conversationId?: string;
 }
 
 /** Player de voz estilo WhatsApp: play/pause, progresso seekável, tempo, 1x/1.5x/2x. */
-export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
+export function AudioPlayer({ messageId, isOutbound, src, mime, conversationId }: Props) {
   const t = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -85,11 +92,45 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
   );
   const conversao = erroLigouConversao || resposta === "";
 
-  useEffect(
+  // O tocador (fora da página) está com ESTE áudio: o balão vira o controle dele.
+  const doTocador = useSyncExternalStore(
+    tocador.inscrever,
+    useCallback(() => {
+      const e = tocador.lerEstado();
+      return conversationId && e?.id === messageId ? e : null;
+    }, [conversationId, messageId]),
+    () => null,
+  );
+
+  // O que o desmonte e o fim do áudio precisam ler sem refazer os ouvintes.
+  const agora = useRef({ playing, current, duration, velocidade: RATES[rateIdx]! as number, mime });
+  useLayoutEffect(() => {
+    agora.current = { playing, current, duration, velocidade: RATES[rateIdx]!, mime };
+  });
+
+  useLayoutEffect(() => (conversationId ? tocador.registrarBalao(messageId) : undefined), [conversationId, messageId]);
+
+  // Saiu da tela TOCANDO (trocou de conversa): o tocador continua do mesmo ponto.
+  // De layout porque o navegador pausa o `<audio>` assim que ele sai da página.
+  useLayoutEffect(
     () => () => {
+      const { playing: tocando, current: inicio, duration: total, velocidade, mime: formato } = agora.current;
+      const el = audioRef.current;
+      if (conversationId && tocando) {
+        tocador.assumir(
+          { id: messageId, conversationId, mime: formato ?? null },
+          {
+            src: blobRef.current ?? mediaSrc(messageId),
+            inicio: el?.currentTime ?? inicio,
+            duracao: Number.isFinite(total) ? total : 0,
+            velocidade,
+          },
+        );
+        blobRef.current = null;
+      }
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     },
-    [],
+    [conversationId, messageId],
   );
 
   useEffect(() => {
@@ -97,7 +138,13 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
     if (!el) return;
     const onTime = () => setCurrent(el.currentTime);
     const onMeta = () => setDuration(el.duration);
-    const onEnded = () => setPlaying(false);
+    const onEnded = () => {
+      setPlaying(false);
+      agora.current.playing = false;
+      if (conversationId) {
+        tocador.terminou({ id: messageId, conversationId, mime: mime ?? null }, agora.current.velocidade);
+      }
+    };
     // O `canPlayType` pode mentir ("maybe"): o erro de decodificação liga a
     // conversão UMA vez. Indisponível só quando a cópia convertida também
     // falha, ou quando não há o que converter.
@@ -118,19 +165,29 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
       el.removeEventListener("ended", onEnded);
       el.removeEventListener("error", onError);
     };
-  }, [podeConverter, mime]);
+  }, [podeConverter, mime, conversationId, messageId]);
 
   if (failed) return <MediaUnavailable kind="Áudio" className="h-12 w-60" />;
 
   // ponytail: OGG streams report Infinity at loadedmetadata; self-heal when refined
-  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const total = doTocador?.duracao || duration;
+  const safeDuration = Number.isFinite(total) && total > 0 ? total : 0;
+  const tocandoAgora = doTocador ? doTocador.tocando : playing;
+  const posicao = doTocador ? doTocador.tempo : current;
+  const velocidade = doTocador ? doTocador.velocidade : RATES[rateIdx]!;
 
   // O rótulo só vira "Pausar" quando o play() RESOLVE. Se o Safari recusar
   // (fora do gesto, depois de um await), o botão volta a "Reproduzir" e o
   // segundo toque toca — em vez de mostrar "tocando" num áudio mudo.
   const tocar = (el: HTMLAudioElement) =>
     el.play().then(
-      () => setPlaying(true),
+      () => {
+        setPlaying(true);
+        tocador.tocandoNoBalao(messageId, () => {
+          el.pause();
+          setPlaying(false);
+        });
+      },
       () => setPlaying(false),
     );
 
@@ -163,7 +220,9 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
 
   const toggle = () => {
     const el = audioRef.current;
+    if (doTocador) return tocador.alternar();
     if (!el || carregando) return;
+    if (conversationId) tocador.prepararNoGesto();
     if (playing) {
       el.pause();
       setPlaying(false);
@@ -175,12 +234,14 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
   };
 
   const cycleRate = () => {
-    const next = (rateIdx + 1) % RATES.length;
+    const next = (RATES.indexOf(velocidade as (typeof RATES)[number]) + 1) % RATES.length;
     setRateIdx(next);
+    if (doTocador) tocador.definirVelocidade(RATES[next]!);
     if (audioRef.current) audioRef.current.playbackRate = RATES[next]!;
   };
 
   const seek = (value: number) => {
+    if (doTocador) return tocador.buscar(value);
     if (audioRef.current) audioRef.current.currentTime = value;
     setCurrent(value);
   };
@@ -196,7 +257,7 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
       />
       <button
         type="button"
-        aria-label={playing ? t("Pausar áudio") : t("Reproduzir áudio")}
+        aria-label={tocandoAgora ? t("Pausar áudio") : t("Reproduzir áudio")}
         aria-busy={carregando || undefined}
         onClick={toggle}
         className={cn(
@@ -208,7 +269,7 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
       >
         {carregando ? (
           <CircleNotch size={16} weight="bold" className="motion-safe:animate-spin" aria-hidden />
-        ) : playing ? (
+        ) : tocandoAgora ? (
           <Pause size={16} weight="fill" aria-hidden />
         ) : (
           <Play size={16} weight="fill" aria-hidden />
@@ -218,22 +279,22 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
         <input
           type="range"
           aria-label={t("Progresso do áudio")}
-          aria-valuetext={`${fmt(current)} ${t("de")} ${fmt(safeDuration)}`}
+          aria-valuetext={`${fmt(posicao)} ${t("de")} ${fmt(safeDuration)}`}
           min="0"
           max={String(safeDuration || 1)}
           step="0.1"
-          value={current}
+          value={posicao}
           onChange={(e) => seek(Number(e.target.value))}
           className="h-1 w-full cursor-pointer accent-current"
         />
         <span className="text-[10px] tabular-nums opacity-70">
-          {fmt(current)} / {fmt(safeDuration)}
+          {fmt(posicao)} / {fmt(safeDuration)}
         </span>
       </div>
       {/* O alvo tem 44px no toque; a pílula visível continua pequena, por dentro. */}
       <button
         type="button"
-        aria-label={`${t("Velocidade de reprodução")}: ${RATES[rateIdx]}x`}
+        aria-label={`${t("Velocidade de reprodução")}: ${velocidade}x`}
         onClick={cycleRate}
         className="flex min-h-11 min-w-11 shrink-0 items-center justify-center lg:min-h-0 lg:min-w-0"
       >
@@ -245,7 +306,7 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
               : "bg-primary/10 text-primary",
           )}
         >
-          {RATES[rateIdx]}x
+          {velocidade}x
         </span>
       </button>
     </div>

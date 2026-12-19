@@ -118,6 +118,8 @@ async function semear(orgId: string) {
       assigned_to_user_id: null,
       bot_silenced_until: silencio,
       last_inbound_at: agora,
+      // Em produção quem preenche é fn_mark_conversation_message; a Fila só mostra quem espera.
+      awaiting_since: agora,
       last_message_at: agora,
       // A prévia NÃO repete o nome: `getByText(NOME)` casaria o título E a
       // prévia, e uma contagem de 2 onde se espera 1 vira ruído no diagnóstico.

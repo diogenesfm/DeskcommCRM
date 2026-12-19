@@ -14,6 +14,7 @@ import {
   atorSemAcessoAoPrivado,
   conexaoEhPrivada,
   filtroSemConexoesPrivadas,
+  idsDeConexoesPrivadas,
   registrarAcessoDoAdminAoPrivado,
   SEM_PERMISSAO_DE_RESPOSTA,
 } from "./acesso-ao-canal";
@@ -130,6 +131,17 @@ describe("integrações e a conexão privada", () => {
     expect(filtroSemConexoesPrivadas(["a", "b"])).toBe("channel_session_id.is.null,channel_session_id.not.in.(a,b)");
   });
 
+  it("⭐ a lista de escondidas deixa de fora a privada que o admin liberou, e só ela", async () => {
+    const filtros: unknown[][] = [];
+    const q = {
+      select: () => q,
+      eq: (...a: unknown[]) => { filtros.push(a); return q; },
+      limit: async () => ({ data: [{ id: "escondida" }], error: null }),
+    };
+    expect(await idsDeConexoesPrivadas({ from: () => q } as never, ORG)).toEqual(["escondida"]);
+    expect(filtros).toEqual([["organization_id", ORG], ["is_private", true], ["integracoes_leem", false]]);
+  });
+
   it("conexão privada? erro de leitura conta como privada (falha fechada)", async () => {
     const consulta = (resposta: unknown) => {
       const q = { select: () => q, eq: () => q, limit: async () => resposta };
@@ -137,6 +149,8 @@ describe("integrações e a conexão privada", () => {
     };
     expect(await conexaoEhPrivada(consulta({ data: [{ is_private: true }], error: null }), ORG, CANAL)).toBe(true);
     expect(await conexaoEhPrivada(consulta({ data: [{ is_private: false }], error: null }), ORG, CANAL)).toBe(false);
+    // Liberada pelo admin para leitura das integrações.
+    expect(await conexaoEhPrivada(consulta({ data: [{ is_private: true, integracoes_leem: true }], error: null }), ORG, CANAL)).toBe(false);
     expect(await conexaoEhPrivada(consulta({ data: null, error: { message: "x" } }), ORG, CANAL)).toBe(true);
     expect(await conexaoEhPrivada(consulta({ data: [], error: null }), ORG, null)).toBe(false);
   });

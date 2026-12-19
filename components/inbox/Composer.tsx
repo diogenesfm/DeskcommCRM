@@ -4,6 +4,7 @@ import {
   forwardRef,
   useImperativeHandle,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -14,6 +15,7 @@ import { PaperPlaneTilt } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
 import { AttachmentPreviewDialog, type AttachmentPreviewHandle } from "@/components/inbox/composer/AttachmentPreviewDialog";
+import { ChavePixDialog } from "@/components/inbox/composer/ChavePixDialog";
 import { ContactPickerDialog } from "@/components/inbox/composer/ContactPickerDialog";
 import { AudioRecorder } from "@/components/inbox/composer/AudioRecorder";
 import { ReplyReviewPanel } from "@/components/inbox/composer/ReplyReviewPanel";
@@ -28,6 +30,7 @@ import {
 } from "@/components/inbox/composer/MentionMenu";
 import { resolveSlash, TemplateMenu } from "@/components/inbox/composer/TemplateMenu";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { useParticipantesDoGrupo } from "@/hooks/inbox/useParticipantesDoGrupo";
 import { useCreateNote } from "@/hooks/inbox/useCreateNote";
 import { useGruposDeRespostas, useMessageTemplates } from "@/hooks/inbox/useMessageTemplates";
 import { X } from "lucide-react";
@@ -60,23 +63,18 @@ import {
   type MencaoEscolhida,
 } from "@/lib/notifications/mentions";
 import { cn } from "@/lib/utils";
+import { mensagensDaChavePix } from "@/lib/messaging/chave-pix";
+import { CHAVE_DAS_MENCOES } from "@/lib/messaging/mencoes-de-grupo";
+import { corpoComMencoesDeGrupo, ehMencaoDeGrupo, idDaMencaoDeGrupo } from "@/lib/messaging/mencoes-no-envio";
 import { resolveSharedContact } from "@/lib/messaging/contact-card";
 import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import { type Recurso } from "@/lib/inbox/recursos";
+import type { RascunhoDoComposer } from "@/lib/inbox/rascunho-do-composer";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
 import type { Message } from "@/lib/types/messaging";
 import { MensagensAgendadasBotao } from "./MensagensAgendadas";
 
-export interface RascunhoDoComposer {
-  texto: string;
-  arquivos: File[];
-  legenda: string | null;
-  modo: "reply" | "note";
-  modoDosArquivos: "reply" | "note";
-  mencoes: MencaoEscolhida[];
-  cursor: number;
-  sugestaoUsada: boolean;
-}
+export type { RascunhoDoComposer };
 
 export interface ComposerHandle {
   focus: () => void;
@@ -128,7 +126,18 @@ interface Props {
   active?: boolean;
   /** Mantém o rascunho local enquanto a Inbox confirma a autorização. */
   suspenso?: boolean;
+  /** A conversa está encerrada: o campo não aceita texto até reabrir. */
   disabled?: boolean;
+  /** Reabre a conversa encerrada, direto da caixa. Sem ela, a faixa só avisa. */
+  onReabrir?: () => void;
+  reabrindo?: boolean;
+  /**
+   * O envio falhou DEPOIS de esta caixa sair da tela (a pessoa trocou de
+   * conversa): o texto volta para a conversa em que foi escrito.
+   */
+  onNaoEnviado?: (conversationId: string, rascunho: RascunhoDoComposer) => void;
+  /** A caixa saiu da tela com isto escrito. */
+  onDesmontar?: (conversationId: string, rascunho: RascunhoDoComposer) => void;
   /** Set true when contact is blocked / anonymized — explanation shown. */
   blockedReason?: string | null;
   /**
@@ -205,6 +214,8 @@ interface Props {
    * Vem de fora porque é o `InboxLayout` que conhece o canal da conversa.
    */
   recusaNotaDeVoz?: boolean;
+  /** Conversa de grupo do WhatsApp: o `@` da resposta marca participantes. */
+  grupo?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
@@ -218,6 +229,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     suspenso = false,
     onDraftChange,
     disabled,
+    onReabrir,
+    reabrindo = false,
+    onNaoEnviado,
+    onDesmontar,
     blockedReason,
     janelaFechada,
     aguardandoAssumir = false,
@@ -230,6 +245,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     usuarioId = null,
     onAbrirConversa,
     recusaNotaDeVoz = false,
+    grupo = false,
   },
   ref,
 ) {
@@ -289,12 +305,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [pendingEm, setPendingEm] = useState<"reply" | "note">(rascunhoGuardado?.modoDosArquivos ?? "reply");
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const [agendaAberta, setAgendaAberta] = useState(false);
+  const [pixAberto, setPixAberto] = useState(false);
   const [menuDismissed, setMenuDismissed] = useState(false);
   const [mode, setMode] = useState<"reply" | "note">(rascunhoGuardado?.modo ?? initialMode);
   useEffect(() => {
     if (!suspenso) return;
     setContactPickerOpen(false);
     setAgendaAberta(false);
+    setPixAberto(false);
   }, [suspenso]);
   /**
    * Menção de atendente (#2372) — e o motivo de ser quatro estados.
@@ -338,9 +356,16 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     onDraftChange?.(text, mode);
   }, [text, mode, onDraftChange]);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
-  const send = useSendMessage();
+  const montado = useRef(true);
+  // O que foi escrito em cada envio, pelos próprios argumentos dele.
+  const enviados = useRef(new WeakMap<object, RascunhoDoComposer>());
+  const aoFalhar = (args: object) => {
+    const escrito = enviados.current.get(args);
+    if (escrito && !montado.current) onNaoEnviado?.(conversationId, escrito);
+  };
+  const send = useSendMessage({ aoFalhar });
   const upload = useUploadMedia();
-  const createNote = useCreateNote();
+  const createNote = useCreateNote({ aoFalhar });
   const templates = useMessageTemplates();
   // Os GRUPOS (#3245) — vazio é o caso de quem nunca criou grupo, e aí a barra
   // e o slash-menu são exatamente os de antes.
@@ -390,26 +415,52 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   // SÓ em nota: a menção é assunto interno, e uma menção no campo de resposta
   // sairia para o cliente como texto solto. A query roda enquanto a lista está
   // aberta — fechou o `@`, não há porque ir buscar os atendentes.
-  const gatilho = mode === "note" && !mencaoDispensada ? resolverMencao(text, caret) : null;
-  const membros = useAssignableMembers(gatilho !== null);
-  const opcoes = gatilho ? opcoesDeMencao(membros.data ?? [], gatilho.query, t) : [];
-  const mencaoAberta = gatilho !== null;
+  // Em GRUPO do WhatsApp a resposta também tem `@`: aí a lista é de participantes.
+  const marcaNoGrupo = mode === "reply" && grupo;
+  const gatilho = (mode === "note" || marcaNoGrupo) && !mencaoDispensada ? resolverMencao(text, caret) : null;
+  const membros = useAssignableMembers(gatilho !== null && !marcaNoGrupo);
+  const participantes = useParticipantesDoGrupo(conversationId, gatilho !== null && marcaNoGrupo);
+  const opcoes = !gatilho
+    ? []
+    : marcaNoGrupo
+      ? opcoesDeMencao(
+          (participantes.data ?? []).map((p) => ({ user_id: idDaMencaoDeGrupo(p.id), full_name: p.nome })),
+          gatilho.query,
+          t,
+        ).slice(0, 50)
+      : opcoesDeMencao(membros.data ?? [], gatilho.query, t);
+  // No grupo, sem ninguém para oferecer o `@` é texto comum: o Enter envia.
+  const mencaoAberta = gatilho !== null && (!marcaNoGrupo || opcoes.length > 0);
   const opcaoAtual = opcoes[mencaoIndice] ?? opcoes[0];
 
+  const guardarRascunho = (): RascunhoDoComposer => ({
+    texto: text,
+    arquivos: enviandoAnexos.current ? [] : pendingFiles,
+    legenda: enviandoAnexos.current ? null : previewRef.current?.lerLegenda() ?? legendaInicial,
+    modo: mode,
+    modoDosArquivos: pendingEm,
+    mencoes,
+    cursor: caret,
+    sugestaoUsada: rascunhoUsado,
+  });
   useImperativeHandle(ref, () => ({
     focus: () => taRef.current?.focus(),
     estaEditando: () => taRef.current === document.activeElement,
-    guardarRascunho: () => ({
-      texto: text,
-      arquivos: enviandoAnexos.current ? [] : pendingFiles,
-      legenda: enviandoAnexos.current ? null : previewRef.current?.lerLegenda() ?? legendaInicial,
-      modo: mode,
-      modoDosArquivos: pendingEm,
-      mencoes,
-      cursor: caret,
-      sugestaoUsada: rascunhoUsado,
-    }),
+    guardarRascunho,
   }));
+
+  // A última versão do que sair da tela leva junto, lida só na desmontagem.
+  const aoDesmontar = useRef(() => {});
+  useLayoutEffect(() => {
+    aoDesmontar.current = () => onDesmontar?.(conversationId, guardarRascunho());
+  });
+  useLayoutEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+      aoDesmontar.current();
+    };
+  }, []);
 
   // send/createNote fora do disable: o texto some na hora do envio; travar o campo
   // até a API voltar impedia digitar a próxima mensagem com o campo ainda cheio.
@@ -589,10 +640,11 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     // `contato` montado uma linha acima, e a MESMA `interpolateTemplate`. Só a
     // RESPOSTA passa por aqui: a nota interna não vai ao cliente e continua
     // levando o texto como escrito (fronteira do `janelaFechada`, #2744).
+    const marcadas = mode === "reply" && grupo ? corpoComMencoesDeGrupo(legivel, mencoes) : null;
     const corpo =
       mode === "note"
-        ? embutirMencoes(legivel, mencoes)
-        : interpolateTemplate(legivel, contato, instanteDoCompositor());
+        ? embutirMencoes(legivel, mencoes.filter((m) => !ehMencaoDeGrupo(m)))
+        : interpolateTemplate(marcadas?.body ?? legivel, contato, instanteDoCompositor());
 
     setText("");
     // #4148: o clique no "Enviar" deixa o foco no BOTÃO, e este mesmo commit o
@@ -612,45 +664,67 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     // texto puro (com homônimos, avisando os dois).
     const mencoesEnviadas = mencoes;
 
+    const restaurarMencoes = () => {
+      // Na FRENTE das atuais: o texto enviado volta antes do novo, e o
+      // `embutirMencoes` pareia ocorrência e escolha por ordem.
+      const restaurado = restaurar(taRef.current?.value ?? "");
+      setMencoes((atual) =>
+        podarMencoes(restaurado, [
+          // Sem `inicio`: o texto restaurado passou pelas edições feitas
+          // DURANTE o envio, e a posição guardada não acompanha esse
+          // texto. Sem posição a poda volta a decidir por presença e a
+          // ordem é a de escolha — o contrato de antes da #2463.
+          ...mencoesEnviadas.map(({ id, nome }) => ({ id, nome })),
+          ...atual.filter((m) => !mencoesEnviadas.includes(m)),
+        ]),
+      );
+    };
+    // Só depois de gravar, e só as escolhas DESTE envio — a lista pode já
+    // ter a menção do PRÓXIMO, escolhida enquanto este ainda estava no ar
+    // (`mencoesEnviadas`): zerar tudo apagava a escolha dela, e o texto
+    // seguinte sairia puro (com homônimos, avisando os dois).
+    const soltarMencoes = () =>
+      setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m)));
+
+    // O que volta à conversa se a falha chegar com esta caixa já fora da tela.
+    const lembrar = <A extends object>(args: A): A => {
+      enviados.current.set(args, {
+        texto: legivel,
+        arquivos: [],
+        legenda: null,
+        modo: mode,
+        modoDosArquivos: mode,
+        mencoes: mencoesEnviadas.map(({ id, nome }) => ({ id, nome })),
+        cursor: legivel.length,
+        sugestaoUsada: rascunhoUsado,
+      });
+      return args;
+    };
+
     if (mode === "note") {
       createNote.mutate(
-        { conversation_id: conversationId, body: corpo },
+        lembrar({ conversation_id: conversationId, body: corpo }),
         {
           onError: () => {
             restoreOnError();
-            // Na FRENTE das atuais: o texto enviado volta antes do novo, e o
-            // `embutirMencoes` pareia ocorrência e escolha por ordem.
-            const restaurado = restaurar(taRef.current?.value ?? "");
-            setMencoes((atual) =>
-              podarMencoes(restaurado, [
-                // Sem `inicio`: o texto restaurado passou pelas edições feitas
-                // DURANTE o envio, e a posição guardada não acompanha esse
-                // texto. Sem posição a poda volta a decidir por presença e a
-                // ordem é a de escolha — o contrato de antes da #2463.
-                ...mencoesEnviadas.map(({ id, nome }) => ({ id, nome })),
-                ...atual.filter((m) => !mencoesEnviadas.includes(m)),
-              ]),
-            );
+            restaurarMencoes();
           },
-          // Só depois de gravar, e só as escolhas DESTA nota — a lista pode já
-          // ter a menção da PRÓXIMA, escolhida enquanto esta ainda estava no ar
-          // (`mencoesEnviadas`): zerar tudo apagava a escolha dela, e a nota
-          // seguinte sairia como texto puro (com homônimos, avisando os dois).
-          onSuccess: () =>
-            setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m))),
+          onSuccess: soltarMencoes,
         },
       );
       return;
     }
     send.mutate(
-      {
+      lembrar({
         conversation_id: conversationId,
         body: corpo,
         type: "text",
         ...(respondendo ? { reply_to_message_id: respondendo.id } : {}),
-      },
+        ...(marcadas?.mentions.length ? { metadata: { [CHAVE_DAS_MENCOES]: marcadas.mentions } } : {}),
+      }),
       {
         onSuccess: () => {
+          soltarMencoes();
           // A citação vale para UMA mensagem. Mantê-la depois do envio faria a
           // próxima frase sair citando algo que o atendente já respondeu.
           onCancelarResposta?.();
@@ -668,6 +742,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         // sozinha mandava transferir uma conversa que já é de quem está aqui.
         onError: (erro) => {
           restoreOnError();
+          restaurarMencoes();
           // #4787: a citada foi apagada DEPOIS de escolhida. O servidor recusou
           // (`citacao_apagada`) — e a citação não tem como ficar: sem tirá-la,
           // todo Enter seguinte levaria a mesma recusa e a resposta ficaria
@@ -862,6 +937,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     const destino: DestinoDoUpload = pendingEm === "note" ? "nota" : "mensagem";
     // Só o primeiro anexo que aceita legenda leva o texto da mensagem (#3151).
     const indiceLegenda = indiceDaLegenda(pendingFiles);
+    let enviadosAteAqui = 0;
     try {
       for (const [indice, arquivo] of pendingFiles.entries()) {
         const uploaded = await upload.mutateAsync({ conversationId, file: arquivo, destino });
@@ -886,11 +962,25 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             media_size_bytes: uploaded.media_size_bytes,
           });
         }
+        enviadosAteAqui = indice + 1;
         setPendingFiles((fila) => fila.slice(1));
         setLegendaInicial(destino === "mensagem" && indice < indiceLegenda ? caption : null);
       }
     } catch {
       // A mutação que falhou mostra o erro e a prévia conserva o que faltou.
+      // Com a caixa já fora da tela, o que faltou volta à conversa dela.
+      if (!montado.current) {
+        onNaoEnviado?.(conversationId, {
+          texto: "",
+          arquivos: pendingFiles.slice(enviadosAteAqui),
+          legenda: destino === "nota" || enviadosAteAqui <= indiceLegenda ? caption : null,
+          modo: pendingEm,
+          modoDosArquivos: pendingEm,
+          mencoes: [],
+          cursor: 0,
+          sugestaoUsada: rascunhoUsado,
+        });
+      }
     } finally {
       enviandoAnexos.current = false;
     }
@@ -1137,6 +1227,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           opcoes={opcoes}
           indice={opcaoAtual ? opcoes.indexOf(opcaoAtual) : 0}
           onPick={escolherMencao}
+          grupo={marcaNoGrupo}
         />
         {/* O AVISO DO RASCUNHO SUGERIDO (issue #1611) — acima dos modos, sempre
             que a resposta está liberada. Nada aqui envia: a faixa só diz de onde
@@ -1180,6 +1271,25 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             motivo precisa estar junto dela, não só no botão lá em cima. A saída
             da regra é o "Assumir" do cabeçalho, que continua visível em todos os
             estados; esta faixa só diz o que fazer para voltar a escrever. */}
+        {/* A CONVERSA ENCERRADA: o campo travado sem dizer por quê parecia
+            defeito (clicar nele não fazia nada). A faixa diz o motivo e traz a
+            saída junto, sem procurar o "Reabrir" do cabeçalho. */}
+        {disabled && (
+          <div
+            role="status"
+            data-testid="aviso-encerrada"
+            className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-md border-l-2 border-primary bg-muted/60 px-2 py-1.5 text-xs"
+          >
+            <p className="min-w-0 flex-1 text-muted-foreground">
+              {t("Esta conversa está encerrada. Reabra para responder.")}
+            </p>
+            {onReabrir && (
+              <Button type="button" size="sm" variant="outline" disabled={reabrindo} onClick={onReabrir}>
+                {t("Reabrir e responder")}
+              </Button>
+            )}
+          </div>
+        )}
         {aguardandoAssumir && (
           <div
             data-testid="aviso-assumir"
@@ -1288,6 +1398,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             disabled={respostaBarrada}
             onPick={escolherArquivos}
             onPickContact={mode === "reply" ? () => setContactPickerOpen(true) : undefined}
+            onPix={mode === "reply" ? () => setPixAberto(true) : undefined}
             onAgendar={agendamentoLigado && mode === "reply" ? () => setAgendaAberta(true) : undefined}
           />
           {mode === "reply" && (
@@ -1494,6 +1605,23 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           void enviarAnexos(caption);
         }}
       />
+      {pixAberto && !suspenso && (
+        <ChavePixDialog
+          onFechar={() => setPixAberto(false)}
+          enviando={send.isPending}
+          onEnviar={async (pix) => {
+            try {
+              // Uma depois da outra: a chave sozinha tem de chegar por último.
+              for (const body of mensagensDaChavePix(pix)) {
+                await send.mutateAsync({ conversation_id: conversationId, type: "text", body });
+              }
+              setPixAberto(false);
+            } catch {
+              // O envio que falhou já mostrou o motivo.
+            }
+          }}
+        />
+      )}
       <ContactPickerDialog
         open={!suspenso && contactPickerOpen}
         onOpenChange={setContactPickerOpen}

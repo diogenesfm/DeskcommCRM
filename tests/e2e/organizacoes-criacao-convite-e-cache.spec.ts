@@ -26,6 +26,8 @@ async function conversation(org: string, name: string) {
     webhook_secret_encrypted: "\\x00" });
   await insert("conversations", { organization_id: org, contact_id: contact,
     channel_session_id: session, status: "open", last_message_at: new Date().toISOString(),
+    // A Fila (a aba de entrada) só mostra quem espera resposta.
+    last_inbound_at: new Date().toISOString(), awaiting_since: new Date().toISOString(),
     last_message_preview: `Mensagem de ${name}` });
 }
 

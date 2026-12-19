@@ -251,7 +251,48 @@ export interface ReactionEvent {
   sentAt: Date;
 }
 
+/**
+ * Uma parte do HISTÓRICO do app WhatsApp Business (campo `history`), que a Meta
+ * manda depois de o CRM pedir a sincronização (coexistência).
+ *
+ * O valor vai CRU: uma parte pode ter milhares de mensagens, e quem a lê é o
+ * cron, pela fila (`historico-fila.ts`), não a requisição da Meta.
+ */
+export interface HistoryEvent {
+  kind: "history";
+  wabaId: string;
+  phoneNumberId: string;
+  /** `true` = entrega dos arquivos (`messages[]`), que chega separada das conversas. */
+  midia: boolean;
+  valor: Record<string, unknown>;
+}
+
+/** `entry.time` vem em segundos; aceita milissegundos por garantia. */
+function instanteDaEntrada(v: unknown): number | null {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+/**
+ * A conta mudou de estado (campo `account_update`): desconectada, voltou etc.
+ * A Meta não manda o número, só a WABA, e só para o endereço do APLICATIVO.
+ */
+export interface AccountUpdateEvent {
+  kind: "account_update";
+  wabaId: string;
+  event: string;
+  /** `disconnection_info.reason`, só na desconexão em coexistência. */
+  motivo: string | null;
+  /** `disconnection_info.initiated_by`: `USER` ou `SYSTEM`. */
+  por: string | null;
+  /** `entry.time` em ms. A Meta reentrega por dias: aviso velho não pode derrubar conexão nova. */
+  quando: number | null;
+}
+
 export type MetaWebhookEvent =
+  | HistoryEvent
+  | AccountUpdateEvent
   | TemplateStatusEvent
   | MessageStatusEvent
   | InboundMessageEvent
@@ -280,17 +321,17 @@ export function normalizeRejectedReason(v: unknown): string | null {
   return s === null || s.toUpperCase() === "NONE" ? null : s;
 }
 
-function str(v: unknown): string | null {
+export function str(v: unknown): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
 /** Objeto simples (nem array, nem null) — a guarda para dado que vem do fio. */
-function objetoSimples(v: unknown): Record<string, unknown> | null {
+export function objetoSimples(v: unknown): Record<string, unknown> | null {
   return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
 /** Rótulo do botão tocado: `button.text` (modelo) ou `interactive.button_reply|list_reply.title`. */
-function textoDoClique(raw: Record<string, unknown>, tipo: string): string | null {
+export function textoDoClique(raw: Record<string, unknown>, tipo: string): string | null {
   if (tipo === "button") {
     const b = raw.button as Record<string, unknown> | undefined;
     return str(b?.text) ?? str(b?.payload);
@@ -337,7 +378,7 @@ const TIPO_NO_CRM: ReadonlyMap<string, string> = new Map([
   ["interactive", "text"],
 ]);
 
-function noVocabularioDoCrm(tipo: string): { tipoCrm: string; rawType?: string } {
+export function noVocabularioDoCrm(tipo: string): { tipoCrm: string; rawType?: string } {
   const tipoCrm = TIPO_NO_CRM.get(tipo);
   return tipoCrm !== undefined ? { tipoCrm } : { tipoCrm: "text", rawType: tipo };
 }
@@ -546,6 +587,31 @@ export function parseMetaWebhook(envelope: MetaWebhookEnvelope): MetaWebhookEven
             action: str(raw.action) ?? "add",
           });
         }
+        continue;
+      }
+      if (change.field === "history") {
+        const meta = objetoSimples(v.metadata);
+        out.push({
+          kind: "history",
+          wabaId,
+          phoneNumberId: str(meta?.phone_number_id) ?? "",
+          midia: !Array.isArray(v.history),
+          valor: v as Record<string, unknown>,
+        });
+        continue;
+      }
+      if (change.field === "account_update") {
+        const evento = str(v.event);
+        if (!evento) continue;
+        const queda = objetoSimples(v.disconnection_info);
+        out.push({
+          kind: "account_update",
+          wabaId: str(objetoSimples(v.waba_info)?.waba_id) ?? wabaId,
+          event: evento,
+          motivo: str(queda?.reason),
+          por: str(queda?.initiated_by),
+          quando: instanteDaEntrada((entry as { time?: unknown }).time),
+        });
         continue;
       }
       // Qualquer outro `field` cai fora de propósito — ver o comentário acima.

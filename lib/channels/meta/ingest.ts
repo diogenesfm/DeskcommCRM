@@ -509,6 +509,18 @@ export async function ingestMetaEcho(
     canal: "meta",
   });
 
+  // Respondida pelo celular: sai da Fila (docs/specs/respondida-pelo-celular.md).
+  const { error: erroDoCarimbo } = await admin.rpc("fn_marcar_respondida_pelo_celular" as never, {
+    p_conv: conversationId as string,
+    p_at: e.sentAt.toISOString(),
+  } as never);
+  if (erroDoCarimbo) {
+    logger.warn("[meta.ingest] resposta pelo celular sem carimbo (a conversa segue na Fila)", {
+      organization_id: orgId,
+      erro: erroDoCarimbo.message,
+    });
+  }
+
   const messageId = (inserida as { id: string } | null)?.id ?? "";
   if (e.media && messageId) {
     const { error: erroPersistencia } = await admin.rpc("emit_event" as never, {

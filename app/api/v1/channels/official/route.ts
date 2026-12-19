@@ -35,6 +35,8 @@ import { graphBaseUrl } from "@/lib/channels/meta/graph-base";
 import { gravarCanalOficial } from "@/lib/channels/meta/gravar-canal-oficial";
 import { ORIGEM_DO_TOKEN_MANUAL, lerOrigemDaConexao } from "@/lib/channels/meta/origem-da-conexao";
 import { COLUNAS_DO_DESFECHO_DO_WEBHOOK } from "@/lib/channels/meta/webhook-da-sessao";
+import { lerEstadoDaSincronizacao } from "@/lib/channels/meta/sincronizacao-estado";
+import { lerDesconexaoDaMeta } from "@/lib/channels/motivo-desconexao-da-meta";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { basePublicaDoWebhookMeta } from "@/lib/webhooks/url-publica";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -129,7 +131,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const consultar = () =>
     admin
       .from("channel_sessions")
-      .select("id, meta_phone_number_id, meta_waba_id, meta_token_encrypted, phone_number, display_name, webhook_path_token, status")
+      .select("id, meta_phone_number_id, meta_waba_id, meta_token_encrypted, phone_number, display_name, webhook_path_token, status, metadata")
       .eq("organization_id", orgId)
       .eq("provider", CHANNEL_PROVIDER_META);
   const { data } = await queryTolerantToMissingArchived(
@@ -179,6 +181,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     displayName: data?.display_name ?? null,
     phoneNumber: data?.phone_number ?? null,
     status: data?.status ?? null,
+    /** Número ligado também ao app do celular: é o que tem contatos e histórico a trazer. */
+    coexistencia: (data?.metadata as Record<string, unknown> | null | undefined)?.meta_coexistencia === true,
+    sincronizacao: lerEstadoDaSincronizacao(data?.metadata),
+    /** A Meta desligou o número: o motivo, para a tela explicar. */
+    desconexao: lerDesconexaoDaMeta(data?.metadata),
     /** O que o operador precisa colar do NOSSO lado no dashboard da Meta. */
     webhook: data
       ? {
@@ -199,6 +206,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
             "message_template_status_update",
             "smb_message_echoes",
             "smb_app_state_sync",
+            "history",
+            "account_update",
           ],
         }
       : null,

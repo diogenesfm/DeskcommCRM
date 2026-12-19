@@ -2,15 +2,15 @@
  * OS CONTADORES DO MENU — a prova pela tela (DoD 12).
  *
  * O que muda para quem opera: "Casos" sobe para o menu da IA com o número de
- * casos em que a IA espera uma PESSOA, e "Inbox" ganha o número de conversas
- * que esperam uma pessoa (a aba Fila). Medido numa loja que vende pelo
+ * casos em que a IA espera uma PESSOA, e "Inbox" ganha o total de MENSAGENS não
+ * lidas (pedido do dono, 18/12/2026; quem espera resposta é o número da Fila). Medido numa loja que vende pelo
  * WhatsApp: a IA abriu um caso e passou duas conversas para a equipe numa
  * manhã, e o dono só soube abrindo cada tela e procurando.
  *
  * O que esta spec afirma, e a régua de cada afirmação:
  *
  *   1. O número do menu é o MESMO da tela que ele resume — a lista de Casos
- *      (itens "Aguardando você") e a aba Fila do Inbox. Um contador que diverge
+ *      (itens "Aguardando você") e as mensagens por ler do Inbox. Um contador que diverge
  *      da tela manda a pessoa procurar trabalho que não existe.
  *   2. O número ACOMPANHA o estado: um caso a mais e ele sobe; o caso fechado e
  *      ele desce. Uma conversa a menos na fila e ele desce.
@@ -46,6 +46,8 @@ const ESPERA = 60_000;
 /** Nomes próprios e improváveis: a organização de teste é compartilhada. */
 const CONTATO = "Quirino Contador-do-Menu";
 const TITULO_DO_CASO = "Contador do menu — caso de teste";
+/** Mensagens por ler da conversa semeada: 2, para não se confundir com "1 conversa". */
+const NAO_LIDAS = 2;
 const SESSAO = "aaaaaaaa-e2e0-4000-8000-00000000ab21";
 
 let orgId = "";
@@ -99,6 +101,8 @@ async function semear(): Promise<void> {
       assigned_to_user_id: null,
       bot_silenced_until: "infinity",
       last_inbound_at: agora,
+      awaiting_since: agora,
+      unread_count_for_assignee: NAO_LIDAS,
       last_message_at: agora,
       last_message_preview: "mensagem de teste",
     })
@@ -272,30 +276,33 @@ test.describe("contadores do menu", () => {
     await captura(page, "02-casos-depois-de-fechar");
   });
 
-  test("Inbox mostra quantas conversas esperam uma pessoa — o mesmo número da aba Fila", async ({ page }) => {
+  test("Inbox mostra o total de mensagens não lidas; a Fila mostra quem espera resposta", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginComoAdmin(page, lerCreds());
 
     await page.goto("/app/inbox");
     await expect(page.getByText(CONTATO).first()).toBeVisible({ timeout: ESPERA });
 
-    // O badge da aba mostra só as NÃO LIDAS (categorias de contato); o total da
-    // Fila, que é o número do selo do menu, vai para a dica da aba.
+    // Dois números diferentes: a Fila conta CONVERSAS sem resposta, e o selo do
+    // menu conta MENSAGENS não lidas.
     const abaFila = page.getByRole("tab", { name: /^Fila/ }).first();
-    await expect(abaFila).toHaveAttribute("title", /^\d+ conversas? no total$/, { timeout: ESPERA });
+    await expect(abaFila).toHaveAttribute("title", /^\d+ conversas? aguardando resposta$/, { timeout: ESPERA });
     const naAba = Number((await abaFila.getAttribute("title"))!.replace(/\D/g, ""));
     expect(naAba, "a conversa escalada semeada está na Fila").toBeGreaterThan(0);
 
     const seloDaFila = itemDoMenu(page, "/app/inbox").getByTestId("contador-da-fila");
-    await expect(seloDaFila).toHaveText(String(naAba), { timeout: ESPERA });
+    await expect(seloDaFila).toHaveText(/\d/, { timeout: ESPERA });
+    const porLer = Number((await seloDaFila.innerText()).replace(/\D/g, ""));
+    expect(porLer, "as mensagens da conversa semeada entram no total").toBeGreaterThanOrEqual(NAO_LIDAS);
 
     const m = await medirSelo(page, "/app/inbox", "contador-da-fila", "/app/radar");
     expect(m.dentro, "o selo precisa morar dentro do item de Inbox").toBe(true);
     expect(m.alturaDoItem, "o selo não pode quebrar a linha do item").toBe(m.alturaDoVizinho);
     await captura(page, "03-inbox-com-contador-da-fila");
-    gravarMedidas("medidas-fila", { viewport: "1280x900", fila_na_aba: naAba, selo: m });
+    gravarMedidas("medidas-fila", { viewport: "1280x900", fila_na_aba: naAba, mensagens_por_ler: porLer, selo: m });
 
-    // A conversa semeada deixa de existir: o número desce, igual à aba.
+    // A conversa semeada deixa de existir: a Fila perde 1 conversa e o
+    // selo perde as mensagens dela.
     const { error } = await admin
       .from("conversations")
       .delete()
@@ -306,11 +313,12 @@ test.describe("contadores do menu", () => {
     await page.reload();
     await expect(abaFila).toBeVisible({ timeout: ESPERA });
     const depois = naAba - 1;
-    await expect(abaFila).toHaveAttribute("title", new RegExp(`^${depois} conversas? no total$`), { timeout: ESPERA });
-    if (depois === 0) {
+    await expect(abaFila).toHaveAttribute("title", new RegExp(`^${depois} conversas? aguardando resposta$`), { timeout: ESPERA });
+    const porLerDepois = porLer - NAO_LIDAS;
+    if (porLerDepois === 0) {
       await expect(seloDaFila, "zero não desenha nada").toHaveCount(0, { timeout: ESPERA });
     } else {
-      await expect(seloDaFila).toHaveText(String(depois), { timeout: ESPERA });
+      await expect(seloDaFila).toHaveText(porLerDepois.toLocaleString("pt-BR"), { timeout: ESPERA });
     }
     await captura(page, "04-inbox-depois-de-sair-da-fila");
   });

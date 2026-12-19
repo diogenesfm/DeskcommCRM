@@ -49,6 +49,7 @@ import {
   prepararRecuperacoesAguardando,
 } from "@/lib/channels/historico/quedas";
 import { rodarUmaRodada, TETO_PADRAO } from "@/lib/channels/historico/rodada";
+import { esvaziarFilaDoHistorico, type ResultadoDaFila } from "@/lib/channels/meta/historico-fila";
 import { recursoOcioso } from "@/lib/cron/piso-ocioso";
 import { logger } from "@/lib/logger";
 import { STATUS_OPERANTE, ehOperante, statusDaOrgEmbutida } from "@/lib/organizacao/operante";
@@ -87,6 +88,8 @@ const PASSOS_DEPOIS_DO_PORTAO = [
   "expr await passo(...)",
   "for (organizationId of operantes)",
   "const prazo",
+  "let historicoDaMeta",
+  "expr await passo(...)",
   "const {data, error}",
   "if (error)",
   "const linhas",
@@ -163,6 +166,12 @@ async function handle(req: NextRequest): Promise<Response> {
   }
 
   const prazo = Date.now() + PRAZO_DA_CHAMADA_MS;
+  // O histórico que a Meta mandou (coexistência) espera em fila própria. Metade do
+  // tempo desta chamada, para não deixar sem vez as importações de baixo.
+  let historicoDaMeta: ResultadoDaFila | null = null;
+  await passo("gravar o histórico da coexistência", async () => {
+    historicoDaMeta = await esvaziarFilaDoHistorico(admin, { prazo: Date.now() + PRAZO_DA_CHAMADA_MS / 2 });
+  });
   const { data, error } = await admin
     .from("importacoes_de_historico")
     .select("id, organization_id, channel_session_id, cursor, updated_at, organizations:organization_id!inner(status)")
@@ -232,7 +241,7 @@ async function handle(req: NextRequest): Promise<Response> {
     }
   }
 
-  return ok({ encontradas: linhas.length, rodadas, puladas, falhas, status, recuperacoes }, { requestId });
+  return ok({ encontradas: linhas.length, rodadas, puladas, falhas, status, recuperacoes, historicoDaMeta }, { requestId });
 }
 
 export const GET = handle;

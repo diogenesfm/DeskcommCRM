@@ -98,6 +98,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       const busca: Record<string, unknown> = {
         select: () => busca,
         is: () => busca,
+        or: () => busca,
         lt: () => busca,
         // `lte`: desde o #2324 o esvaziamento corta por DATA (o `received_at` da
         // última linha do lote), não por lista de ids na URL.

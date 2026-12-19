@@ -90,6 +90,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "@/lib/logger";
 import { RETENCAO_TETO_DIAS } from "@/lib/retencao/politica";
 
+/**
+ * O histórico da coexistência ESPERANDO gravação (`meta/historico-fila.ts`) fica de
+ * fora do esvaziamento: a Meta o manda uma vez só, e o corpo é a única cópia. Vale
+ * para a escolha e para o update. O horizonte longo continua apagando a linha.
+ */
+const FORA_DA_FILA_DO_HISTORICO =
+  "status.neq.received,event_type.is.null,event_type.not.in.(meta_historico,meta_historico_midia)";
+
 /** Quantas linhas cada rodada esvazia. Ver o cabeçalho: lote pequeno é o ponto. */
 export const LOTE_PADRAO = 500;
 
@@ -161,6 +169,7 @@ export async function podarArquivoDeWebhooks(
     .from("webhook_events_log")
     .select("id,received_at")
     .is("archived_at", null)
+    .or(FORA_DA_FILA_DO_HISTORICO)
     .lt("received_at", limiteEm(opcoes.diasComCorpo))
     .order("received_at", { ascending: true })
     .limit(lote);
@@ -195,6 +204,7 @@ export async function podarArquivoDeWebhooks(
       // O MESMO predicado da escolha, e por isso continua idempotente: linha já
       // esvaziada não volta a ser escolhida nem a ser escrita.
       .is("archived_at", null)
+      .or(FORA_DA_FILA_DO_HISTORICO)
       .lte("received_at", corte)
       .select("id");
 

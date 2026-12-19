@@ -56,6 +56,7 @@ function makeSupabaseStub(state: StubState) {
         return chain;
       },
       eq: () => chain,
+      not: () => chain,
       is: () => chain,
       in: () => chain,
       lte: () => chain,

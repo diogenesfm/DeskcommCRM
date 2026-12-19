@@ -218,6 +218,8 @@ function fakeSupabase(linhas: Array<Record<string, unknown>>) {
               if (prop === "eq") {
                 const [coluna, valor] = args as [string, unknown];
                 resultado = resultado.filter((r) => r[coluna] === valor);
+              } else if (prop === "not" && args[1] === "is") {
+                resultado = resultado.filter((r) => r[args[0] as string] !== null);
               } else if (prop === "in") {
                 const [coluna, valores] = args as [string, unknown[]];
                 resultado = resultado.filter((r) => valores.includes(r[coluna]));
@@ -253,6 +255,7 @@ function linha(id: string, awaitingSince: string, lastInboundAt: string) {
     comando_da_conversa: "aguardando",
     // Campo calculado da 9636: a Fila só conta quem ainda aguarda resposta.
     respondida_pelo_celular: false,
+    is_group: false,
     awaiting_since: awaitingSince,
     last_inbound_at: lastInboundAt,
     last_message_at: lastInboundAt,
@@ -306,7 +309,7 @@ describe("a aba Fila devolve o cliente que insiste na frente", () => {
     expect(esperaDaConversa(primeira)).toBe(T("10:00"));
   });
 
-  it("quem nunca recebeu mensagem do cliente vai para o fim, não para o topo", async () => {
+  it("quem nunca recebeu mensagem do cliente não espera ninguém: fica fora da Fila", async () => {
     const { client } = fakeSupabase([
       { ...linha("conv-sem-mensagem", T("10:00"), T("10:00")), awaiting_since: null },
       linha("conv-b", T("10:05"), T("10:05")),
@@ -318,7 +321,7 @@ describe("a aba Fila devolve o cliente que insiste na frente", () => {
       { limit: 50, comando: ["aguardando"] } as never,
     );
 
-    expect(r.conversations.map((c) => c.id)).toEqual(["conv-b", "conv-sem-mensagem"]);
+    expect(r.conversations.map((c) => c.id)).toEqual(["conv-b"]);
   });
 
   it("a aba de atividade recente continua por última mensagem", async () => {

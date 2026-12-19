@@ -134,7 +134,11 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/operacao": { api: v1("operacao") },
   "/app/audit": { api: v1("audit") },
   "/app/team": { compartilhada: v1("team", "attendants") },
-  "/app/settings/atendimento": { api: v1("settings/atendimento", "settings/assinatura") },
+  "/app/settings/atendimento": {
+    api: v1("settings/atendimento", "settings/assinatura"),
+    // O atendente lê a chave para enviar na conversa; só administrador grava (a rota cobra).
+    compartilhada: v1("settings/chave-pix"),
+  },
   "/app/settings/automacoes": { api: v1("automation-rules") },
   // As cores das categorias se editam na tela Etiquetas; a Inbox lê (compartilhada).
   "/app/settings/tags": { compartilhada: v1("tags", "settings/cores-das-categorias") },

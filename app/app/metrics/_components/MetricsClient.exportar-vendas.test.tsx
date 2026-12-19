@@ -34,6 +34,9 @@ vi.mock("@/hooks/metrics/usePrevisaoFunil", () => ({
 vi.mock("@/hooks/metrics/useChannelMetrics", () => ({
   useChannelMetrics: () => ({ data: undefined, isLoading: true, isError: false }),
 }));
+vi.mock("@/hooks/metrics/useAuditoriaMetrics", () => ({
+  useAuditoriaMetrics: () => ({ data: undefined, isLoading: true, isError: false }),
+}));
 vi.mock("@/hooks/metrics/useSerieTemporal", () => ({
   useSerieTemporal: () => ({ data: undefined, isLoading: true, isError: false }),
 }));

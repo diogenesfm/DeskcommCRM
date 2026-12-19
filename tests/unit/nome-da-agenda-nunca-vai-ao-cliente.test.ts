@@ -135,6 +135,9 @@ const QUEM_LE_A_AGENDA: Record<string, string> = {
   "hooks/contacts/useContactDuplicates.ts": "tipo da lista de duplicados (tela da equipe)",
   "hooks/contacts/useCompararFichas.ts": "tipo da comparação lado a lado (tela da equipe)",
   "components/contacts/ComparacaoDeFichas.tsx": "a comparação mostra o nome da agenda à equipe, ao lado do nome da ficha",
+  "lib/agendamento-mensagem/lista.ts":
+    "select da lista de mensagens agendadas (tela da equipe); o texto que sai é o `body` já gravado, sem passar por aqui",
+  "components/inbox/MensagensAgendadas.tsx": "o popup mostra à equipe de quem é cada agendamento; não monta mensagem",
 };
 
 function arquivos(dir: string): string[] {

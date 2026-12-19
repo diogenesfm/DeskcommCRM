@@ -99,6 +99,61 @@ export function dataDoRelatorio(cab: Cabecalho, enviadoEm: Date, tz: string): { 
   return { data, aviso };
 }
 
+/** Janela normal: cobre o relatório mandado na manhã seguinte. */
+const JANELA_MS = 36 * 60 * 60 * 1000;
+/** Na primeira checagem da empresa, o histórico já recebido também entra. */
+const JANELA_DA_PRIMEIRA_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Desde quando ler as mensagens do grupo. */
+export function inicioDaLeitura(ultimaChecagem: string | null, agora: Date): Date {
+  if (!ultimaChecagem) return new Date(agora.getTime() - JANELA_DA_PRIMEIRA_MS);
+  // Dias sem checar (fim de semana, sistema parado) não podem virar buraco.
+  const desdeAUltima = Date.parse(`${ultimaChecagem}T00:00:00Z`);
+  const normal = agora.getTime() - JANELA_MS;
+  return new Date(Math.max(Math.min(normal, desdeAUltima), agora.getTime() - JANELA_DA_PRIMEIRA_MS));
+}
+
+/** De quem se espera relatório: quem tem campos de relatório no cadastro. */
+export function mandaRelatorio(membro: { campos_do_relatorio: unknown }): boolean {
+  return Array.isArray(membro.campos_do_relatorio) && membro.campos_do_relatorio.length > 0;
+}
+
+export interface MensagemDoGrupo {
+  id: string;
+  body: string | null;
+  created_at: string;
+}
+
+export interface RelatorioEncontrado<M, Msg> {
+  membro: M;
+  msg: Msg;
+  texto: string;
+  data: string;
+  aviso: string | null;
+}
+
+/**
+ * Os relatórios de uma leva de mensagens, um por pessoa e dia: quem manda de
+ * novo no mesmo dia está corrigindo, e vale o último (as mensagens chegam da
+ * mais antiga para a mais nova).
+ */
+export function relatoriosDasMensagens<M extends MembroParaCasar, Msg extends MensagemDoGrupo>(
+  msgs: Msg[],
+  membros: M[],
+  tz: string,
+): RelatorioEncontrado<M, Msg>[] {
+  const porPessoaEDia = new Map<string, RelatorioEncontrado<M, Msg>>();
+  for (const msg of msgs) {
+    const texto = (msg.body ?? "").slice(0, 8000);
+    const cab = cabecalhoDoRelatorio(texto);
+    const membro = cab ? membroDoCabecalho(cab.nome, membros) : null;
+    if (!cab || !membro) continue;
+    const { data, aviso } = dataDoRelatorio(cab, new Date(msg.created_at), tz);
+    porPessoaEDia.set(`${membro.id}|${data}`, { membro, msg, texto, data, aviso });
+  }
+  return [...porPessoaEDia.values()];
+}
+
 export interface LeituraDoRelatorio {
   c: Record<string, number | boolean | string | null>;
   checklist: { item: string; feito: boolean }[];

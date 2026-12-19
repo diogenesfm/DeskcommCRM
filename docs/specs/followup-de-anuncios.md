@@ -118,7 +118,13 @@ Desenho aprovado pelo dono em 16/12/2026.
 - **Playbook pela API**: `GET` e `POST /api/v1/followup-de-anuncios/playbook` (gestor e admin). O `POST` cria a versão seguinte e registra `followup.playbook_salvo` (versão e tamanho, nunca o texto).
 - **Sugestões da semana**: o resumo agregado passa a levar a nota média por critério.
 - **LGPD**: na anonimização do contato, a função da 9627 tira a justificativa e as evidências de cada critério e troca o motivo da revisão por `[redigido]`; ficam as notas.
-- **Ainda não** (etapas 2 e 3 do desenho): critério "registro no CRM", pesos editáveis, auditoria no encerramento da conversa, notas na tela Desempenho, atendente vendo as próprias notas e o copiloto do vendedor.
+- **Ainda não** (etapas 2 e 3 do desenho): critério "registro no CRM", pesos editáveis, auditoria no encerramento da conversa, resumo semanal ao gerente e o copiloto do vendedor.
+
+### 3.2 Nota da auditoria na tela Desempenho (sem migration)
+- `GET /api/v1/metrics/auditoria?from&to&owner_user_id` (piso `agent`): por atendente, auditados, nota média (0 a 100) e contagem por faixa (`lib/followup-de-anuncios/desempenho.ts`). Vale a nota revisada quando existe; auditoria anterior à 9637 vale `nota × 10`. O agente de IA é uma linha à parte.
+- Gestor e admin veem a equipe e filtram por atendente; o atendente vê só a própria linha (o filtro é forçado na rota e a linha do agente não vem). Só números: nenhuma justificativa, evidência ou texto de conversa.
+- Período: semanas cuja segunda-feira cai entre a semana de `from` e a data de `to`; sem período, as últimas 4 semanas.
+- Tela: quadro "Nota da auditoria por atendente" (ou "Sua nota na auditoria") em Desempenho, depois de "Performance por atendente", com o mesmo período e o mesmo filtro de atendente.
 
 ## 4. Segurança
 - Toda rota confere sessão e papel (`manager`, e `admin` para configurar e auditar) e filtra `organization_id` vindo da sessão.

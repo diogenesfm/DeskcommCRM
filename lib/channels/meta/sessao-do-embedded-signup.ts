@@ -9,6 +9,8 @@
  * - `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`: coexistência (número que já roda no
  *   app WhatsApp Business); o exemplo da doc traz só `waba_id`.
  *
+ * A v5 troca `waba_id` por `messaging_account_ids` (lista); os eventos são os mesmos.
+ *
  * `modo` sai do EVENTO, nunca de um campo livre: coexistência só quando a Meta
  * disse `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`.
  */
@@ -22,6 +24,7 @@ export type LeituraDaMensagem =
   | { tipo: "ignorar" }
   | { tipo: "cancelado" }
   | { tipo: "erro"; mensagem: string }
+  | { tipo: "varias_contas" }
   | { tipo: "sessao"; modo: ModoDaConexao; waba_id: string; phone_number_id?: string };
 
 export function ehOrigemDaMeta(origem: string): boolean {
@@ -57,7 +60,11 @@ export function lerMensagemDoEmbeddedSignup(origem: string, dadosBrutos: unknown
   if (typeof msg.event !== "string" || !(EVENTOS_DE_CONCLUSAO as readonly string[]).includes(msg.event)) {
     return { tipo: "ignorar" };
   }
-  const waba_id = texto(msg.data?.waba_id);
+  // v5: `messaging_account_ids` no lugar de `waba_id`.
+  const lista = msg.data?.messaging_account_ids;
+  const contas = [...new Set((Array.isArray(lista) ? lista : []).map(texto).filter((x) => x !== undefined))];
+  const waba_id = texto(msg.data?.waba_id) ?? contas[0];
+  if (!texto(msg.data?.waba_id) && contas.length > 1) return { tipo: "varias_contas" };
   if (!waba_id) return { tipo: "ignorar" };
   const phone_number_id = texto(msg.data?.phone_number_id);
   const modo: ModoDaConexao = msg.event === EVENTO_DE_COEXISTENCIA ? "coexistencia" : "padrao";

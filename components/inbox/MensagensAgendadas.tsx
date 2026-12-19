@@ -13,6 +13,7 @@
  * vê o envio dela, e o envio agendado por um colega aparece para quem enxerga a
  * conversa. Repetição segue fora deste recorte.
  */
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { CalendarClock, History, Plus, Users, X } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +26,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
+import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { Paperclip, PencilSimple, Trash } from "@/lib/ui/icons";
+import { usePermissao } from "@/hooks/auth/usePermissao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { desfechoDoAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
@@ -39,7 +42,7 @@ import {
 import type { MidiaDoAgendamento } from "@/lib/agendamento-mensagem/schema";
 import { BarraDeFormatacao, atalhoDeTeclado } from "@/components/inbox/composer/BarraDeFormatacao";
 
-interface Agendamento {
+export interface Agendamento {
   id: string;
   title: string | null;
   body: string;
@@ -60,14 +63,14 @@ interface Agendamento {
   midia_nome?: string | null;
   midia_tamanho?: number | null;
   /** Só na visão "Exibir todos": o cliente da conversa, para a linha dizer de quem é. */
-  contato?: { name: string | null; phone_number: string | null } | null;
+  contato?: { name: string | null; display_name?: string | null; address_book_name?: string | null; phone_number: string | null } | null;
 }
 
 /** Tamanho da página, espelhando `LIMITE_PADRAO` de `lib/agendamento-mensagem/lista.ts`. */
 const TAMANHO_DA_PAGINA = 20;
 
 /** Texto de cada desfecho e de cada motivo — `t()` com literal, nunca chave montada em runtime. */
-function rotuloDoDesfecho(d: Desfecho, t: (texto: string) => string): string {
+export function rotuloDoDesfecho(d: Desfecho, t: (texto: string) => string): string {
   switch (d) {
     case "enviada":
       return t("Enviada");
@@ -80,14 +83,7 @@ function rotuloDoDesfecho(d: Desfecho, t: (texto: string) => string): string {
   }
 }
 
-/** Nome do cliente da linha do "Exibir todos": o salvo na agenda, o telefone, ou um rótulo neutro. */
-function rotuloDoContato(contato: Agendamento["contato"], t: (texto: string) => string): string {
-  const nome = contato?.name?.trim();
-  if (nome) return nome;
-  return contato?.phone_number || t("Contato sem nome");
-}
-
-function rotuloDoMotivo(motivo: string | null, t: (texto: string) => string): string | null {
+export function rotuloDoMotivo(motivo: string | null, t: (texto: string) => string): string | null {
   switch (motivo) {
     case "cancelada_pelo_atendente":
       return t("cancelada na conversa");
@@ -236,6 +232,7 @@ function MensagensAgendadasDialog({
   const [editando, setEditando] = useState<Agendamento | "novo" | null>(null);
   const [verTodos, setVerTodos] = useState(false);
   const [pagina, setPagina] = useState(0);
+  const temTelaCompleta = usePermissao("/app/mensagens-agendadas") !== "nenhum";
   const empresa = useAgendamentosDaEmpresa(pagina, verTodos && !editando);
   const listaDaEmpresa = empresa.data?.data ?? [];
 
@@ -341,7 +338,7 @@ function MensagensAgendadasDialog({
                                 ele, a 375px o popup passava a rolar de lado (scrollWidth 381 x
                                 373, medido na prova de tela do #4604). Quebrar a linha cabe. */}
                             <p className="text-xs text-muted-foreground">
-                              {rotuloDoContato(a.contato, t)} · {quando(a.scheduled_at)}
+                              {rotuloParaAEquipe(a.contato, t)} · {quando(a.scheduled_at)}
                             </p>
                           </div>
                           <Badge variant={a.status === "agendada" ? "info" : d.tom}>
@@ -352,6 +349,11 @@ function MensagensAgendadasDialog({
                     })}
                   </ul>
                 )}
+                {temTelaCompleta ? (
+                  <Button asChild variant="link" size="sm" className="h-auto p-0">
+                    <Link href="/app/mensagens-agendadas">{t("Filtrar, editar e cancelar na tela completa")}</Link>
+                  </Button>
+                ) : null}
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">
                     {t("Página")} {pagina + 1}
@@ -493,8 +495,8 @@ function partesLocais(iso: string): { data: string; hora: string } {
   return { data: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hora: `${p(d.getHours())}:${p(d.getMinutes())}` };
 }
 
-/** Formulário de criação ou, quando recebe `inicial`, de edição (PATCH). */
-function FormularioDeAgendamento({
+/** Formulário de criação ou, quando recebe `inicial`, de edição (PATCH). Também na tela `/app/mensagens-agendadas`. */
+export function FormularioDeAgendamento({
   inicial,
   conversationId,
   textoInicial,

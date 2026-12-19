@@ -24,12 +24,15 @@ import {
   registrarOrigemDaConexao,
   type OrigemDaConexaoOficial,
 } from "@/lib/channels/meta/origem-da-conexao";
+import { limparDesconexaoDaMeta } from "@/lib/channels/meta/desconexao";
 import { validateMetaCredentials } from "@/lib/channels/meta/validate-credentials";
 import { registrarWebhookDaSessao } from "@/lib/channels/meta/webhook-da-sessao";
+import { CHAVE_DA_CONEXAO, lerDesconexaoDaMeta } from "@/lib/channels/motivo-desconexao-da-meta";
 import { reactivateChannelSession } from "@/lib/channels/reactivate";
 import { traduzirLimiteDoPlano } from "@/lib/cobranca/limites";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptWebhookSecret } from "@/lib/webhooks/secrets";
 import { basePublicaDoWebhookMeta } from "@/lib/webhooks/url-publica";
@@ -97,7 +100,11 @@ export async function gravarCanalOficial(input: {
     display_name?: string | null;
     metadata?: Record<string, unknown> | null;
   } | null;
-  const metadataExtra = input.metadataExtra ?? {};
+  const metadataExtra: Record<string, unknown> = {
+    ...(input.metadataExtra ?? {}),
+    // Aviso de desconexão anterior a este instante é da conexão velha.
+    [CHAVE_DA_CONEXAO]: new Date().toISOString(),
+  };
 
   const linha = {
     organization_id: orgId,
@@ -130,9 +137,7 @@ export async function gravarCanalOficial(input: {
       // A reconexão mescla o `metadataExtra` sobre o que já existe: sem isso a
       // marca de coexistência só valeria para o canal novo, e o resto do
       // `metadata` (a configuração do pré-go-live) não pode ser apagado.
-      Object.keys(metadataExtra).length > 0
-        ? { ...linha, metadata: { ...(existente.metadata ?? {}), ...metadataExtra } }
-        : linha,
+      { ...linha, metadata: { ...(existente.metadata ?? {}), ...metadataExtra } },
       {
         userId,
         requestId,
@@ -161,6 +166,17 @@ export async function gravarCanalOficial(input: {
     return fail("internal_error", error.message ?? "channel_session_write_failed", 500, {
       requestId,
     });
+  }
+
+  // A Meta tinha desligado este número e ele foi conectado de novo: some a marca
+  // e o aviso da Central. Best-effort, a conexão já vale.
+  if (existente && lerDesconexaoDaMeta(existente.metadata)) {
+    await limparDesconexaoDaMeta(admin, { id: existente.id, organizationId: orgId }).catch((err: unknown) =>
+      logger.warn("[meta.conexao] marca de desconexão não foi limpa", {
+        requestId,
+        detail: err instanceof Error ? err.message : "desconhecido",
+      }),
+    );
   }
 
   // DE ONDE nasceu esta conexão (#4074). Depois da gravação e best-effort: a

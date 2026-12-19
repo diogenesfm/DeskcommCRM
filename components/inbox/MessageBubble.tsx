@@ -297,6 +297,8 @@ export function MessageBubble({
   // O antivírus bloqueou o arquivo (docs/specs/antivirus-na-midia.md): nada é
   // servido, e a bolha diz por quê em vez de um "mídia indisponível" mudo.
   const mediaBloqueada = (message.metadata as Record<string, unknown> | null)?.media_status === "blocked";
+  // Histórico do celular: a Meta diz que havia um arquivo, mas não o envia.
+  const mediaNaoEnviada = (message.metadata as Record<string, unknown> | null)?.media_status === "nao_enviada";
   const avisoDeBloqueio = (() => {
     const b = (message.metadata as Record<string, unknown> | null)?.media_bloqueio as { motivo?: string; detalhe?: string } | undefined;
     return b?.motivo === "executavel"
@@ -847,6 +849,12 @@ export function MessageBubble({
             {!hasMedia && mediaExpirada && (
               <div className={cn(message.body && "mb-1")}>
                 <MediaUnavailable detalhe={avisoDeExpiracao} />
+              </div>
+            )}
+
+            {!hasMedia && mediaNaoEnviada && (
+              <div className={cn(message.body && "mb-1")}>
+                <MediaUnavailable detalhe={t("Arquivo antigo, não enviado pela Meta. Ele continua no celular.")} />
               </div>
             )}
 

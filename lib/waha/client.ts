@@ -591,6 +591,28 @@ export class WahaClient {
   }
 
   /**
+   * Quem está no grupo: `GET /api/{session}/groups/{id}/participants/v2`. `id` é o
+   * endereço usado para marcar; `phone` vem de `pn` quando o grupo usa `@lid`.
+   */
+  async participantesDoGrupo(session: string, grupoChatId: string): Promise<Array<{ id: string; phone: string | null }>> {
+    if (!grupoChatId.endsWith("@g.us")) throw new Error("waha_participantes_nao_e_grupo");
+    const res = await this.fetchComTeto(
+      `${this.baseUrl}/api/${encodeURIComponent(session)}/groups/${encodeURIComponent(grupoChatId)}/participants/v2`,
+      { headers: { "X-Api-Key": this.apiKey } },
+    );
+    if (!res.ok) throw new Error(`waha_participantes_${res.status}`);
+    const bruto = (await res.json().catch(() => null)) as unknown;
+    if (!Array.isArray(bruto)) return [];
+    return bruto.flatMap((item: { id?: unknown; pn?: unknown; role?: unknown } | null) => {
+      if (!item || typeof item.id !== "string" || item.role === "left") return [];
+      const id = item.id.replace(/:\d+@/, "@").replace("@s.whatsapp.net", "@c.us");
+      if (!/^\d{5,40}@(lid|c\.us)$/.test(id)) return [];
+      const digitos = /^(\d{8,15})(?::\d+)?@/.exec(typeof item.pn === "string" ? item.pn : id.endsWith("@c.us") ? id : "")?.[1];
+      return [{ id, phone: digitos ? `+${digitos}` : null }];
+    });
+  }
+
+  /**
    * Sai do grupo no WhatsApp (menu do botão direito, "Sair do grupo"):
    * `POST /api/{session}/groups/{id}/leave`. É de verdade — o número deixa de
    * ser participante, como no celular. Só aceita jid de grupo (`@g.us`): um
@@ -983,6 +1005,8 @@ export class WahaClient {
     chatId: string,
     text: string,
     replyTo?: string | null,
+    /** Só em grupo: quem é marcado. O texto precisa ter o `@<id>` de cada um. */
+    mentions?: string[],
   ): Promise<unknown> {
     const res = await this.fetchComTeto(`${this.baseUrl}/api/sendText`, {
       method: "POST",
@@ -992,7 +1016,7 @@ export class WahaClient {
       },
       // Só entra quando existe: mandar `reply_to: null` é pedir para citar
       // "nada", e a API não tem por que ser gentil com isso.
-      body: JSON.stringify({ session, chatId, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      body: JSON.stringify({ session, chatId, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(mentions?.length ? { mentions } : {}) }),
     });
     if (!res.ok) throw new Error(`waha_${res.status}`);
     return res.json();

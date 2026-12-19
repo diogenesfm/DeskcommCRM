@@ -77,6 +77,8 @@ interface ContactRow {
   wa_lid: string | null;
   phone_number: string | null;
   avatar_storage_path: string | null;
+  kind?: string | null;
+  source_metadata?: { group_chat_id?: unknown } | null;
 }
 
 /**
@@ -95,6 +97,12 @@ interface ContactRow {
  * O lid não depende do telefone, por isso vem na frente.
  */
 function chatIdDoContato(c: ContactRow): string | null {
+  // O GRUPO também é um contato (`lib/grupos/ingest.ts`), sem identidade de
+  // pessoa: o endereço dele é o próprio chat. A foto vem pela mesma chamada.
+  if (c.kind === "whatsapp_group") {
+    const grupo = c.source_metadata?.group_chat_id;
+    return typeof grupo === "string" && grupo.endsWith("@g.us") ? grupo : null;
+  }
   if (c.wa_lid) return `${c.wa_lid}@lid`;
   if (c.wa_identity?.startsWith("lid:")) return `${c.wa_identity.slice(4)}@lid`;
   if (c.wa_identity?.startsWith("phone:")) {
@@ -133,8 +141,8 @@ async function handle(req: NextRequest): Promise<Response> {
   // declarada irreversível no produto; esta linha é o que sustenta isso.
   const { data: contatos, error: queryError } = await admin
     .from("contacts")
-    .select("id, organization_id, wa_identity, wa_lid, phone_number, avatar_storage_path")
-    .not("wa_identity", "is", null)
+    .select("id, organization_id, wa_identity, wa_lid, phone_number, avatar_storage_path, kind, source_metadata")
+    .or("wa_identity.not.is.null,kind.eq.whatsapp_group")
     .eq("is_anonymized", false)
     .or(`avatar_updated_at.is.null,avatar_updated_at.lt.${cutoff}`)
     .order("avatar_updated_at", { ascending: true, nullsFirst: true })

@@ -237,6 +237,11 @@ select
        where status = 'open'
          and kind in ('recuperacao_da_queda', 'cliente_sem_resposta_na_queda')
     )
+    or exists (
+      select 1 from webhook_events_log
+       where status = 'received'
+         and event_type in ('meta_historico', 'meta_historico_midia')
+    )
   ) as historico,
   exists (
     select 1 from calendar_connections

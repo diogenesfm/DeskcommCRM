@@ -49,6 +49,8 @@ export interface ConversationCounts {
    * mesma razão dos de cima, e vazio quando a organização não usa setores.
    */
   por_fila?: Record<string, number>;
+  /** MENSAGENS por ler (as outras contagens são de conversas). Opcional: cache antigo. */
+  mensagens_nao_lidas?: { total: number; grupos: number };
 }
 
 /** Os filtros auxiliares ligados na barra, que a contagem tem de aplicar junto. */
