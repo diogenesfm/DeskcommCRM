@@ -1,5 +1,5 @@
 ---
-impacto: correcao
+impacto: nada_mudou
 secao: corrigido
 titulo: A primeira checagem dos relatórios da equipe traz os últimos 30 dias
 ---

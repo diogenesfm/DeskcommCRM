@@ -1,5 +1,5 @@
 ---
-impacto: correcao
+impacto: nada_mudou
 secao: corrigido
 titulo: O texto que você escreve fica na conversa em que foi escrito
 ---
