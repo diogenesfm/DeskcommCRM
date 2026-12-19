@@ -109,6 +109,7 @@ import {
 } from "./retencao";
 import { crmDraftProposal, crmPrepararProposta } from "./propostas";
 import { crmListRelatoriosDaEquipe } from "./relatorios-da-equipe";
+import { crmCreateDevRequest, crmListDevRequests, crmSearchManual } from "./manual-e-solicitacoes";
 import {
   crmGetAiAgentTurn,
   crmGetAiAgentVersion,
@@ -186,6 +187,8 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmListFollowups,
   crmListAtRiskLeads,
   crmListRelatoriosDaEquipe,
+  crmSearchManual,
+  crmListDevRequests,
   crmListAvailableAttendants,
   crmListHumanCases,
   crmGetHumanCase,
@@ -246,6 +249,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmRollbackAiAgent,
   crmCreateTask,
   crmUpdateTask,
+  crmCreateDevRequest,
   // handoff (special)
   crmRequestHumanHandoff,
 ] as unknown as ReadonlyArray<McpToolDefinition>;
