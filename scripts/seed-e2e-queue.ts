@@ -105,6 +105,8 @@ async function main(): Promise<void> {
     status: "open",
     unread_count_for_assignee: 3,
     last_inbound_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+    // Em produção quem preenche é fn_mark_conversation_message; a Fila só mostra quem espera.
+    awaiting_since: new Date(Date.now() - 20 * 60_000).toISOString(),
     last_message_at: new Date(Date.now() - 20 * 60_000).toISOString(),
     last_message_preview: "Olá, preciso de ajuda com meu pedido",
   };
