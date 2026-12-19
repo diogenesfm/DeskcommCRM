@@ -12,6 +12,7 @@ import type { DiasDoPeriodo, JanelaIso } from "@/lib/metrics/periodo-do-desempen
 import { urlDaExportacao } from "@/lib/relatorios/vendas-csv";
 import { DownloadSimple, WarningOctagon } from "@/lib/ui/icons";
 import { AtritoPanel } from "./AtritoPanel";
+import { AuditoriaPanel } from "./AuditoriaPanel";
 import { CanaisPanel } from "./CanaisPanel";
 import { MetaDoMesPanel, type EstadoDaMeta } from "./MetaDoMesPanel";
 import { PerdasPanel } from "./PerdasPanel";
@@ -201,6 +202,10 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
           primary={{ label: t("Tentar de novo"), onClick: () => void refetch() }}
         />
       )}
+
+      {/* Nota da auditoria do atendimento (etapa 2 da auditoria com playbook):
+          o mesmo período e o mesmo filtro de atendente; o agent vê só a sua. */}
+      <AuditoriaPanel owner={selectedOwner} janela={janela} canCompare={canCompare} currentUserId={currentUserId} />
 
       {/* Relatório "Por canal" (issue #2390): o mesmo corte de período e de
           atendente da página, agora pelo NÚMERO — a unidade de trabalho da

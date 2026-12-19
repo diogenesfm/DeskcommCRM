@@ -24394,6 +24394,12 @@ export const DICIONARIO: Traducoes = {
   "Bom": { es: "Bueno" },
   "Regular": { es: "Regular" },
   "Ruim": { es: "Malo" },
+  // Nota da auditoria na tela Desempenho.
+  "Nota da auditoria por atendente": { es: "Nota de la auditoría por agente" },
+  "Sua nota na auditoria": { es: "Tu nota en la auditoría" },
+  "Erro ao carregar as notas da auditoria.": { es: "Error al cargar las notas de la auditoría." },
+  "Nenhum atendimento auditado no período. A auditoria roda uma vez por semana, na aba Auditoria do Follow-up.": { es: "Ninguna atención auditada en el período. La auditoría corre una vez por semana, en la pestaña Auditoría del Follow-up." },
+  "Não foi possível ler as notas da auditoria.": { es: "No fue posible leer las notas de la auditoría." },
 };
 
 /**

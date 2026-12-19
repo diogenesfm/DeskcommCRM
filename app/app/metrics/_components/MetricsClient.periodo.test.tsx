@@ -21,7 +21,7 @@ const PRIMEIRA_JANELA = { from: "2026-09-10T15:00:00.000Z", to: "2026-10-10T15:0
 const NOVA_JANELA = { from: "2026-09-10T16:00:00.000Z", to: "2026-10-10T16:00:00.000Z" };
 const ESCOLHIDA = { from: "2026-09-01T03:00:00.000Z", to: "2026-09-02T03:00:00.000Z" };
 
-const ROTAS_EXTRAS = ["atrito", "lost", "channels", "serie"];
+const ROTAS_EXTRAS = ["atrito", "lost", "channels", "serie", "auditoria"];
 
 function pedidos() {
   return vi.mocked(apiClient.get).mock.calls.map(([path]) => new URL(path, "http://localhost"));
@@ -53,6 +53,7 @@ function respostaVazia(janela?: JanelaIso) {
       porMoeda: [],
       baldes: [],
       truncado: false,
+      atendentes: [],
     },
   };
 }
@@ -68,7 +69,7 @@ function montarPainel() {
 
 beforeEach(() => vi.clearAllMocks());
 
-it("envia um só período aos cinco painéis e renova a janela do servidor ao limpar", async () => {
+it("envia um só período aos seis painéis e renova a janela do servidor ao limpar", async () => {
   const padroes = [PRIMEIRA_JANELA, NOVA_JANELA];
   vi.mocked(apiClient.get).mockImplementation(async (path) => {
     const url = new URL(path, "http://localhost");

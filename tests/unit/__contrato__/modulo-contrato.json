@@ -185,6 +185,7 @@
       "GET /api/v1/honorarios/contratos/[id]/parcelas",
       "GET /api/v1/metrics/atrito",
       "GET /api/v1/metrics/attendants",
+      "GET /api/v1/metrics/auditoria",
       "GET /api/v1/metrics/channels",
       "GET /api/v1/metrics/funil",
       "GET /api/v1/metrics/lost",
@@ -1469,6 +1470,16 @@
           "nome": "querySchema",
           "origem": "local",
           "hash": "40f8a27b4cd5aa90"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/metrics/auditoria": {
+      "corpo": [
+        {
+          "nome": "querySchema",
+          "origem": "local",
+          "hash": "c8f7e8a2fbd53f94"
         }
       ],
       "resposta": []
