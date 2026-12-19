@@ -235,6 +235,18 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Todos os envios programados nas conversas (docs/specs/tela-de-mensagens-agendadas.md).
+    // Nasce na Inbox, mas mora no hub do CRM: "atendimento" não tem hub e o menu
+    // lateral está no teto de 15 itens (tests/unit/interface-por-empresa.test.ts).
+    href: "/app/mensagens-agendadas",
+    label: "Mensagens agendadas",
+    description: "O que está programado para sair pelo WhatsApp: filtrar, editar e cancelar num lugar só.",
+    icon: "ClockCountdown",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "agent",
+  },
+  {
     // Módulo opcional (ADR-0002, doc 208): a porta só existe depois que o
     // administrador da instalação instala `lista_de_espera` em `/admin/modulos`.
     href: "/app/agenda/lista-de-espera",
