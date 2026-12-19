@@ -51,7 +51,7 @@ let linhas: unknown[] = [];
 function abrir() {
   get.mockImplementation(async (url: string) => {
     if (url.startsWith("/api/v1/channel-sessions"))
-      return { data: [{ id: "canal-1", display_name: "Comercial", phone_number: null, waha_session_name: null }] };
+      return { data: [{ id: "canal-1", display_name: "Comercial", phone_number: null }] };
     if (url.startsWith("/api/v1/team/assignable")) return { data: [{ user_id: "u-1", role: "agent", full_name: "Filipi" }] };
     return { data: linhas, meta: { total: linhas.length, has_more: false } };
   });
