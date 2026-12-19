@@ -10520,6 +10520,12 @@ alter table public.agent_inbox_items
     -- que nunca sairia. Nasce com `ref_kind='conversation'` (destino clicável) e
     -- dedup por (kind, conversa). Entra NESTA lista (#159, bloco único).
     'followup_descartado',
+    -- (migration 9638) O cliente abriu o link rastreado da proposta pela
+    -- terceira vez em 48 horas: o dono do negócio é avisado (`para_user_id`)
+    -- para ligar enquanto o interesse está quente. Nasce com
+    -- `ref_kind='proposal'` e dedup por (kind, proposta) aberta. Entra NESTA
+    -- lista (#159, bloco único).
+    'proposta_visualizada',
     'other'
   ));
 
@@ -94530,6 +94536,60 @@ alter table public.auditorias_de_atendimento add constraint auditorias_de_atendi
     (nota_revisada is null and motivo_da_revisao is null and revisada_em is null)
     or (nota_revisada between 0 and 100 and length(motivo_da_revisao) between 1 and 500 and revisada_em is not null)
   );
+
+notify pgrst, 'reload schema';
+
+-- 9638: link rastreado da proposta comercial (crm_proposal_links e crm_proposal_views).
+-- O kind proposta_visualizada entrou no bloco único do agent_inbox_items_kind_check, acima.
+
+create table if not exists public.crm_proposal_links (
+  proposal_id      uuid primary key references public.crm_proposals(id) on delete cascade,
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  token_hash       text not null,
+  created_at       timestamptz not null default now()
+);
+create unique index if not exists uniq_crm_proposal_links_token_hash
+  on public.crm_proposal_links (token_hash);
+create index if not exists idx_crm_proposal_links_org
+  on public.crm_proposal_links (organization_id);
+
+alter table public.crm_proposal_links enable row level security;
+
+drop policy if exists tenant_isolation_crm_proposal_links_select on public.crm_proposal_links;
+create policy tenant_isolation_crm_proposal_links_select on public.crm_proposal_links
+  for select to authenticated using (organization_id in (select public.fn_user_org_ids()));
+
+revoke all on table public.crm_proposal_links from public, anon, authenticated;
+grant select on table public.crm_proposal_links to authenticated;
+grant all on table public.crm_proposal_links to service_role;
+
+comment on table public.crm_proposal_links is
+  'O link rastreado de uma proposta enviada: só o SHA-256 do token (o link curto /p/prp_… mostrado ao cliente nunca é guardado). Uma linha por proposta; o reenvio troca o hash. Escrita só pelo servidor (rota de envio).';
+
+create table if not exists public.crm_proposal_views (
+  id               uuid primary key default gen_random_uuid(),
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  proposal_id      uuid not null references public.crm_proposals(id) on delete cascade,
+  viewed_at        timestamptz not null default now(),
+  visitante        text not null
+);
+create index if not exists idx_crm_proposal_views_proposta
+  on public.crm_proposal_views (proposal_id, viewed_at desc);
+create index if not exists idx_crm_proposal_views_org
+  on public.crm_proposal_views (organization_id, viewed_at desc);
+
+alter table public.crm_proposal_views enable row level security;
+
+drop policy if exists tenant_isolation_crm_proposal_views_select on public.crm_proposal_views;
+create policy tenant_isolation_crm_proposal_views_select on public.crm_proposal_views
+  for select to authenticated using (organization_id in (select public.fn_user_org_ids()));
+
+revoke all on table public.crm_proposal_views from public, anon, authenticated;
+grant select on table public.crm_proposal_views to authenticated;
+grant all on table public.crm_proposal_views to service_role;
+
+comment on table public.crm_proposal_views is
+  'Cada abertura contada do link rastreado da proposta. `visitante` é um resumo SHA-256 (IP + navegador + segredo da instalação), nunca o IP: serve só para não contar duas vezes a mesma pessoa em 30 minutos. Robôs de pré-visualização (WhatsApp, Facebook, Telegram) não entram.';
 
 notify pgrst, 'reload schema';
 
