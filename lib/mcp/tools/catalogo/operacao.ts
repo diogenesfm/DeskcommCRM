@@ -235,4 +235,41 @@ export const TOOLS_OPERACAO = declararTools([
     // que atende cliente nunca monta esta capacidade no turno.
     apenasHumano: true,
   },
+
+  // ---- manual e solicitações (docs/specs/manual-e-solicitacoes.md) ----
+  // `apenasHumano` nas três: servem ao assistente de quem trabalha na empresa,
+  // nunca ao agente que atende cliente.
+  {
+    name: "crm_search_manual",
+    category: "read",
+    rotulo: "Consultar o manual do sistema",
+    explicacao:
+      "Procura no manual de uso o que cada tela faz e como usar, para a equipe tirar dúvidas no próprio assistente de IA.",
+    oQueToca: "Manual do sistema",
+    risco: "seguro",
+    pacotes: ["organizar"],
+    apenasHumano: true,
+  },
+  {
+    name: "crm_list_dev_requests",
+    category: "read",
+    rotulo: "Ver as solicitações de desenvolvimento",
+    explicacao:
+      "Lista os recursos, melhorias e erros que a equipe pediu a quem desenvolve o sistema, com a situação de cada um.",
+    oQueToca: "Solicitações de desenvolvimento",
+    risco: "seguro",
+    pacotes: ["organizar"],
+    apenasHumano: true,
+  },
+  {
+    name: "crm_create_dev_request",
+    category: "write",
+    rotulo: "Registrar uma solicitação de desenvolvimento",
+    explicacao:
+      "Registra um recurso que falta, uma melhoria ou um erro para quem desenvolve o sistema, e devolve o número para acompanhar.",
+    oQueToca: "Solicitações de desenvolvimento",
+    risco: "atencao",
+    pacotes: ["organizar"],
+    apenasHumano: true,
+  },
 ]);

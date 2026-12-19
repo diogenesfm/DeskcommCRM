@@ -80,6 +80,11 @@ interface Excecao {
  */
 const PROVA_PROPRIA: readonly Excecao[] = [
   {
+    tabela: "solicitacoes_de_desenvolvimento",
+    razao:
+      "tests/invariants/manual-e-solicitacoes.test.ts (migration 9642) — JWT authenticated de duas organizações: cada uma lê só as próprias solicitações (controle positivo nos dois lados) e o agent da mesma organização também lê; INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, na ferramenta crm_create_dev_request).",
+  },
+  {
     tabela: "playbooks_de_venda",
     razao:
       "tests/invariants/followup-de-anuncios.test.ts (migration 9637) — JWT authenticated de duas organizações: cada organização lê só o próprio playbook (controle positivo nos dois lados), o agent da mesma organização também lê; INSERT/UPDATE/DELETE diretos recusados até para admin; UPDATE recusado até para o service_role pelo gatilho fn_playbooks_de_venda_imutavel (versão salva não muda).",

@@ -166,6 +166,20 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // A tarefa é lembrete interno da equipe; nada sai para o cliente.
   "crm_create_task",
   "crm_update_task",
+  // docs/specs/manual-e-solicitacoes.md — pedido interno a quem desenvolve o
+  // sistema. Sem rota HTTP. Nada sai para o cliente nem muda configuração.
+  "crm_create_dev_request",
+];
+
+/**
+ * Só para pessoas, mas com papel ao alcance do agente, porque qualquer um da
+ * equipe usa. A trava delas é a recusa a `ai_agent` no handler (precedente:
+ * `crm_resume_ai_attendance`), e o teste abaixo EXECUTA cada uma como agente.
+ */
+const RECUSA_O_AGENTE_NO_HANDLER: ReadonlyArray<string> = [
+  "crm_search_manual",
+  "crm_list_dev_requests",
+  "crm_create_dev_request",
 ];
 
 function alcancavelPeloAgente(requiresRole: Role): boolean {
@@ -199,8 +213,17 @@ describe("catálogo de tools — papel exigido e alcance real do agente", () => 
     const mentirosas = allTools
       .filter((t) => catalogEntry(t.name)?.apenasHumano)
       .filter((t) => alcancavelPeloAgente(t.requiresRole))
+      .filter((t) => !RECUSA_O_AGENTE_NO_HANDLER.includes(t.name))
       .map((t) => t.name);
     expect(mentirosas).toEqual([]);
+  });
+
+  it.each(RECUSA_O_AGENTE_NO_HANDLER)("%s recusa o agente antes de tocar o banco", async (nome) => {
+    const tool = allTools.find((t) => t.name === nome);
+    expect(tool).toBeDefined();
+    const supabase = new Proxy({}, { get: () => { throw new Error("tocou o banco"); } });
+    const ctx = { actor: { type: "ai_agent" }, requestId: "r", organizationId: "o", supabase };
+    await expect(tool!.handler({} as never, ctx as never)).rejects.toMatchObject({ status: 403 });
   });
 
   it("escrita que muda a casa não entra no alcance do agente por atalho", () => {
