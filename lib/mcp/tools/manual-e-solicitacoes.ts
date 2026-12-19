@@ -3,8 +3,9 @@
  * (docs/specs/manual-e-solicitacoes.md).
  *
  * A equipe pergunta ao assistente dela o que o CRM faz; o que não existir vira
- * solicitação numerada. Nenhuma destas ferramentas vai ao agente que atende
- * cliente (`apenasHumano` no catálogo).
+ * solicitação numerada. Nenhuma destas ferramentas serve ao agente que atende
+ * cliente: o turno não as monta (`apenasHumano` no catálogo) e o handler recusa
+ * `ai_agent`, porque o papel mínimo fica abaixo do dele.
  *
  * `manual_do_sistema` é da INSTALAÇÃO e não tem `organization_id`: é o texto de
  * ajuda do produto, sem dado de cliente. As solicitações são da organização e
@@ -12,7 +13,15 @@
  */
 import { z } from "zod";
 
-import type { McpToolDefinition } from "../types";
+import { ApiError } from "@/lib/api/types";
+
+import type { McpContext, McpToolDefinition } from "../types";
+
+function recusarAgente(ctx: McpContext): void {
+  if (ctx.actor.type === "ai_agent") {
+    throw new ApiError(403, "forbidden", undefined, ctx.requestId, "O manual e as solicitações são da equipe, não do agente de atendimento.");
+  }
+}
 
 const searchShape = {
   busca: z.string().min(2).max(200).optional().describe("Words to look for, in Portuguese."),
@@ -42,6 +51,7 @@ export const crmSearchManual: McpToolDefinition<typeof searchShape> = {
   termoBuscado: (input) => input.busca ?? null,
   motivoDoVazio: (r) => ((r as { secoes?: unknown[] }).secoes?.length === 0 ? "nao_encontrado_no_manual" : null),
   handler: async (input, ctx) => {
+    recusarAgente(ctx);
     if (input.pagina) {
       const { data, error } = await ctx.supabase
         .from("manual_do_sistema")
@@ -100,6 +110,7 @@ export const crmCreateDevRequest: McpToolDefinition<typeof createShape> = {
   // O texto já mora na própria tabela; a auditoria guarda só o que aconteceu.
   redigirParaAuditoria: (args) => ({ tipo: args.tipo, urgencia: args.urgencia }),
   handler: async (input, ctx) => {
+    recusarAgente(ctx);
     const { data: token } = await ctx.supabase
       .from("api_tokens")
       .select("created_by")
@@ -145,6 +156,7 @@ export const crmListDevRequests: McpToolDefinition<typeof listShape> = {
   requiresRole: "viewer",
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
+    recusarAgente(ctx);
     let q = ctx.supabase
       .from("solicitacoes_de_desenvolvimento")
       .select(

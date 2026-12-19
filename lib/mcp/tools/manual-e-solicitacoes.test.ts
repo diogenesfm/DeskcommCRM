@@ -27,7 +27,7 @@ function banco(respostas: Record<string, { data: unknown; error?: unknown }>) {
       return Promise.resolve({ error: null, ...(respostas[nome] ?? { data: [] }) });
     },
   };
-  const ctx = { supabase, organizationId: "org-1", apiTokenId: "tok-1" } as unknown as McpContext;
+  const ctx = { supabase, organizationId: "org-1", apiTokenId: "tok-1", actor: { type: "api_token" } } as unknown as McpContext;
   return { ctx, chamadas };
 }
 

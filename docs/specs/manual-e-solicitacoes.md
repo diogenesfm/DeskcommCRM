@@ -10,7 +10,7 @@ A equipe pergunta ao próprio assistente de IA, ligado pelo conector MCP, o que 
 | `crm_create_dev_request` | Registra recurso, melhoria ou erro | Atendente |
 | `crm_list_dev_requests` | Mostra as solicitações da empresa e a situação | Somente leitura |
 
-As três são `apenasHumano`: o agente que atende clientes não as recebe.
+As três são só para pessoas: o turno do agente que atende clientes não as monta (`apenasHumano`), e cada handler recusa `ai_agent`.
 
 ## Dados (migration 9642)
 

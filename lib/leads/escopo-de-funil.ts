@@ -217,6 +217,9 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   crm_test_ai_agent_version: "sem_funil",
   crm_publish_ai_agent_version: "sem_funil",
   crm_rollback_ai_agent: "sem_funil",
+  // Pedido da equipe a quem desenvolve o sistema: não toca negócio, e o handler
+  // recusa o agente.
+  crm_create_dev_request: "sem_funil",
 };
 
 /**
