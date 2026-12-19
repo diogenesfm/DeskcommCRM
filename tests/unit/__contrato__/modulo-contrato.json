@@ -323,6 +323,7 @@
       "GET /api/v1/conversations/[id]/messages",
       "GET /api/v1/conversations/[id]/notes",
       "GET /api/v1/conversations/[id]/notes/[id]/media",
+      "GET /api/v1/conversations/[id]/participantes-do-grupo",
       "GET /api/v1/conversations/[id]/participants",
       "GET /api/v1/conversations/[id]/passagens",
       "GET /api/v1/conversations/[id]/reply-address",

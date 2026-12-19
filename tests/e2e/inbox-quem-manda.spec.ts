@@ -185,6 +185,8 @@ test.describe("Inbox — quem manda nesta conversa", () => {
         last_message_preview: "Oi, queria saber o preço",
         last_message_at: new Date().toISOString(),
         last_inbound_at: new Date().toISOString(),
+        // Em produção quem preenche é fn_mark_conversation_message; a Fila só mostra quem espera.
+        awaiting_since: new Date().toISOString(),
       })
       .select("id")
       .single();
