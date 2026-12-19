@@ -14,6 +14,7 @@ import {
   UsersThree,
   PushPin,
   Star,
+  X,
 } from "@/lib/ui/icons";
 import { ICONE_DA_ABA } from "@/components/inbox/icones-das-abas";
 import { Input } from "@/components/ui/input";
@@ -660,6 +661,15 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     return () => clearTimeout(t);
   }, [searchInput]);
 
+  const campoDeBusca = useRef<HTMLInputElement>(null);
+  // Sem esperar os 250 ms: quem clica no X quer a lista inteira de volta já.
+  const limparBusca = () => {
+    setSearchInput("");
+    propagado.current = "";
+    if (value.search !== "") onChange({ ...value, search: "" });
+    campoDeBusca.current?.focus();
+  };
+
   return (
     <div className="border-b border-border bg-background">
       <div className="space-y-2 px-3 pt-3 pb-2">
@@ -678,12 +688,24 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                 3ª devolve ZERO. Alcançar o histórico é projeto próprio (índice trigram +
                 retenção + LGPD); até lá, a tela não promete o que o backend não faz. */}
             <Input
+              ref={campoDeBusca}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("Buscar por nome, telefone ou última mensagem…")}
-              className="h-9 rounded-full border-transparent bg-surface-elevated pl-9 shadow-none focus-visible:border-border focus-visible:bg-background"
+              className="h-9 rounded-full border-transparent bg-surface-elevated pl-9 pr-10 shadow-none focus-visible:border-border focus-visible:bg-background"
               aria-label={t("Buscar conversas")}
             />
+            {searchInput !== "" && (
+              <button
+                type="button"
+                onClick={limparBusca}
+                aria-label={t("Limpar busca")}
+                title={t("Limpar busca")}
+                className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X size={14} aria-hidden />
+              </button>
+            )}
           </div>
           {acao}
         </div>

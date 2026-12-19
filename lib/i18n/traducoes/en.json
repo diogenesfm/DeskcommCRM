@@ -3202,6 +3202,7 @@
   "Crítico (<24h)": "Critical (<24h)",
   "Alerta (>50%)": "Alert (>50%)",
   "Limpar filtros": "Clear filters",
+  "Limpar busca": "Clear search",
   "solicitação vencendo em menos de 24h ou já vencida": "request due in less than 24h or already overdue",
   "solicitações vencendo em menos de 24h ou já vencidas": "requests due in less than 24h or already overdue",
   "ação imediata requerida.": "immediate action required.",
