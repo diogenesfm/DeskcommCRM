@@ -2,7 +2,8 @@
  * GET  /api/v1/mensagens-agendadas?conversation_id=…  — os agendamentos da conversa
  *      (pendentes e os que já tiveram desfecho), com o status da mensagem enviada.
  * GET  /api/v1/mensagens-agendadas?limit=…&offset=…   — os envios de TODAS as
- *      conversas que a sessão enxerga ("Exibir todos"), paginados.
+ *      conversas que a sessão enxerga ("Exibir todos"), paginados. A tela
+ *      "Mensagens agendadas" soma situacao, de, ate, canal e atendente.
  * POST /api/v1/mensagens-agendadas                    — agenda um texto nesta conversa.
  *
  * Primeira parte da #3118: envio único, só nas conversas que o atendente já
@@ -32,7 +33,7 @@ import {
   primeiraOcorrenciaIso,
   regraDoCorpo,
 } from "@/lib/agendamento-mensagem/schema";
-import { listarAgendamentosVisiveis, paginaDaConsulta, temMaisPagina } from "@/lib/agendamento-mensagem/lista";
+import { filtrosDaConsulta, listarAgendamentosVisiveis, paginaDaConsulta, temMaisPagina } from "@/lib/agendamento-mensagem/lista";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +52,13 @@ export async function GET(req: NextRequest): Promise<Response> {
   // conversas que a sessão enxerga (a RLS de `mensagens_agendadas`).
   if (conversationId === null) {
     const { limite, deslocamento } = paginaDaConsulta(parametros);
+    const lidos = filtrosDaConsulta(parametros);
+    if (!lidos.ok) return fail("validation_failed", "Filtro inválido.", 422, { requestId });
     const { linhas, total, erro } = await listarAgendamentosVisiveis(sessao, {
       organizationId: auth.org.orgId,
       limite,
       deslocamento,
+      filtros: lidos.filtros,
     });
     if (erro) return fail("internal_error", "Erro ao listar agendamentos.", 500, { requestId });
     return ok(linhas, {
