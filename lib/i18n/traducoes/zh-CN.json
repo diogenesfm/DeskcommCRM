@@ -1,4 +1,8 @@
 {
+  "Integrações podem ler esta conexão": "集成可以读取此连接",
+  "Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Integrações continuam sem poder enviar por aqui. Desligado, elas não veem nada desta conexão.": "允许使用本公司 API 令牌的集成（例如 Claude 连接器）读取对话和消息。集成仍然无法从这里发送。关闭时，它们看不到此连接的任何内容。",
+  "Esta conversa está encerrada. Reabra para responder.": "此对话已关闭。重新打开后才能回复。",
+  "Reabrir e responder": "重新打开并回复",
   "A regra usa o clique do próprio negócio e vale para mudanças de etapa feitas pela equipe, pela IA ou por automação após a ativação. Com uma única conta do Google Ads cadastrada, o CRM envia para ela mesmo que o clique não informe a conta ou indique outra. Com várias contas, só envia se o clique identificar a conta de destino.": "规则使用商机自身记录的点击，适用于规则启用后由团队、AI 或自动化流程执行的阶段变更。如果只配置了一个 Google Ads 帐号，即使点击不含帐号 ID 或指向其他帐号，CRM 也会向已配置的帐号发送转化。如果配置了多个帐号，则仅当点击中的帐号 ID 与目标帐号一致时才发送转化。",
   "O clique não tem um ID de conta do Google Ads válido. Confira o parâmetro google_customer_id no link de rastreamento.": "点击中没有有效的 Google Ads 客户 ID。请检查跟踪链接中的 google_customer_id 参数。",
   "O clique pertence a outra conta do Google Ads. A conversão desta etapa não foi enviada.": "此次点击来自其他 Google Ads 帐号。系统未发送此阶段的转化。",
@@ -457,7 +461,7 @@
   "Quem trabalha aqui, com qual papel e quanta conversa cada um aguenta.": "谁在这里工作、担任什么角色，以及每人能承接多少会话。",
   "Quem recebe cada cliente novo, e o que cada atendente enxerga.": "谁接收每个新客户，以及每位客服能看到什么。",
   "Dados da empresa, retenção de dados e encarregado de LGPD.": "公司数据、数据保留和 LGPD 负责人。",
-  "O nome e a cor que sua empresa mostra dentro do sistema.": "您的公司在系统内显示的名称和颜色。",
+  "O logo do menu, o nome e a cor que sua empresa mostra dentro do sistema.": "您的公司在系统内显示的菜单徽标、名称和颜色。",
   "Plano e cobrança.": "套餐和账单。",
   "Pedidos de exportação e exclusão de dados feitos por clientes.": "客户提出的数据导出和删除请求。",
   "Chaves para outro sistema conversar com o seu CRM.": "用于其他系统与您的 CRM 通信的密钥。",

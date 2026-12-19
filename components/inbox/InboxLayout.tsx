@@ -15,7 +15,7 @@ import { composerBloqueadoAteAssumir } from "@/lib/inbox/bloqueio-ate-assumir";
 import { JanelaFechadaAviso } from "@/components/inbox/JanelaFechadaAviso";
 import { NumeroForaDoAr } from "@/components/inbox/NumeroForaDoAr";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
-import { useCloseConversation } from "@/hooks/inbox/useCloseConversation";
+import { useCloseConversation, useReopenConversation } from "@/hooks/inbox/useCloseConversation";
 import { useMarkAsRead } from "@/hooks/inbox/useMarkAsRead";
 import { gravarFiltrosLembrados, lerFiltrosLembrados } from "@/lib/inbox/filtros-lembrados";
 import {
@@ -30,7 +30,8 @@ import { ConversationList } from "./ConversationList";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
 import { ChatThread } from "./ChatThread";
-import { Composer, type ComposerHandle, type RascunhoDoComposer } from "./Composer";
+import { Composer, type ComposerHandle } from "./Composer";
+import { juntarRascunhos, rascunhoTemConteudo, type RascunhoDoComposer } from "@/lib/inbox/rascunho-do-composer";
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { RetentionNotice } from "./RetentionNotice";
@@ -535,9 +536,10 @@ function InboxNoEscopo({
   const composerRef = useRef<ComposerHandle | null>(null);
   const respostaComFoco = useRef<string | null>(null);
   // Só a Inbox desta identidade pode manter rascunhos separados por conversa.
+  const idAberto = useRef(selectedId);
   const rascunhosPorConversa = useRef(new Map<string, RascunhoDoComposer>());
   const [editor, setEditor] = useState<{ versao: number; id: string | null; rascunho: RascunhoDoComposer | null }>({
-    versao: 0, id: null, rascunho: null,
+    versao: 0, id: selectedId, rascunho: null,
   });
 
   const filters: ConversationsFilters = useMemo(
@@ -635,7 +637,7 @@ function InboxNoEscopo({
   const recuperacao = useRecuperacaoDaConversa({
     id: selectedId, orgId, userId: user.id, lista: listaBruta.data, guardarAncora, fecharAcoes,
   });
-  const { estado, linhaPermitida, podeAgir, registrarFalha, temRodada } = recuperacao;
+  const { estado, linhaPermitida, podeAgir, registrarFalha } = recuperacao;
   const dadosDaLista = useMemo(() => filtrarListaProtegida(listaBruta.data, linhaPermitida),
     [listaBruta.data, linhaPermitida]);
   const listQ = { ...listaBruta, data: dadosDaLista };
@@ -689,21 +691,47 @@ function InboxNoEscopo({
   const conversaDoComposer = selectedConversation?.id ?? (recuperando ? selectedId : null);
   const trocarSelecao = useCallback((proxima: string | null) => {
     if (proxima === selectedId) return;
-    if (temRodada(selectedId) || temRodada(proxima)) {
-      const rascunho = composerRef.current?.guardarRascunho?.();
-      if (selectedId && rascunho && !acessoEncerrado &&
-        (rascunho.texto || rascunho.arquivos.length || rascunho.modo === "note" || rascunho.sugestaoUsada)) {
-        rascunhosPorConversa.current.set(selectedId, rascunho);
-      }
-      const guardado = proxima ? rascunhosPorConversa.current.get(proxima) ?? null : null;
-      // O editor passa a ser dono do rascunho restaurado.
-      if (proxima) rascunhosPorConversa.current.delete(proxima);
-      setEditor((anterior) => ({ versao: anterior.versao + 1, id: proxima, rascunho: guardado }));
+    // SEMPRE, e não só numa rodada de reconexão: a mesma caixa servindo duas
+    // conversas levava o texto escrito para um contato até o campo de outro.
+    const rascunho = composerRef.current?.guardarRascunho?.();
+    if (selectedId && rascunho && !acessoEncerrado && rascunhoTemConteudo(rascunho)) {
+      rascunhosPorConversa.current.set(selectedId, rascunho);
     }
+    const guardado = proxima ? rascunhosPorConversa.current.get(proxima) ?? null : null;
+    // O editor passa a ser dono do rascunho restaurado.
+    if (proxima) rascunhosPorConversa.current.delete(proxima);
+    idAberto.current = proxima;
+    setEditor((anterior) => ({ versao: anterior.versao + 1, id: proxima, rascunho: guardado }));
     setSelectedId(proxima);
     setRespondendo(null);
     setEncaminhando(null);
-  }, [selectedId, temRodada, acessoEncerrado]);
+  }, [selectedId, acessoEncerrado]);
+  /**
+   * O envio falhou com a pessoa já em outra conversa: o texto volta para a
+   * conversa em que foi escrito, nunca para a que está aberta agora.
+   */
+  const devolverAoRascunho = useCallback((conversa: string, naoEnviado: RascunhoDoComposer) => {
+    if (idAberto.current !== conversa) {
+      const guardados = rascunhosPorConversa.current;
+      guardados.set(conversa, juntarRascunhos(naoEnviado, guardados.get(conversa)));
+      return;
+    }
+    const atual = composerRef.current?.guardarRascunho?.();
+    setEditor((anterior) => ({
+      versao: anterior.versao + 1,
+      id: conversa,
+      rascunho: juntarRascunhos(naoEnviado, atual ?? anterior.rascunho),
+    }));
+  }, []);
+  /**
+   * A caixa pode sair da tela SEM troca de conversa (a lista recarregou e a
+   * conversa aberta ainda está sendo lida): o que estava escrito fica à espera.
+   */
+  const guardarAoDesmontar = useCallback((conversa: string, rascunho: RascunhoDoComposer) => {
+    if (!rascunhoTemConteudo(rascunho)) return;
+    setEditor((anterior) =>
+      anterior.id === conversa && !anterior.rascunho ? { ...anterior, rascunho } : anterior);
+  }, []);
 
   useEffect(() => {
     if (ultimoIdNaUrl.current === idNaUrl) return;
@@ -744,6 +772,24 @@ function InboxNoEscopo({
 
   const claim = useClaimConversation();
   const close = useCloseConversation();
+  const reabrir = useReopenConversation();
+  // Reabrir pela caixa é para escrever: quando a conversa volta a aceitar texto,
+  // o cursor já está no campo.
+  const focarAoReabrir = useRef<string | null>(null);
+  const reabrirParaResponder = () => {
+    if (!selectedConversation) return;
+    focarAoReabrir.current = selectedConversation.id;
+    reabrir.mutate({
+      conversation_id: selectedConversation.id,
+      expected_revision: selectedConversation.service_revision,
+    });
+  };
+  useEffect(() => {
+    if (!selectedConversation || focarAoReabrir.current !== selectedConversation.id) return;
+    if (selectedConversation.status === "closed") return;
+    focarAoReabrir.current = null;
+    composerRef.current?.focus();
+  }, [selectedConversation]);
   // Encaminhar (#2835): o gesto que abre a escolha do destino. A execução vira
   // um POST que reusa o caminho de envio do Inbox (ver o hook).
   const encaminhar = useEncaminharMensagem();
@@ -1442,7 +1488,9 @@ function InboxNoEscopo({
         )}
         {conversaDoComposer && (
             <Composer
-              key={rascunhoVivo ? `rascunho:${rascunhoVivo.conversationId}` : `composer:${editor.versao}`}
+              // Uma caixa por conversa: o id na chave garante que nenhum estado
+              // (texto, anexo, menção, gravação) atravesse para outro contato.
+              key={rascunhoVivo ? `rascunho:${rascunhoVivo.conversationId}` : `composer:${conversaDoComposer}:${editor.versao}`}
               ref={composerRef}
               conversationId={conversaDoComposer}
               grupo={selectedConversation?.is_group === true}
@@ -1454,6 +1502,10 @@ function InboxNoEscopo({
               blockedReason={supportReadonly ? "Acompanhamento somente leitura" : blockedReason}
               janelaFechada={motivoDaJanela}
               disabled={selectedConversation?.status === "closed"}
+              onReabrir={podeAgirEmLote ? reabrirParaResponder : undefined}
+              reabrindo={reabrir.isPending}
+              onNaoEnviado={devolverAoRascunho}
+              onDesmontar={guardarAoDesmontar}
               // A CAIXA TRAVADA ATÉ ASSUMIR (#3012) — a opção é da ORGANIZAÇÃO e
               // chega pela mesma preferência que o menu (`interface_settings` em
               // `useAuth`). Desligada (o padrão) ninguém vê diferença: com ela

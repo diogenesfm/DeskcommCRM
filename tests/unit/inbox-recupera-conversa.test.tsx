@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/types";
 import { InboxLayout } from "@/components/inbox/InboxLayout";
 
-const { orgId, id, vizinha, eventos, get, post, lista, lida } = vi.hoisted(() => ({
+const { orgId, id, vizinha, eventos, get, post, lista, lida, falhas } = vi.hoisted(() => ({
+  falhas: [] as Array<() => void>,
   orgId: "00000000-0000-4000-8000-000000000450",
   id: "00000000-0000-4000-8000-000000000458",
   vizinha: "00000000-0000-4000-8000-000000000459",
@@ -84,8 +85,9 @@ vi.mock("@/components/inbox/ConversationHeader", () => ({
 }));
 vi.mock("@/components/inbox/ChatThread", () => ({ ChatThread: () => <p>Fio da conversa aberta</p> }));
 vi.mock("@/components/inbox/Composer", () => ({
-  Composer: ({ suspenso, ref, rascunhoGuardado }: {
+  Composer: ({ suspenso, ref, rascunhoGuardado, conversationId, onNaoEnviado }: {
     suspenso?: boolean; ref?: Ref<ComposerHandle>; rascunhoGuardado?: RascunhoDoComposer | null;
+    conversationId: string; onNaoEnviado?: (id: string, r: RascunhoDoComposer) => void;
   }) => {
     const [texto, setTexto] = useState(rascunhoGuardado?.texto ?? "");
     const campo = useRef<HTMLTextAreaElement | null>(null);
@@ -95,8 +97,17 @@ vi.mock("@/components/inbox/Composer", () => ({
       guardarRascunho: () => ({ texto, arquivos: [], legenda: null, modo: "reply", modoDosArquivos: "reply",
         mencoes: [], cursor: texto.length, sugestaoUsada: false }),
     }));
+    // O envio limpa o campo na hora; a falha chega com o editor já desmontado.
+    const falharDepois = () => {
+      falhas.push(() => onNaoEnviado?.(conversationId, { texto, arquivos: [], legenda: null, modo: "reply",
+        modoDosArquivos: "reply", mencoes: [], cursor: texto.length, sugestaoUsada: false }));
+      setTexto("");
+    };
     return suspenso ? null : (
-      <textarea ref={campo} aria-label="Resposta" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <>
+        <textarea ref={campo} aria-label="Resposta" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button onClick={falharDepois}>Falhar depois</button>
+      </>
     );
   },
 }));
@@ -285,16 +296,35 @@ describe("Inbox depois de reassinar as participações (#4508)", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("mantém o editor na navegação normal entre conversas da lista", async () => {
+  it("na navegação normal o texto fica na conversa em que foi escrito, e nunca aparece na outra", async () => {
     montar();
     await abrirDaLista();
-    const campo = screen.getByRole("textbox", { name: "Resposta" });
-    fireEvent.change(campo, { target: { value: "Rascunho aberto" } });
+    const campo = () => screen.getByRole("textbox", { name: "Resposta" });
+    fireEvent.change(campo(), { target: { value: "Rascunho de A" } });
     fireEvent.click(screen.getByRole("button", { name: "Abrir Outra conversa" }));
     expect(await screen.findByRole("heading", { name: "Outra conversa" })).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "Resposta" })).toBe(campo);
+    expect(campo()).toHaveValue("");
+    fireEvent.change(campo(), { target: { value: "Rascunho de B" } });
     fireEvent.click(screen.getByRole("button", { name: "Abrir Nome da lista antiga" }));
-    expect(campo).toHaveValue("Rascunho aberto");
+    expect(await screen.findByRole("heading", { name: "Nome da lista antiga" })).toBeVisible();
+    expect(campo()).toHaveValue("Rascunho de A");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Outra conversa" }));
+    expect(await screen.findByRole("heading", { name: "Outra conversa" })).toBeVisible();
+    expect(campo()).toHaveValue("Rascunho de B");
+  });
+
+  it("o envio que falha depois da troca devolve o texto à conversa dele", async () => {
+    montar();
+    await abrirDaLista();
+    fireEvent.change(screen.getByRole("textbox", { name: "Resposta" }), { target: { value: "Enviada para A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Falhar depois" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Outra conversa" }));
+    await screen.findByRole("heading", { name: "Outra conversa" });
+    act(() => falhas.splice(0).forEach((falhar) => falhar()));
+    expect(screen.getByRole("textbox", { name: "Resposta" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Nome da lista antiga" }));
+    await screen.findByRole("heading", { name: "Nome da lista antiga" });
+    expect(screen.getByRole("textbox", { name: "Resposta" })).toHaveValue("Enviada para A");
   });
 
 

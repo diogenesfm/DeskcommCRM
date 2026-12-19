@@ -3205,8 +3205,8 @@ export const DICIONARIO: Traducoes = {
   "Dados da empresa, retenção de dados e encarregado de LGPD.": {
     es: "Datos de la empresa, retención de datos y encargado de LGPD.",
   },
-  "O nome e a cor que sua empresa mostra dentro do sistema.": {
-    es: "El nombre y el color que tu empresa muestra dentro del sistema.",
+  "O logo do menu, o nome e a cor que sua empresa mostra dentro do sistema.": {
+    es: "El logo del menú, el nombre y el color que tu empresa muestra dentro del sistema.",
   },
   "Plano e cobrança.": { es: "Plan y facturación." },
   "Pedidos de exportação e exclusão de dados feitos por clientes.": {
@@ -24006,6 +24006,18 @@ export const DICIONARIO: Traducoes = {
   "Conexão privada: você não foi convidado, e este acesso fica registrado na auditoria.": { es: "Conexión privada: usted no fue invitado, y este acceso queda registrado en la auditoría." },
   "Você não tem permissão para exportar conversas desta conexão. Peça ao administrador.": { es: "No tiene permiso para exportar conversaciones de esta conexión. Pídaselo al administrador." },
   "Conexão privada": { es: "Conexión privada" },
+  "Integrações podem ler esta conexão": {
+    es: "Las integraciones pueden leer esta conexión",
+  },
+  "Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Integrações continuam sem poder enviar por aqui. Desligado, elas não veem nada desta conexão.": {
+    es: "Permite leer las conversaciones y los mensajes a quien usa un token de API de esta empresa, como el conector de Claude. Las integraciones siguen sin poder enviar por aquí. Apagado, no ven nada de esta conexión.",
+  },
+  "Esta conversa está encerrada. Reabra para responder.": {
+    es: "Esta conversación está cerrada. Reábrela para responder.",
+  },
+  "Reabrir e responder": {
+    es: "Reabrir y responder",
+  },
   "Acesso restrito": { es: "Acceso restringido" },
   "Toda a equipe acessa": { es: "Todo el equipo accede" },
   "Quem acessa esta conexão": { es: "Quién accede a esta conexión" },

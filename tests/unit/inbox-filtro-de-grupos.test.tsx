@@ -46,6 +46,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import { InboxLayout } from "@/components/inbox/InboxLayout";

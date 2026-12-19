@@ -3,7 +3,7 @@
  *
  * 1. Lê as mensagens recentes dos grupos escolhidos e transforma em relatório
  *    as que têm o cabeçalho "Relatório <Nome>" de alguém do cadastro.
- * 2. Quem está ativo e não mandou o relatório do dia fica `ausente`, "Não veio".
+ * 2. Quem tem campos de relatório no cadastro, está ativo e não mandou o relatório do dia fica `ausente`, "Não veio".
  * 3. Agenda para agora o resumo ao telefone escolhido, pelo caminho de sempre
  *    das mensagens agendadas (caixa de saída, ritmo do canal, auditoria).
  *
@@ -17,19 +17,16 @@ import { logger } from "@/lib/logger";
 import { lerRemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
 import {
-  cabecalhoDoRelatorio,
   camposDoRelatorioSchema,
-  dataDoRelatorio,
   dataLocal,
   horaEDiaLocal,
+  inicioDaLeitura,
   lerRelatorioComClaude,
-  membroDoCabecalho,
+  mandaRelatorio,
+  relatoriosDasMensagens,
   textoDoResumo,
   type LeituraDoRelatorio,
 } from "@/lib/avisos-equipe/relatorio-do-dia";
-
-/** Janela das mensagens lidas a cada checagem: cobre o relatório mandado na manhã seguinte. */
-const JANELA_MS = 36 * 60 * 60 * 1000;
 
 export interface ConfigDosRelatorios {
   organization_id: string;
@@ -102,24 +99,20 @@ export async function checarRelatorios(
       .eq("organization_id", org)
       .in("conversation_id", cfg.grupos)
       .eq("direction", "inbound")
-      .gte("created_at", new Date(agora.getTime() - JANELA_MS).toISOString())
-      .order("created_at", { ascending: true })
+      .ilike("body", "%relat%")
+      .gte("created_at", inicioDaLeitura(cfg.ultima_checagem, agora).toISOString())
+      // As mais novas primeiro: se passar do teto, o que fica de fora é o antigo.
+      .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error(`mensagens: ${error.message}`);
-    const candidatas = ((msgs ?? []) as Mensagem[]).filter((m) => m.body && cabecalhoDoRelatorio(m.body));
-    const { data: jaLidas } = candidatas.length
-      ? await admin.from("relatorios_da_equipe").select("message_id").eq("organization_id", org).in("message_id", candidatas.map((m) => m.id))
+    const encontrados = relatoriosDasMensagens(((msgs ?? []) as Mensagem[]).reverse(), membros, cfg.tz);
+    const { data: jaLidas } = encontrados.length
+      ? await admin.from("relatorios_da_equipe").select("message_id").eq("organization_id", org).in("message_id", encontrados.map((r) => r.msg.id))
       : { data: [] };
     const lidas = new Set((jaLidas ?? []).map((r) => (r as { message_id: string }).message_id));
+    const novos = encontrados.filter((r) => !lidas.has(r.msg.id));
 
-    for (const msg of candidatas) {
-      if (lidas.has(msg.id)) continue;
-      const texto = (msg.body as string).slice(0, 8000);
-      const cab = cabecalhoDoRelatorio(texto);
-      if (!cab) continue;
-      const membro = membroDoCabecalho(cab.nome, membros);
-      if (!membro) continue;
-      const { data, aviso: avisoDaData } = dataDoRelatorio(cab, new Date(msg.created_at), cfg.tz);
+    const gravar = async ({ msg, membro, texto, data, aviso: avisoDaData }: (typeof novos)[number]): Promise<void> => {
       const remetente = lerRemetenteDeGrupo(msg.metadata);
       const outroNumero = remetente?.phone && !samePhone(remetente.phone, membro.telefone);
       const avisos = [avisoDaData, outroNumero ? "Enviado por outro número no grupo. Conferir." : null].filter(Boolean);
@@ -152,11 +145,13 @@ export async function checarRelatorios(
       );
       if (erroGravar) {
         logger.error("[relatorios-da-equipe] relatório não gravado", { org, erro: erroGravar.message });
-        continue;
+        return;
       }
       resultado.lidos++;
       if (aConferir) resultado.aConferir++;
-    }
+    };
+    // De cinco em cinco: a primeira checagem lê semanas de relatórios de uma vez.
+    for (let i = 0; i < novos.length; i += 5) await Promise.all(novos.slice(i, i + 5).map(gravar));
   }
 
   // 2. Quem não mandou o de hoje fica "Não veio" (sem apagar um relatório que chegue depois).
@@ -166,7 +161,7 @@ export async function checarRelatorios(
     .eq("organization_id", org)
     .eq("data", hoje);
   const comRelatorio = new Map((deHoje ?? []).map((r) => [(r as { membro_id: string }).membro_id, r as { situacao: string; ausente: boolean }]));
-  const faltaram = membros.filter((m) => !comRelatorio.has(m.id));
+  const faltaram = membros.filter((m) => mandaRelatorio(m) && !comRelatorio.has(m.id));
   if (faltaram.length) {
     await admin.from("relatorios_da_equipe").upsert(
       faltaram.map((m) => ({ organization_id: org, membro_id: m.id, data: hoje, ausente: true, nota: "Não veio", situacao: "ausente" })),

@@ -136,7 +136,8 @@ export function atorSemAcessoAoPrivado(actor: AtorQualquer): boolean {
 }
 
 /**
- * Ids das conexões privadas da organização. Pelo cliente de service role a
+ * Ids das conexões privadas da organização que as integrações NÃO leem (a que o
+ * admin liberou em `integracoes_leem` fica de fora). Pelo cliente de service role a
  * RLS não filtra: a organização é filtrada à mão. São poucas por construção
  * (uma por número), e o teto só existe para a URL nunca estourar.
  */
@@ -146,12 +147,13 @@ export async function idsDeConexoesPrivadas(supabase: SupabaseClient, organizati
     .select("id")
     .eq("organization_id", organizationId)
     .eq("is_private", true)
+    .eq("integracoes_leem", false)
     .limit(200);
   if (error) throw error;
   return ((data ?? []) as Array<{ id: string }>).map((c) => c.id);
 }
 
-/** A conexão é privada? Falha fechada: erro de leitura conta como privada. */
+/** Privada e não liberada para leitura das integrações? Falha fechada: erro de leitura conta como privada. */
 export async function conexaoEhPrivada(
   supabase: SupabaseClient,
   organizationId: string,
@@ -160,12 +162,13 @@ export async function conexaoEhPrivada(
   if (!canalId) return false;
   const { data, error } = await supabase
     .from("channel_sessions")
-    .select("is_private")
+    .select("is_private, integracoes_leem")
     .eq("id", canalId)
     .eq("organization_id", organizationId)
     .limit(1);
   if (error) return true;
-  return Boolean(((data ?? []) as Array<{ is_private?: boolean }>)[0]?.is_private);
+  const canal = ((data ?? []) as Array<{ is_private?: boolean; integracoes_leem?: boolean }>)[0];
+  return Boolean(canal?.is_private) && canal?.integracoes_leem !== true;
 }
 
 /** O filtro do PostgREST que esconde as conexões privadas sem perder conversa sem conexão. */

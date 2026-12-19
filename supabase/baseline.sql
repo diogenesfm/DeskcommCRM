@@ -94532,3 +94532,11 @@ alter table public.auditorias_de_atendimento add constraint auditorias_de_atendi
   );
 
 notify pgrst, 'reload schema';
+
+-- ---- integrações leem a conexão privada liberada (migration 9640) ----
+alter table public.channel_sessions
+  add column if not exists integracoes_leem boolean not null default false;
+comment on column public.channel_sessions.integracoes_leem is
+  'Conexão privada que o admin liberou para LEITURA de integrações (token, MCP, módulos; migration 9640). Falso por padrão. Não libera envio. Ver docs/specs/permissao-por-canal.md.';
+
+notify pgrst, 'reload schema';

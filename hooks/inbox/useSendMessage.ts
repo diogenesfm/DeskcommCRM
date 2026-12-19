@@ -48,6 +48,17 @@ const identidadeDoEnvio = (input: SendArgs) => JSON.stringify(input);
  */
 const REAPROVEITA_CHAVE_MS = 2 * 60 * 1000;
 
+type ChavesQueFalharam = Map<string, { chave: string; falhouEm: number }>;
+const chavesPorCliente = new WeakMap<object, ChavesQueFalharam>();
+
+function chavesDoCliente(qc: object): ChavesQueFalharam {
+  const existentes = chavesPorCliente.get(qc);
+  if (existentes) return existentes;
+  const novas: ChavesQueFalharam = new Map();
+  chavesPorCliente.set(qc, novas);
+  return novas;
+}
+
 /**
  * Quanto o navegador espera um envio COM MÍDIA — acima do teto do servidor.
  *
@@ -64,7 +75,11 @@ const REAPROVEITA_CHAVE_MS = 2 * 60 * 1000;
  */
 export const PRAZO_DO_ENVIO_DE_MIDIA_MS = TETO_DE_MIDIA_MS + 30_000;
 
-export function useSendMessage() {
+/**
+ * `aoFalhar` roda mesmo depois de a tela que enviou sair (trocar de conversa
+ * desmonta o compositor): o `onError` passado no `mutate` não roda nesse caso.
+ */
+export function useSendMessage({ aoFalhar }: { aoFalhar?: (args: object) => void } = {}) {
   const qc = useQueryClient();
   /**
    * A chave de idempotência de cada envio que FALHOU há pouco.
@@ -74,8 +89,11 @@ export function useSendMessage() {
    * do primeiro envio em vez de mandar duas vezes (o primeiro pode ter saído).
    * Texto editado é outra mensagem e ganha outra chave. Só em memória: nada do
    * atendimento fica guardado no aparelho.
+   *
+   * No `QueryClient`, e não num `useRef`: cada conversa tem o próprio
+   * compositor, e quem volta para tentar de novo precisa achar a mesma chave.
    */
-  const chaves = useRef(new Map<string, { chave: string; falhouEm: number }>());
+  const chaves = useRef(chavesDoCliente(qc));
 
   return useMutation({
     mutationFn: async (input: SendArgs) => {
@@ -95,6 +113,9 @@ export function useSendMessage() {
           ...(comMidia ? { timeoutMs: PRAZO_DO_ENVIO_DE_MIDIA_MS } : {}),
         });
       } catch (err) {
+        for (const [velha, { falhouEm }] of chaves.current) {
+          if (Date.now() - falhouEm >= REAPROVEITA_CHAVE_MS) chaves.current.delete(velha);
+        }
         chaves.current.set(identidade, { chave: idempotencyKey, falhouEm: Date.now() });
         throw err;
       }
@@ -188,6 +209,7 @@ export function useSendMessage() {
         );
       }
       showApiError(err);
+      aoFalhar?.(args);
     },
     onSettled: (_data, _err, args) => {
       qc.invalidateQueries({ queryKey: ["messages", args.conversation_id] });

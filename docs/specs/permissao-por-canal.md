@@ -72,6 +72,7 @@ O servidor lê como serviço (service role, sem RLS) em cerca de 960 pontos. Est
 - **Contatos:** `fn_contatos_vedados()` e a política restritiva `contacts.canal_vedado`. O contato que só conversou por conexões vedadas some da lista, da busca e da exportação de contatos de quem não as vê. Contato sem conversa, ou com conversa numa conexão que a pessoa vê, continua visível.
 - **Integrações (token `dsk_…`, MCP, módulos):** passam pelos mesmos handlers da tela (`listConversationsHandler`, `countConversationsHandler`, `getConversationHandler`, `listMessagesHandler`, `sendMessageHandler`).
   - Nunca listam, contam, abrem, leem o histórico nem enviam por conexão **privada** (404 de "não existe"). Conexão restrita continua visível a elas: restringir é sobre pessoas da equipe.
+  - **Exceção que o admin liga** (migration 9640): `channel_sessions.integracoes_leem`, em "Quem acessa esta conexão". Com ela, as integrações listam, contam, abrem e leem o histórico da conexão privada. Enviar continua recusado. Falso por padrão, e cai quando a conexão deixa de ser privada.
   - O motor do agente (`ai_agent` sem `api_token_id`) só chega à conversa pelo turno que atende nela, então lê o histórico e responde. Ele não enumera: listar e contar escondem a privada dele também.
 - **Auditoria do admin:** o registro `channel.private_admin_access` vale também na leitura das mensagens. Abrir pela lista da caixa de entrada lê só as mensagens, não o detalhe. O cabeçalho da conversa mostra ao admin o selo **"Conexão privada · acesso registrado"**.
 

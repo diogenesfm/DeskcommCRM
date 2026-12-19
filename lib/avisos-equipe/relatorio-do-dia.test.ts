@@ -5,6 +5,9 @@ import {
   cabecalhoDoRelatorio,
   dataDoRelatorio,
   esquemaDaLeitura,
+  inicioDaLeitura,
+  mandaRelatorio,
+  relatoriosDasMensagens,
   membroDoCabecalho,
   textoDoResumo,
 } from "@/lib/avisos-equipe/relatorio-do-dia";
@@ -96,5 +99,56 @@ describe("resumo e campos", () => {
     expect(e.safeParse({ c: { vendasValor: 3012.3, anamnese: true }, checklist: [], obs: null }).success).toBe(true);
     expect(e.safeParse({ c: { vendasValor: null, anamnese: null }, checklist: [{ item: "Bom dia", feito: true }], obs: null }).success).toBe(true);
     expect(e.safeParse({ c: { vendasValor: "3.012,30", anamnese: true }, checklist: [], obs: null }).success).toBe(false);
+  });
+});
+
+describe("o que a checagem lê", () => {
+  const agora = new Date("2026-12-19T12:00:00Z");
+  const horas = (d: Date) => (agora.getTime() - d.getTime()) / 3_600_000;
+
+  it("a primeira checagem traz 30 dias de histórico; as seguintes, as últimas 36 horas", () => {
+    expect(horas(inicioDaLeitura(null, agora))).toBe(30 * 24);
+    expect(horas(inicioDaLeitura("2026-12-18", agora))).toBe(36);
+  });
+  it("depois de dias parada, volta até a última checagem, com teto de 30 dias", () => {
+    expect(inicioDaLeitura("2026-12-11", agora).toISOString()).toBe("2026-12-11T00:00:00.000Z");
+    expect(horas(inicioDaLeitura("2026-01-01", agora))).toBe(30 * 24);
+  });
+
+  const pessoa = (id: string, nome: string) => ({ id, nome, apelido: id, telefone: "", campos_do_relatorio: [{}] });
+  const membros = [pessoa("ana", "Ana Luiza"), pessoa("filipi", "Filipi Viana"), pessoa("marcos", "Marcos Paulo")];
+  const msg = (id: string, body: string | null, created_at = "2026-12-18T20:10:34Z") => ({ id, body, created_at });
+
+  it("acha os relatórios da equipe no meio da conversa do grupo, como chegam de verdade", () => {
+    const achados = relatoriosDasMensagens(
+      [
+        msg("1", "📊 Relatório Filipi referentes aos dias – 17 e 18/12\n💵 Vendas (R$/nº): 1"),
+        msg("2", "Relatório diário\nLeads totais por dia 17/12"),
+        msg("3", "📊 *Relatório Ana Luiza – 18/12*\n🎯 Prospects: 45/45"),
+        msg("4", "*RELATÓRIO DO DIA · Clínica Elementus*\nSexta, 18/12/2026"),
+        msg("5", "📊 *Relatório Marcos – 16/12\n🎯 Prospects: 60/60", "2026-12-16T21:00:58Z"),
+        msg("6", null),
+      ],
+      membros,
+      TZ,
+    );
+    expect(achados.map((r) => [r.membro.id, r.data, r.msg.id])).toEqual([
+      ["filipi", "2026-12-18", "1"],
+      ["ana", "2026-12-18", "3"],
+      ["marcos", "2026-12-16", "5"],
+    ]);
+  });
+  it("mandou de novo no mesmo dia: vale o último", () => {
+    const achados = relatoriosDasMensagens(
+      [msg("1", "Relatório Ana – 18/12\nProspects: 40"), msg("2", "Relatório Ana – 18/12\nProspects: 45")],
+      membros,
+      TZ,
+    );
+    expect(achados.map((r) => r.msg.id)).toEqual(["2"]);
+  });
+  it("só falta quem tem campos de relatório no cadastro", () => {
+    expect(mandaRelatorio({ campos_do_relatorio: [{ chave: "prospects" }] })).toBe(true);
+    expect(mandaRelatorio({ campos_do_relatorio: [] })).toBe(false);
+    expect(mandaRelatorio({ campos_do_relatorio: null })).toBe(false);
   });
 });
