@@ -123,7 +123,7 @@ test("suporte mantém identidade, opera B e encerra sem misturar A; readonly/exp
    remoteSessions.set(sessionName,{name:sessionName,status:"STOPPED",engine:"NOWEB",
     config:{ignore:{status:true,broadcast:true,channels:true,groups:true}},me:null});
    const channel=await insert("channel_sessions",{organization_id:org,waha_session_name:sessionName,display_name:"Canal local",status:"STOPPED",webhook_secret_encrypted:"\\x00"});channels.push(channel);
-   const conv=await insert("conversations",{organization_id:org,contact_id:contact,channel_session_id:channel,status:"open",unread_count_for_assignee:2,last_message_at:new Date().toISOString(),last_message_preview:`Mensagem ${label}`});convs.push(conv);
+   const conv=await insert("conversations",{organization_id:org,contact_id:contact,channel_session_id:channel,status:"open",unread_count_for_assignee:2,last_inbound_at:new Date().toISOString(),awaiting_since:new Date().toISOString(),last_message_at:new Date().toISOString(),last_message_preview:`Mensagem ${label}`});convs.push(conv);
   }
   await insert("user_organizations",{organization_id:orgs[0],user_id:actor,role:"admin",accepted_at:new Date().toISOString()});
   const pa=await db.from("platform_admins").insert({user_id:actor,granted_by:actor,scope:"full",mfa_required:false,reason:"E2E local support"});if(pa.error)throw pa.error;

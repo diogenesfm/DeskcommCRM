@@ -53,6 +53,7 @@ const SEM_AREA: readonly EntradaSemArea[] = [
   // --- 1. Credencial, token, acesso, cobrança: dão ou tiram poder (spec 33, "Nunca há área").
   e("settings/api-tokens"), // tokens de API: um módulo não emite credencial
   e("settings/assinatura"), // cobrança
+  e("settings/chave-pix"), // para onde vai o dinheiro do cliente
   e("settings/art15"), // LGPD (acesso do titular)
   e("team/invite"), // convite: dá acesso a pessoas
   e("team/invites"),

@@ -35,6 +35,8 @@ import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { RetentionNotice } from "./RetentionNotice";
 import { CRMSidePanel } from "./CRMSidePanel";
+import { BarraDeAudio, FaixaDoAudio } from "./media/BarraDeAudio";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ModuloDaLateral } from "@/lib/inbox/modulos-da-lateral";
 import type { AbaDaPessoa } from "@/lib/inbox/abas-da-inbox";
 import type { Message as ConversationMensagem } from "@/lib/types/messaging";
@@ -812,6 +814,14 @@ function InboxNoEscopo({
       trocarSelecao(id);
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao]);
+  const nomeDaConversaAberta = selectedConversation
+    ? (nomeDoContato(selectedConversation.contacts) ?? selectedConversation.contacts?.phone_number ?? t("Conversa"))
+    : "";
+  const idDaConversaAberta = selectedConversation?.id ?? null;
+  const conversaDaBarra = useMemo(
+    () => (idDaConversaAberta ? { id: idDaConversaAberta, nome: nomeDaConversaAberta } : null),
+    [idDaConversaAberta, nomeDaConversaAberta],
+  );
   const handleVisibleChange = useCallback((ids: string[]) => setVisibleIds(ids), []);
   const fecharConversaAberta = useCallback(() => handleSelect(null), [handleSelect]);
   const abrirMaisAcoes = useCallback(
@@ -1135,6 +1145,8 @@ function InboxNoEscopo({
           colunas.lista,
         )}
       >
+        {/* No celular a lista ocupa a tela toda: a barra do áudio vem junto. */}
+        <FaixaDoAudio onAbrirConversa={handleSelect} className="md:hidden" />
         <InboxFilters
           acao={<BotaoIniciarConversa />}
           value={filterValue}
@@ -1308,6 +1320,7 @@ function InboxNoEscopo({
             </SheetContent>
           </Sheet>
         )}
+        <BarraDeAudio conversaAberta={conversaDaBarra} onAbrirConversa={handleSelect} />
         {selectedConversation ? (
           <>
             {/* `key`: trocar de conversa desmonta a confirmação de Fechar/Arquivar
@@ -1432,6 +1445,7 @@ function InboxNoEscopo({
               key={rascunhoVivo ? `rascunho:${rascunhoVivo.conversationId}` : `composer:${editor.versao}`}
               ref={composerRef}
               conversationId={conversaDoComposer}
+              grupo={selectedConversation?.is_group === true}
               suspenso={recuperando}
               rascunhoGuardado={editor.id === conversaDoComposer ? editor.rascunho : null}
               agendamentoLigado={

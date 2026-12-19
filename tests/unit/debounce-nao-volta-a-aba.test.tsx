@@ -91,6 +91,30 @@ describe("o debounce da busca não desfaz a troca de aba", () => {
     expect(atual.search).toBe("ana");
   });
 
+  it("o X limpa a busca na hora, preserva a aba e some com o campo vazio", () => {
+    let atual: Valor = { tab: "all", search: "", onlyUnread: false };
+    const onChange = vi.fn((next: Valor) => {
+      atual = next;
+    });
+    const { rerender } = render(<InboxFilters value={atual} onChange={onChange} />);
+    const campo = screen.getByLabelText(/Buscar conversas/i) as HTMLInputElement;
+    expect(screen.queryByRole("button", { name: "Limpar busca" })).toBeNull();
+
+    fireEvent.change(campo, { target: { value: "ana" } });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    rerender(<InboxFilters value={atual} onChange={onChange} />);
+    expect(atual.search).toBe("ana");
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+    expect(atual).toMatchObject({ tab: "all", search: "" });
+    rerender(<InboxFilters value={atual} onChange={onChange} />);
+    expect(campo.value).toBe("");
+    expect(document.activeElement).toBe(campo);
+    expect(screen.queryByRole("button", { name: "Limpar busca" })).toBeNull();
+  });
+
   it("CONTROLE: sem digitar nada, o debounce não dispara mudança nenhuma", () => {
     // Guarda de vacuidade: um efeito que propagasse a cada render manteria os dois
     // casos de cima verdes e encheria a lista de requisições iguais.

@@ -14,6 +14,7 @@ import { PaperPlaneTilt } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
 import { AttachmentPreviewDialog, type AttachmentPreviewHandle } from "@/components/inbox/composer/AttachmentPreviewDialog";
+import { ChavePixDialog } from "@/components/inbox/composer/ChavePixDialog";
 import { ContactPickerDialog } from "@/components/inbox/composer/ContactPickerDialog";
 import { AudioRecorder } from "@/components/inbox/composer/AudioRecorder";
 import { ReplyReviewPanel } from "@/components/inbox/composer/ReplyReviewPanel";
@@ -28,6 +29,7 @@ import {
 } from "@/components/inbox/composer/MentionMenu";
 import { resolveSlash, TemplateMenu } from "@/components/inbox/composer/TemplateMenu";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { useParticipantesDoGrupo } from "@/hooks/inbox/useParticipantesDoGrupo";
 import { useCreateNote } from "@/hooks/inbox/useCreateNote";
 import { useGruposDeRespostas, useMessageTemplates } from "@/hooks/inbox/useMessageTemplates";
 import { X } from "lucide-react";
@@ -60,6 +62,9 @@ import {
   type MencaoEscolhida,
 } from "@/lib/notifications/mentions";
 import { cn } from "@/lib/utils";
+import { mensagensDaChavePix } from "@/lib/messaging/chave-pix";
+import { CHAVE_DAS_MENCOES } from "@/lib/messaging/mencoes-de-grupo";
+import { corpoComMencoesDeGrupo, ehMencaoDeGrupo, idDaMencaoDeGrupo } from "@/lib/messaging/mencoes-no-envio";
 import { resolveSharedContact } from "@/lib/messaging/contact-card";
 import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import { type Recurso } from "@/lib/inbox/recursos";
@@ -205,6 +210,8 @@ interface Props {
    * Vem de fora porque é o `InboxLayout` que conhece o canal da conversa.
    */
   recusaNotaDeVoz?: boolean;
+  /** Conversa de grupo do WhatsApp: o `@` da resposta marca participantes. */
+  grupo?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
@@ -230,6 +237,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     usuarioId = null,
     onAbrirConversa,
     recusaNotaDeVoz = false,
+    grupo = false,
   },
   ref,
 ) {
@@ -289,12 +297,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [pendingEm, setPendingEm] = useState<"reply" | "note">(rascunhoGuardado?.modoDosArquivos ?? "reply");
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const [agendaAberta, setAgendaAberta] = useState(false);
+  const [pixAberto, setPixAberto] = useState(false);
   const [menuDismissed, setMenuDismissed] = useState(false);
   const [mode, setMode] = useState<"reply" | "note">(rascunhoGuardado?.modo ?? initialMode);
   useEffect(() => {
     if (!suspenso) return;
     setContactPickerOpen(false);
     setAgendaAberta(false);
+    setPixAberto(false);
   }, [suspenso]);
   /**
    * Menção de atendente (#2372) — e o motivo de ser quatro estados.
@@ -390,10 +400,22 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   // SÓ em nota: a menção é assunto interno, e uma menção no campo de resposta
   // sairia para o cliente como texto solto. A query roda enquanto a lista está
   // aberta — fechou o `@`, não há porque ir buscar os atendentes.
-  const gatilho = mode === "note" && !mencaoDispensada ? resolverMencao(text, caret) : null;
-  const membros = useAssignableMembers(gatilho !== null);
-  const opcoes = gatilho ? opcoesDeMencao(membros.data ?? [], gatilho.query, t) : [];
-  const mencaoAberta = gatilho !== null;
+  // Em GRUPO do WhatsApp a resposta também tem `@`: aí a lista é de participantes.
+  const marcaNoGrupo = mode === "reply" && grupo;
+  const gatilho = (mode === "note" || marcaNoGrupo) && !mencaoDispensada ? resolverMencao(text, caret) : null;
+  const membros = useAssignableMembers(gatilho !== null && !marcaNoGrupo);
+  const participantes = useParticipantesDoGrupo(conversationId, gatilho !== null && marcaNoGrupo);
+  const opcoes = !gatilho
+    ? []
+    : marcaNoGrupo
+      ? opcoesDeMencao(
+          (participantes.data ?? []).map((p) => ({ user_id: idDaMencaoDeGrupo(p.id), full_name: p.nome })),
+          gatilho.query,
+          t,
+        ).slice(0, 50)
+      : opcoesDeMencao(membros.data ?? [], gatilho.query, t);
+  // No grupo, sem ninguém para oferecer o `@` é texto comum: o Enter envia.
+  const mencaoAberta = gatilho !== null && (!marcaNoGrupo || opcoes.length > 0);
   const opcaoAtual = opcoes[mencaoIndice] ?? opcoes[0];
 
   useImperativeHandle(ref, () => ({
@@ -589,10 +611,11 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     // `contato` montado uma linha acima, e a MESMA `interpolateTemplate`. Só a
     // RESPOSTA passa por aqui: a nota interna não vai ao cliente e continua
     // levando o texto como escrito (fronteira do `janelaFechada`, #2744).
+    const marcadas = mode === "reply" && grupo ? corpoComMencoesDeGrupo(legivel, mencoes) : null;
     const corpo =
       mode === "note"
-        ? embutirMencoes(legivel, mencoes)
-        : interpolateTemplate(legivel, contato, instanteDoCompositor());
+        ? embutirMencoes(legivel, mencoes.filter((m) => !ehMencaoDeGrupo(m)))
+        : interpolateTemplate(marcadas?.body ?? legivel, contato, instanteDoCompositor());
 
     setText("");
     // #4148: o clique no "Enviar" deixa o foco no BOTÃO, e este mesmo commit o
@@ -612,32 +635,37 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     // texto puro (com homônimos, avisando os dois).
     const mencoesEnviadas = mencoes;
 
+    const restaurarMencoes = () => {
+      // Na FRENTE das atuais: o texto enviado volta antes do novo, e o
+      // `embutirMencoes` pareia ocorrência e escolha por ordem.
+      const restaurado = restaurar(taRef.current?.value ?? "");
+      setMencoes((atual) =>
+        podarMencoes(restaurado, [
+          // Sem `inicio`: o texto restaurado passou pelas edições feitas
+          // DURANTE o envio, e a posição guardada não acompanha esse
+          // texto. Sem posição a poda volta a decidir por presença e a
+          // ordem é a de escolha — o contrato de antes da #2463.
+          ...mencoesEnviadas.map(({ id, nome }) => ({ id, nome })),
+          ...atual.filter((m) => !mencoesEnviadas.includes(m)),
+        ]),
+      );
+    };
+    // Só depois de gravar, e só as escolhas DESTE envio — a lista pode já
+    // ter a menção do PRÓXIMO, escolhida enquanto este ainda estava no ar
+    // (`mencoesEnviadas`): zerar tudo apagava a escolha dela, e o texto
+    // seguinte sairia puro (com homônimos, avisando os dois).
+    const soltarMencoes = () =>
+      setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m)));
+
     if (mode === "note") {
       createNote.mutate(
         { conversation_id: conversationId, body: corpo },
         {
           onError: () => {
             restoreOnError();
-            // Na FRENTE das atuais: o texto enviado volta antes do novo, e o
-            // `embutirMencoes` pareia ocorrência e escolha por ordem.
-            const restaurado = restaurar(taRef.current?.value ?? "");
-            setMencoes((atual) =>
-              podarMencoes(restaurado, [
-                // Sem `inicio`: o texto restaurado passou pelas edições feitas
-                // DURANTE o envio, e a posição guardada não acompanha esse
-                // texto. Sem posição a poda volta a decidir por presença e a
-                // ordem é a de escolha — o contrato de antes da #2463.
-                ...mencoesEnviadas.map(({ id, nome }) => ({ id, nome })),
-                ...atual.filter((m) => !mencoesEnviadas.includes(m)),
-              ]),
-            );
+            restaurarMencoes();
           },
-          // Só depois de gravar, e só as escolhas DESTA nota — a lista pode já
-          // ter a menção da PRÓXIMA, escolhida enquanto esta ainda estava no ar
-          // (`mencoesEnviadas`): zerar tudo apagava a escolha dela, e a nota
-          // seguinte sairia como texto puro (com homônimos, avisando os dois).
-          onSuccess: () =>
-            setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m))),
+          onSuccess: soltarMencoes,
         },
       );
       return;
@@ -648,9 +676,11 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         body: corpo,
         type: "text",
         ...(respondendo ? { reply_to_message_id: respondendo.id } : {}),
+        ...(marcadas?.mentions.length ? { metadata: { [CHAVE_DAS_MENCOES]: marcadas.mentions } } : {}),
       },
       {
         onSuccess: () => {
+          soltarMencoes();
           // A citação vale para UMA mensagem. Mantê-la depois do envio faria a
           // próxima frase sair citando algo que o atendente já respondeu.
           onCancelarResposta?.();
@@ -668,6 +698,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         // sozinha mandava transferir uma conversa que já é de quem está aqui.
         onError: (erro) => {
           restoreOnError();
+          restaurarMencoes();
           // #4787: a citada foi apagada DEPOIS de escolhida. O servidor recusou
           // (`citacao_apagada`) — e a citação não tem como ficar: sem tirá-la,
           // todo Enter seguinte levaria a mesma recusa e a resposta ficaria
@@ -1137,6 +1168,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           opcoes={opcoes}
           indice={opcaoAtual ? opcoes.indexOf(opcaoAtual) : 0}
           onPick={escolherMencao}
+          grupo={marcaNoGrupo}
         />
         {/* O AVISO DO RASCUNHO SUGERIDO (issue #1611) — acima dos modos, sempre
             que a resposta está liberada. Nada aqui envia: a faixa só diz de onde
@@ -1288,6 +1320,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             disabled={respostaBarrada}
             onPick={escolherArquivos}
             onPickContact={mode === "reply" ? () => setContactPickerOpen(true) : undefined}
+            onPix={mode === "reply" ? () => setPixAberto(true) : undefined}
             onAgendar={agendamentoLigado && mode === "reply" ? () => setAgendaAberta(true) : undefined}
           />
           {mode === "reply" && (
@@ -1494,6 +1527,23 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           void enviarAnexos(caption);
         }}
       />
+      {pixAberto && !suspenso && (
+        <ChavePixDialog
+          onFechar={() => setPixAberto(false)}
+          enviando={send.isPending}
+          onEnviar={async (pix) => {
+            try {
+              // Uma depois da outra: a chave sozinha tem de chegar por último.
+              for (const body of mensagensDaChavePix(pix)) {
+                await send.mutateAsync({ conversation_id: conversationId, type: "text", body });
+              }
+              setPixAberto(false);
+            } catch {
+              // O envio que falhou já mostrou o motivo.
+            }
+          }}
+        />
+      )}
       <ContactPickerDialog
         open={!suspenso && contactPickerOpen}
         onOpenChange={setContactPickerOpen}

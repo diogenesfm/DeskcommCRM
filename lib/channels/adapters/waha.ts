@@ -315,6 +315,12 @@ export const wahaAdapter: ChannelAdapter = {
     return client.listarGrupos(input.sessionRef);
   },
 
+  async listGroupParticipants(input: { sessionRef: string; groupChatId: string }) {
+    const client = getWahaClient();
+    if (!client) throw new Error("waha_not_configured");
+    return client.participantesDoGrupo(input.sessionRef, input.groupChatId);
+  },
+
   async setGroupIntake(input: { sessionRef: string; receive: boolean }) {
     const client = getWahaClient();
     if (!client) return false;
@@ -440,6 +446,7 @@ export const wahaAdapter: ChannelAdapter = {
         // A citação é enfeite da conversa, nunca condição de envio: quando não
         // há, o envio segue igual. Ver `OutboundEnvelope.replyToExternalId`.
         envelope.replyToExternalId ? idCompletoDaMensagem(envelope.replyToExternalId, to) : null,
+        ...(envelope.mentions?.length ? [envelope.mentions] : []),
       );
     }
 

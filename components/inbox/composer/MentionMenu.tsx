@@ -91,15 +91,17 @@ interface Props {
   opcoes: OpcaoDeMencao[];
   indice: number;
   onPick: (opcao: OpcaoDeMencao) => void;
+  /** Marcar gente do grupo do WhatsApp, e não atendentes na nota. */
+  grupo?: boolean;
 }
 
-export function MentionMenu({ open, opcoes, indice, onPick }: Props) {
+export function MentionMenu({ open, opcoes, indice, onPick, grupo = false }: Props) {
   const t = useT();
   if (!open) return null;
   return (
     <div
       role="listbox"
-      aria-label={t("Atendentes para mencionar")}
+      aria-label={grupo ? t("Participantes para marcar") : t("Atendentes para mencionar")}
       className="absolute bottom-14 left-3 z-30 max-h-64 w-72 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg"
     >
       {opcoes.length === 0 ? (

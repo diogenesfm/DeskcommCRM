@@ -18,7 +18,11 @@ import {
   type ChatIdentity,
   type WahaPayload,
 } from "@/lib/waha/ingest";
+import { mencoesDoGrupo, remetenteDoGrupo } from "@/lib/waha/ingest";
 import { chatIdFromWaMessageId } from "@/lib/waha/message-id";
+import { idCurtoDeGrupo } from "@/lib/grupos/id-curto";
+import { CHAVE_DAS_MENCOES } from "@/lib/messaging/mencoes-de-grupo";
+import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
 export type MediaStatus = "pendente" | "fora_do_escopo";
 
@@ -35,7 +39,14 @@ export interface LinhaDeMensagemImportada {
    * `importacao_id` é posto pela rodada (não por este mapeador): diz que a linha
    * veio DESTA importação, para a página refeita não a contar como existente.
    */
-  metadata: { historico_importado: "true"; media_status?: MediaStatus; importacao_id?: string };
+  metadata: {
+    historico_importado: "true";
+    media_status?: MediaStatus;
+    importacao_id?: string;
+    /** Só em grupo: quem escreveu e quem foi mencionado, como no caminho ao vivo. */
+    group_sender?: RemetenteDeGrupo;
+    mentions?: RemetenteDeGrupo[];
+  };
   organization_id: string;
   conversation_id: string;
   channel_session_id: string;
@@ -58,6 +69,11 @@ function statusDeMidia(tipo: string): MediaStatus | null {
   return null;
 }
 
+/** Mensagem de grupo, pelo próprio id (`<fromMe>_<grupo>@g.us_<id>[_<participante>]`). */
+export function ehDeGrupo(p: WahaPayload): boolean {
+  return p.id?.includes("@g.us_") === true;
+}
+
 export function mapearMensagemDoAcervo(
   p: WahaPayload,
   ctx: ContextoDaImportacao,
@@ -65,7 +81,11 @@ export function mapearMensagemDoAcervo(
   const saida = p.fromMe === true;
   const tipo = resolveMessageType(p);
   const midia = statusDeMidia(tipo);
-  const externalId = saida ? externalIdDeSaida(p) : externalIdDeEntrada(p);
+  // O ao vivo grava o id INTEIRO da mensagem de grupo, nas duas direções.
+  const grupo = ehDeGrupo(p);
+  const externalId = saida && !grupo ? externalIdDeSaida(p) : externalIdDeEntrada(p);
+  const autor = grupo && !saida ? remetenteDoGrupo(p) : null;
+  const mencoes = grupo ? mencoesDoGrupo(p) : [];
   if (!externalId) throw new Error("mensagem do acervo sem id");
   return {
     external_id: externalId,
@@ -81,6 +101,8 @@ export function mapearMensagemDoAcervo(
     metadata: {
       historico_importado: "true",
       ...(midia ? { media_status: midia } : {}),
+      ...(autor ? { group_sender: autor } : {}),
+      ...(mencoes.length > 0 ? { [CHAVE_DAS_MENCOES]: mencoes } : {}),
     },
     organization_id: ctx.orgId,
     conversation_id: ctx.conversationId,
@@ -100,6 +122,8 @@ export function mapearMensagemDoAcervo(
 export function candidatosDeExternalId(p: WahaPayload): string[] {
   const id = p.id;
   if (!id) return [];
+  // Grupo: o inteiro (eco do celular, recebida) e o curto (o que o envio do CRM grava).
+  if (ehDeGrupo(p)) return [...new Set([id, idCurtoDeGrupo(id)])];
   const bare = externalIdDeSaida(p) as string;
   const lista: string[] = [];
   if (p.fromMe === true) {

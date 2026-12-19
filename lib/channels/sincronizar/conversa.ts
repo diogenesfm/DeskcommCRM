@@ -4,7 +4,7 @@
  * Faz duas coisas, nesta ordem:
  *   1. Etiquetas: relê as etiquetas do chat no WhatsApp Business e troca as que
  *      vieram de lá (`./etiquetas.ts`). Etiqueta criada no CRM fica.
- *   2. Mensagens antigas (só conversa 1:1): cria uma importação do histórico SÓ
+ *   2. Mensagens antigas (individual ou grupo ligado): cria uma importação do histórico SÓ
  *      deste chat (`importacoes_de_historico.chat_id`), 365 dias, e anda as
  *      rodadas aqui mesmo até o prazo. O que sobrar o cron termina. Mensagem que
  *      já existe é reconhecida pelo `external_id` e não entra de novo.
@@ -28,7 +28,7 @@ const TETO_DA_CONVERSA = { conversas: 1, mensagens: 300, chamadas: 20 };
 
 export type ResultadoDasMensagens =
   | { status: "concluida" | "rodando" | "erro"; gravadas: number }
-  | { status: "acervo_desligado" | "grupo" | "ocupado" };
+  | { status: "acervo_desligado" | "ocupado" };
 
 export type ResultadoDaSincronizacao =
   | { ok: true; etiquetas: "ok" | "falhou"; mensagens: ResultadoDasMensagens }
@@ -118,7 +118,6 @@ export async function sincronizarConversaComWhatsapp(
     });
   }
 
-  if (conversa.is_group) return { ok: true, etiquetas, mensagens: { status: "grupo" } };
   if (!destino.guardarHistorico) return { ok: true, etiquetas, mensagens: { status: "acervo_desligado" } };
 
   const { data: criada, error: erroAoCriar } = await admin

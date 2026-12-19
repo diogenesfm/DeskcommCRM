@@ -48,6 +48,7 @@ function makeSupabase(resolve: Resolver, cap: Captures) {
         return chain;
       },
       eq: () => chain,
+      not: () => chain,
       is: () => chain,
       in: () => chain,
       lte: () => chain,

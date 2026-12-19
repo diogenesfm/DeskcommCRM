@@ -185,6 +185,8 @@ test.describe("Inbox — quem manda nesta conversa", () => {
         last_message_preview: "Oi, queria saber o preço",
         last_message_at: new Date().toISOString(),
         last_inbound_at: new Date().toISOString(),
+        // Em produção quem preenche é fn_mark_conversation_message; a Fila só mostra quem espera.
+        awaiting_since: new Date().toISOString(),
       })
       .select("id")
       .single();
@@ -417,7 +419,7 @@ test.describe("Inbox — quem manda nesta conversa", () => {
     const abaFila = page.getByRole("tab", { name: /Fila/i }).first();
     // O badge mostra só as NÃO LIDAS (categorias de contato); quem conta a lista
     // é o total, na dica da aba.
-    await expect(abaFila).toHaveAttribute("title", /^[1-9]\d* conversas? no total$/, { timeout: 30_000 });
+    await expect(abaFila).toHaveAttribute("title", /^[1-9]\d* conversas? aguardando resposta$/, { timeout: 30_000 });
 
     // Abrindo, a tela diz que ninguém está no comando — nem pessoa, nem automático.
     await naFila.click();

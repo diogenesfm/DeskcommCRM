@@ -77,6 +77,7 @@ import {
   ehReacao,
   notifyNameOf,
   parseChatId,
+  remetenteDoGrupo,
   resolveMessageType,
   type WahaPayload,
 } from "@/lib/waha/ingest";
@@ -519,6 +520,13 @@ export async function rodarUmaRodada(
         let ignorada = false;
         // Identidades desta conversa já conferidas na trava de apagamento (por rodada).
         const conferidas = new Set<string>();
+        // GRUPO (só na importação de uma conversa): a conversa já existe, quem a criou
+        // foi o grupo ligado. Nada de contato por participante, e a trava de
+        // apagamento vale por MENSAGEM (o autor), não pelo chat: por isso dispensa a
+        // passada de conferência.
+        const grupo = conversa.chatId.endsWith("@g.us");
+        const autoresApagados = new Map<string, boolean>();
+        if (grupo) cursor.conferida = true;
         // Chat @lid: o telefone pode não vir em mensagem nenhuma do acervo, e quem
         // foi apagado só com telefone voltaria pelo lid. O canal resolve, uma vez.
         // `null` é "o canal ainda não sabe" (a tabela do lid enche com o uso) e
@@ -609,7 +617,13 @@ export async function rodarUmaRodada(
             else if (!dentroDoFim(p)) desta.ignoradas += 1;
             else validas.push(p);
           }
-          if (validas.length > 0 && (await titularApagadoNaPagina(admin, imp, conversa.chatId, telefoneDoChat, validas, conferidas))) {
+          if (grupo && validas.length > 0) {
+            const antes = validas.length;
+            const permitidas = await semAutoresApagados(admin, imp, validas, autoresApagados);
+            validas.splice(0, antes, ...permitidas);
+            desta.ignoradas += antes - permitidas.length;
+          }
+          if (!grupo && validas.length > 0 && (await titularApagadoNaPagina(admin, imp, conversa.chatId, telefoneDoChat, validas, conferidas))) {
             // Marca criada depois da passada de conferência: daqui em diante, nada.
             desta.ignoradas += validas.length;
             break;
@@ -618,8 +632,9 @@ export async function rodarUmaRodada(
             // `so_crm` nunca cria ficha (quem cria é `fn_upsert_wa_contact`, no `todos`):
             // acha só a conversa do contato que já tem ficha.
             const ficha = fichaDaConversa;
-            alvo ??=
-              escopo === "so_crm"
+            alvo ??= grupo
+              ? await conversaDoGrupo(admin, imp, conversa.chatId)
+              : escopo === "so_crm"
                 ? ficha
                   ? { contactId: ficha.contactId, conversationId: await garantirConversaDoContato(admin, imp, ficha.contactId, conversa.ultimaEm) }
                   : null
@@ -739,6 +754,61 @@ async function titularApagadoNaPagina(
     conferidas.add(chave);
   }
   return false;
+}
+
+/**
+ * As mensagens de grupo, menos as de quem foi apagado a pedido (LGPD). A mesma
+ * pergunta da conversa individual, por autor e uma vez por pessoa; erro para a
+ * rodada (falha fechada), pelo mesmo motivo.
+ */
+async function semAutoresApagados(
+  admin: SupabaseClient,
+  imp: Importacao,
+  mensagens: WahaPayload[],
+  vistos: Map<string, boolean>,
+): Promise<WahaPayload[]> {
+  const ficam: WahaPayload[] = [];
+  for (const p of mensagens) {
+    const autor = p.fromMe === true ? null : remetenteDoGrupo(p);
+    if (!autor || (!autor.phone && !autor.lid)) {
+      ficam.push(p);
+      continue;
+    }
+    const chave = `${autor.phone ?? ""}|${autor.lid ?? ""}`;
+    if (!vistos.has(chave)) {
+      const { data: apagado, error } = await admin.rpc("fn_titular_apagado_a_pedido" as never, {
+        p_org: imp.organization_id,
+        p_telefone: autor.phone,
+        p_lid: autor.lid,
+      } as never);
+      if (error) throw new Error(`fn_titular_apagado_a_pedido: ${mensagemDeErro(error)}`);
+      if (typeof apagado !== "boolean") throw new Error("fn_titular_apagado_a_pedido: resposta sem booleano");
+      vistos.set(chave, apagado);
+    }
+    if (!vistos.get(chave)) ficam.push(p);
+  }
+  return ficam;
+}
+
+/** A conversa que o grupo LIGADO já tem. Grupo desligado ou sem conversa: nada a gravar. */
+async function conversaDoGrupo(
+  admin: SupabaseClient,
+  imp: Importacao,
+  chatId: string,
+): Promise<{ contactId: string; conversationId: string } | null> {
+  const { data, error } = await admin
+    .from("channel_session_groups")
+    .select("contact_id, conversation_id")
+    .eq("organization_id", imp.organization_id)
+    .eq("channel_session_id", imp.channel_session_id)
+    .eq("group_chat_id", chatId)
+    .eq("enabled", true)
+    .maybeSingle();
+  if (error) throw new Error(`grupo_leitura: ${mensagemDeErro(error)}`);
+  const g = data as { contact_id: string | null; conversation_id: string | null } | null;
+  return g?.contact_id && g.conversation_id
+    ? { contactId: g.contact_id, conversationId: g.conversation_id }
+    : null;
 }
 
 /**
