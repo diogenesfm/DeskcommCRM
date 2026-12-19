@@ -41,16 +41,38 @@ export function respondidaPeloCelular(c: FatosDaRespostaPeloCelular): boolean {
 }
 
 /**
- * Aplica, NA MESMA consulta, o corte da Fila: só conversas que ainda aguardam
- * resposta. Lista, contador e posição chamam esta função, para a aba, o número
- * dela e a posição que o cliente ouve contarem o mesmo conjunto.
+ * "Esta conversa espera uma resposta nossa?" — a régua da Fila, inteira:
+ *   - `awaiting_since` preenchido: alguém de fato escreveu (ou a conversa foi
+ *     posta na fila). Conversa aberta em que o cliente nunca falou não espera
+ *     ninguém, e eram 708 das 1.516 da Fila em 18/12/2026;
+ *   - a última fala não é nossa, dada pelo celular;
+ *   - não é grupo: em grupo ninguém "responde" a conversa, e todo grupo sem dono
+ *     ficava na Fila para sempre. Quem filtra "só grupos" continua a vê-los.
  */
-export function soQuemAguardaResposta<Q>(consulta: Q): Q {
+export function aguardaResposta(
+  c: FatosDaRespostaPeloCelular & { awaiting_since?: string | null; is_group?: boolean | null },
+  opcoes: { grupos?: boolean } = {},
+): boolean {
+  if (c.is_group && !opcoes.grupos) return false;
+  return Boolean(c.awaiting_since) && !respondidaPeloCelular(c);
+}
+
+/**
+ * Aplica, NA MESMA consulta, o corte da Fila (espelho de `aguardaResposta`): só
+ * conversas que ainda aguardam resposta. Lista, contador e posição chamam esta
+ * função, para a aba, o número dela e a posição que o cliente ouve contarem o
+ * mesmo conjunto.
+ */
+export function soQuemAguardaResposta<Q>(consulta: Q, opcoes: { grupos?: boolean } = {}): Q {
   // Sem `Q extends { eq(...): Q }` de propósito: com o construtor do PostgREST
   // essa restrição recursiva estoura o TypeScript (TS2589, "excessively deep").
   // Todo construtor de consulta do supabase-js tem `.eq` que devolve o próprio tipo.
-  return (consulta as unknown as { eq(coluna: string, valor: boolean): Q }).eq(
-    COLUNA_RESPONDIDA_PELO_CELULAR,
-    false,
-  );
+  type Consulta = {
+    eq(coluna: string, valor: boolean): Consulta;
+    not(coluna: string, operador: "is", valor: null): Consulta;
+  };
+  const q = (consulta as unknown as Consulta)
+    .eq(COLUNA_RESPONDIDA_PELO_CELULAR, false)
+    .not("awaiting_since", "is", null);
+  return (opcoes.grupos ? q : q.eq("is_group", false)) as unknown as Q;
 }

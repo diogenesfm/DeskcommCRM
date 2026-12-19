@@ -18,7 +18,7 @@ import { ArrowsClockwise } from "@/lib/ui/icons";
 
 type Mensagens =
   | { status: "concluida" | "rodando" | "erro"; gravadas: number }
-  | { status: "acervo_desligado" | "grupo" | "ocupado" };
+  | { status: "acervo_desligado" | "ocupado" };
 
 export function ItensDeSincronizacao({ conversationId }: { conversationId: string }) {
   const t = useT();
@@ -35,8 +35,6 @@ export function ItensDeSincronizacao({ conversationId }: { conversationId: strin
         return t("As etiquetas foram atualizadas, mas a busca das mensagens antigas parou por um erro.");
       case "acervo_desligado":
         return t("Etiquetas atualizadas. Para trazer mensagens antigas, ligue 'Guardar o histórico' na conexão.");
-      case "grupo":
-        return t("Etiquetas atualizadas. Mensagens antigas de grupo não são importadas.");
       case "ocupado":
         return t("Etiquetas atualizadas. Já há uma importação de histórico andando neste número; tente de novo quando ela terminar.");
     }

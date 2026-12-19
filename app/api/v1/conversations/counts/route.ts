@@ -148,6 +148,20 @@ export function placarDasLinhas(resposta: {
   };
 }
 
+/** Soma as mensagens por ler das conversas, separando o que é de grupo. */
+export function somarNaoLidas(
+  linhas: ReadonlyArray<{ is_group?: boolean | null; unread_count_for_assignee?: number | null }> | null,
+): { total: number; grupos: number } {
+  let total = 0;
+  let grupos = 0;
+  for (const l of linhas ?? []) {
+    const n = l.unread_count_for_assignee ?? 0;
+    total += n;
+    if (l.is_group) grupos += n;
+  }
+  return { total, grupos };
+}
+
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const supabase = await createClient();
@@ -223,7 +237,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   ) => {
     let q = supabase
       .from("conversations")
-      .select("id", selecao)
+      .select("id, is_group, unread_count_for_assignee", selecao)
       .eq("organization_id", org);
     if (idsDesativados.length > 0) q = q.not("channel_session_id", "in", `(${idsDesativados.join(",")})`);
     for (const [coluna, valor] of filtrosDaAba) q = q.eq(coluna, valor);
@@ -300,7 +314,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   // seria um badge contando o pessoal de outra pessoa.
   const pessoaisVisiveis = await idsDeContatosPessoaisVisiveis(supabase, org, user.id);
 
-  const [fila, automatico, mine, all, closed, archived, pessoal, spam, parceiros] = await Promise.all([
+  const [fila, automatico, mine, all, closed, archived, pessoal, spam, parceiros, comNaoLidas] = await Promise.all([
     // A FILA DEIXOU DE SER "sem dono + status de espera".
     //
     // Aquele par contava como trabalho humano pendente tudo que o robô estava
@@ -385,6 +399,12 @@ export async function GET(req: NextRequest): Promise<Response> {
       ),
       comandosFila,
     ),
+    // O TOTAL DE MENSAGENS NÃO LIDAS (o número vermelho do menu): soma das linhas
+    // que a aba "Todas" mostra com algo por ler. Poucas linhas por natureza; o
+    // teto é o do PostgREST.
+    consultaCom({})
+      .gt("unread_count_for_assignee", 0)
+      .limit(1000),
   ]);
 
   // ─── A CONTAGEM POR FILA (#3876) ──────────────────────────────────────────
@@ -434,7 +454,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     archived.error ??
     pessoal.error ??
     spam.error ??
-    parceiros.error;
+    parceiros.error ??
+    comNaoLidas.error;
   if (firstErr) {
     return fail("internal_error", firstErr.message, 500, { requestId });
   }
@@ -475,6 +496,8 @@ export async function GET(req: NextRequest): Promise<Response> {
       /** Categorias de contato: as abas Spam e Parceiros (opcionais na tela, cache antigo). */
       spam: spam.count ?? 0,
       parceiros: parceiros.count ?? 0,
+      /** MENSAGENS (não conversas) por ler, separadas em individuais e de grupo. */
+      mensagens_nao_lidas: somarNaoLidas(comNaoLidas.data),
       /**
        * Quantas conversas ESPERAM gente em cada fila (#3876), por id de setor.
        * Vem vazio quando a organização não tem fila — e é o que o seletor do

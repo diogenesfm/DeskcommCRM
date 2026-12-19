@@ -1363,6 +1363,8 @@ export const AUDIT_ACTIONS = [
   // A assinatura do emissor (#2066, PR #2079): quem ligou ou desligou o nome de
   // quem fala nas mensagens ao cliente, e com que nome a IA passou a assinar.
   "settings.message_signature_updated",
+  // A chave Pix da empresa: para onde vai o dinheiro do cliente. Guarda a anterior e a nova.
+  "settings.pix_key_updated",
   "settings.category_colors_updated",
 
   // A identidade da Página/WABA que a Meta exige no Purchase de clique-para-WhatsApp

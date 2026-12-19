@@ -104,6 +104,8 @@ function bancoDeMentira() {
   const tabelasTocadas: string[] = [];
   /** As fichas (`contacts`) que a consulta do escopo `so_crm` enxerga. */
   const fichas: Linha[] = [];
+  /** Os grupos ligados (`channel_session_groups`). */
+  const grupos: Linha[] = [];
   let falhaNasFichas: string | null = null;
   /** Telefones (canônicos) e lids marcados como apagados a pedido; `falhaNaMarca` simula erro na pergunta. */
   const apagados = new Set<string>();
@@ -181,6 +183,17 @@ function bancoDeMentira() {
             const linha = id ? conversations.get(id) : undefined;
             return { data: linha ? { last_outbound_at: (linha.last_outbound_at as string | undefined) ?? null } : null, error: null };
           },
+        };
+        return { select: () => q };
+      }
+      if (tabela === "channel_session_groups") {
+        const filtros: Array<[string, unknown]> = [];
+        const q = {
+          eq: (c: string, v: unknown) => (filtros.push([c, v]), q),
+          maybeSingle: async () => ({
+            data: grupos.find((l) => filtros.every(([c, v]) => l[c] === v)) ?? null,
+            error: null,
+          }),
         };
         return { select: () => q };
       }
@@ -266,6 +279,7 @@ function bancoDeMentira() {
     tabelasTocadas,
     apagados,
     fichas,
+    grupos,
     falharNasFichas(msg: string) {
       falhaNasFichas = msg;
     },
@@ -350,6 +364,56 @@ beforeEach(() => {
   avisos.resumo.mockReset();
   avisos.fechar.mockReset();
   acervoPadrao();
+});
+
+describe("rodarUmaRodada: uma conversa de GRUPO", () => {
+  const G = "120363000000000001@g.us";
+  const ANA = "222222222222222";
+  const acervo = () => [
+    { id: `false_${G}_G1_${ANA}@lid`, from: G, participant: `${ANA}@lid`, fromMe: false, body: "oi", timestamp: agora - 3 * DIA, _data: { pushName: "Ana", key: { participantAlt: "5511900000009@s.whatsapp.net" } } },
+    { id: `true_${G}_G2_333333333333333@lid`, from: G, participant: "333333333333333@lid", fromMe: true, body: "do CRM", timestamp: agora - 2 * DIA },
+    { id: `true_${G}_G3`, from: G, fromMe: true, body: "do celular", timestamp: agora - DIA },
+  ];
+  const ligado = { organization_id: ORG, channel_session_id: SESSAO, group_chat_id: G, enabled: true, contact_id: "ct-g", conversation_id: "cv-g" };
+
+  it("grava na conversa do grupo, com o autor, sem criar contato e sem repetir o que o CRM enviou", async () => {
+    canal.mensagens[G] = acervo();
+    const db = bancoDeMentira();
+    db.grupos.push(ligado);
+    db.messages.push({ organization_id: ORG, external_id: "G2", conversation_id: "cv-g" });
+    novaImportacao(db, { chat_id: G });
+
+    expect(await rodarUmaRodada(db.admin as never, IMP, SEM_TETO)).toEqual({ status: "concluida", gravadas: 2, existentes: 1 });
+    const novas = db.messages.slice(1);
+    expect(novas.map((m) => [m.external_id, m.conversation_id, m.contact_id])).toEqual([
+      [`false_${G}_G1_${ANA}@lid`, "cv-g", "ct-g"],
+      [`true_${G}_G3`, "cv-g", "ct-g"],
+    ]);
+    expect(novas[0]!.metadata).toMatchObject({
+      historico_importado: "true",
+      group_sender: { name: "Ana", lid: ANA, phone: "+5511900000009" },
+    });
+    expect(db.rpcs.some((x) => x.fn.startsWith("fn_upsert"))).toBe(false);
+  });
+
+  it("quem foi apagado a pedido não volta pelo histórico do grupo", async () => {
+    canal.mensagens[G] = acervo();
+    const db = bancoDeMentira();
+    db.grupos.push(ligado);
+    db.apagados.add(ANA);
+    novaImportacao(db, { chat_id: G });
+    await rodarUmaRodada(db.admin as never, IMP, SEM_TETO);
+    expect(db.messages.map((m) => m.body)).toEqual(["do CRM", "do celular"]);
+  });
+
+  it("grupo desligado não grava nada", async () => {
+    canal.mensagens[G] = acervo();
+    const db = bancoDeMentira();
+    db.grupos.push({ ...ligado, enabled: false });
+    novaImportacao(db, { chat_id: G });
+    await rodarUmaRodada(db.admin as never, IMP, SEM_TETO);
+    expect(db.messages).toHaveLength(0);
+  });
 });
 
 describe("rodarUmaRodada", () => {

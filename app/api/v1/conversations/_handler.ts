@@ -328,7 +328,7 @@ export async function listConversationsHandler(
   // pelo celular fora do CRM, não está esperando ninguém (migration 9636). Vale
   // para as duas portas da Fila (`comando` e o legado `assigned_to=unassigned`),
   // pela mesma régua do contador e da posição (`soQuemAguardaResposta`).
-  if (isQueue) query = soQuemAguardaResposta(query);
+  if (isQueue) query = soQuemAguardaResposta(query, { grupos: q.is_group === "true" });
   // Depois do `status` de propósito: pedir um status terminal E `exclude_finished`
   // é contradição, e a resposta certa para uma contradição é lista vazia — não
   // um dos dois lados escolhido em silêncio.

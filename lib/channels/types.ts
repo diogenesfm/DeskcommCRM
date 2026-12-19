@@ -296,6 +296,8 @@ export interface OutboundEnvelope extends ChannelTenantScope {
    * store ligado. Canal que não marca leitura ignora o campo.
    */
   readExternalIds?: string[];
+  /** Quem a mensagem de grupo marca, no endereço do canal. O texto já leva o `@<id>`. */
+  mentions?: string[];
 }
 
 /**
@@ -680,6 +682,12 @@ export interface ChannelAdapter {
 
   /** Grupos do número. Ausente = o canal não lista grupos. */
   listGroups?(input: { sessionRef: string }): Promise<ChannelGroup[]>;
+
+  /** Quem está no grupo. Ausente = o canal não lista participantes. */
+  listGroupParticipants?(input: {
+    sessionRef: string;
+    groupChatId: string;
+  }): Promise<Array<{ id: string; phone: string | null }>>;
 
   /** Liga/desliga o recebimento de grupos na sessão; `true` só com a troca confirmada. */
   setGroupIntake?(input: { sessionRef: string; receive: boolean }): Promise<boolean>;
