@@ -443,16 +443,17 @@ describe("gravarCanalOficial — o metadataExtra também vale na reconexão (#40
     expect((await gravar({ meta_coexistencia: true })).status).toBe(200);
     expect(db.linhas[0]?.metadata).toEqual({
       ai_gate: "pre_go_live",
+      meta_conectado_em: expect.any(String),
       meta_registro_pin_cifrado: "pin-velho",
       meta_coexistencia: true,
     });
   });
 
-  it("reconexão sem metadataExtra não toca no metadata", async () => {
+  it("reconexão sem metadataExtra só marca a hora da conexão, e mantém o resto do metadata", async () => {
     const db = makeDb({ sessions: [canalOficial({ metadata: { ai_gate: "pre_go_live" } })] });
     await gravar();
-    expect(patchDe(db, 0)).not.toHaveProperty("metadata");
-    expect(db.linhas[0]?.metadata).toEqual({ ai_gate: "pre_go_live" });
+    // A hora separa aviso de desconexão velho, que a Meta reentrega por dias.
+    expect(db.linhas[0]?.metadata).toEqual({ ai_gate: "pre_go_live", meta_conectado_em: expect.any(String) });
   });
 });
 

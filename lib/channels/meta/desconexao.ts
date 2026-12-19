@@ -7,6 +7,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { nomeDoCanal } from "@/lib/channels/estado";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { idiomaDoAviso } from "@/lib/i18n/idioma-do-aviso";
 import { logger } from "@/lib/logger";
@@ -98,7 +99,7 @@ export async function aplicarAccountUpdate(
         admin,
         canal,
         { reachable: true, status: "FAILED", detail: MOTIVO_DESCONECTADO_PELA_META },
-        canal.display_name ?? canal.phone_number ?? "WhatsApp",
+        nomeDoCanal(canal),
         "empurrao",
         await idiomaDoAviso(admin, sessao.organizationId),
       );
