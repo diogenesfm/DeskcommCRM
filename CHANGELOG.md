@@ -8,6 +8,20 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Coexistência traz os contatos e o histórico do celular** Ao conectar um número que também está no aplicativo WhatsApp Business, o CRM pede à Meta os contatos e até 6 meses de conversas, mostra o andamento em Conexões › API Oficial (Meta) e permite pedir de novo o que não foi aceito. As conversas antigas entram encerradas: não vão para a Fila, não geram aviso e a IA não responde a elas.
+- **Aviso quando a Meta desconecta o número** O canal deixa de aparecer como conectado, a tela mostra o motivo e a Central avisa.
+
+### Corrigido
+
+- **Resposta pelo celular tira a conversa da Fila também no canal oficial** Antes isso só valia para o número conectado por QR code.
+- **Janela de conexão da Meta na versão 4** A versão 3 foi desligada em 15/10/2026. O formato de resposta da versão 5 também já é aceito.
+
+### ⚠️ Requer atenção
+
+- **Antes de conectar um número em Coexistência**, cadastre no painel da Meta (WhatsApp › Configuração › Webhook) o endereço fixo mostrado em Admin › API Oficial (Meta) e assine `messages`, `message_template_status_update`, `smb_message_echoes`, `smb_app_state_sync`, `history` e `account_update`. A Meta manda o histórico uma única vez.
+
 ## [1.128.0] — 2026-11-27
 
 ### Adicionado

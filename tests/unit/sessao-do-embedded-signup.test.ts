@@ -50,6 +50,30 @@ describe("lerMensagemDoEmbeddedSignup", () => {
     expect(lerMensagemDoEmbeddedSignup(META, msg("FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING", {}))).toEqual({ tipo: "ignorar" });
   });
 
+  it("formato v5: a conta vem em `messaging_account_ids`", () => {
+    const r = lerMensagemDoEmbeddedSignup(
+      META,
+      msg("FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING", {
+        phone_number_id: "333333",
+        is_on_biz_app: true,
+        messaging_account_ids: ["222222"],
+        primary_waac_ids: [],
+        business_id: "9",
+      }),
+    );
+    expect(r).toEqual({ tipo: "sessao", modo: "coexistencia", waba_id: "222222", phone_number_id: "333333" });
+  });
+
+  it("formato v5 com mais de uma conta não escolhe por palpite", () => {
+    const dados = { phone_number_id: "333333", messaging_account_ids: ["1", "2"] };
+    expect(lerMensagemDoEmbeddedSignup(META, msg("FINISH", dados))).toEqual({ tipo: "varias_contas" });
+  });
+
+  it("formato v5 com a mesma conta repetida é uma conta só", () => {
+    const dados = { phone_number_id: "333333", messaging_account_ids: ["1", "1", null] };
+    expect(lerMensagemDoEmbeddedSignup(META, msg("FINISH", dados))).toMatchObject({ waba_id: "1", modo: "padrao" });
+  });
+
   it("CANCEL", () => {
     expect(lerMensagemDoEmbeddedSignup(META, msg("CANCEL", { current_step: "x" }))).toEqual({ tipo: "cancelado" });
   });

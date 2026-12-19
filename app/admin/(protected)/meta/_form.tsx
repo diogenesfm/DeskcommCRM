@@ -46,6 +46,8 @@ interface Props {
   readonly appId?: string;
   /** Configuration ID do Embedded Signup. Não é segredo. */
   readonly configId?: string;
+  /** O endereço fixo do aplicativo na Meta. `null` sem endereço público configurado. */
+  readonly urlDoApp?: string | null;
 }
 
 /** O piso do schema da action. Abaixo disso o Zod recusa e a tela culparia o dono. */
@@ -60,6 +62,7 @@ export function FormularioDaMeta({
   leituraFalhou,
   appId = "",
   configId = "",
+  urlDoApp = null,
 }: Props) {
   const t = useT();
   const router = useRouter();
@@ -241,7 +244,7 @@ export function FormularioDaMeta({
         ) : null}
 
         <p className="text-xs text-muted-foreground">
-          {t("No painel da Meta, em WhatsApp › Configuração › Webhook, este token vai no campo “Verificar token”. O outro campo, “URL de callback”, é de cada número: ele aparece em Conexões › API Oficial (Meta), depois que o número é conectado. Abra Conexões em outra aba, para não perder o token desta página.")}{" "}
+          {t("No painel da Meta, em WhatsApp › Configuração › Webhook, este token vai no campo “Verificar token” e o endereço abaixo no campo “URL de callback”. Faça isso e assine os campos antes de conectar o primeiro número: é por aí que chegam o histórico do celular e os avisos da conta. O endereço de cada número o CRM registra sozinho na conexão, e aparece em Conexões › API Oficial (Meta).")}{" "}
           {/*
             Outra aba de propósito: o token recém-gerado vive só nesta página, e
             a URL de callback só em Conexões. Na mesma aba a pessoa perde o token
@@ -257,6 +260,31 @@ export function FormularioDaMeta({
             {t("Abrir Conexões em outra aba")}
           </Link>
         </p>
+
+        {urlDoApp ? (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="meta-url-do-app">{t("URL de callback")}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="meta-url-do-app"
+                data-testid="meta-url-do-app"
+                readOnly
+                value={urlDoApp}
+                className="font-mono text-xs"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <Button variant="outline" onClick={() => void copyToClipboard(urlDoApp).then(() => toast.success(t("Copiado.")))}>
+                {t("Copiar")}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("Campos a assinar")}:{" "}
+              <span className="font-mono">
+                messages, message_template_status_update, smb_message_echoes, smb_app_state_sync, history, account_update
+              </span>
+            </p>
+          </div>
+        ) : null}
 
         {temSegredoSalvo ? (
           <div className="flex justify-end">

@@ -1,3 +1,4 @@
+import { EVENTO_DA_MIDIA_DO_HISTORICO, EVENTO_DO_HISTORICO } from "@/lib/channels/meta/historico-fila";
 import { describe, expect, it, vi } from "vitest";
 
 import { podarArquivoDeWebhooks } from "@/lib/channels/retencao-do-arquivo";
@@ -41,6 +42,8 @@ interface Chamada {
   ate?: string;
   /** As colunas filtradas com `is(coluna, null)`. */
   ehNulo?: string[];
+  /** O filtro `or` desta cadeia. */
+  ou?: string;
   /** A coluna e a direção do `order` desta cadeia. */
   ordem?: { coluna: string; ascending?: boolean };
 }
@@ -62,6 +65,7 @@ function fakeAdmin(
       const q: Record<string, unknown> = {
         select() { if (!ctx.op) ctx.op = "select"; return q; },
         is(coluna: string) { (ctx.ehNulo ??= []).push(coluna); return q; },
+        or(filtro: string) { ctx.ou = filtro; return q; },
         lt() { return q; },
         lte(_c: string, valor: string) { ctx.ate = valor; return q; },
         order(coluna: string, o?: { ascending?: boolean }) {
@@ -124,6 +128,16 @@ describe("a poda esvazia, mas não apaga o que ainda serve", () => {
     expect(r.esvaziadas).toBe(0);
     expect(chamadas.some((c) => c.op === "update")).toBe(false);
   });
+});
+
+it("o histórico da coexistência que espera na fila não é esvaziado, nem na escolha nem no update", async () => {
+  // A Meta o manda uma vez só: esvaziar a linha à espera perderia a única cópia.
+  const { admin, chamadas } = fakeAdmin({ alvos: DUAS });
+  await podarArquivoDeWebhooks(admin, { diasComCorpo: 7, diasParaApagar: 90 });
+  const escolha = chamadas.find((c) => c.op === "select")?.ou;
+  expect(escolha).toContain("status.neq.received");
+  expect(escolha).toContain(`event_type.not.in.(${EVENTO_DO_HISTORICO},${EVENTO_DA_MIDIA_DO_HISTORICO})`);
+  expect(chamadas.find((c) => c.op === "update")?.ou).toBe(escolha);
 });
 
 describe("o filtro do update não pode viajar na URL", () => {
@@ -216,9 +230,9 @@ describe("falha do banco na BUSCA não derruba a rodada", () => {
     // `retencao-arquivo-webhooks-ordena-e-fala-a-falha.test.ts`.
     const admin = {
       from: () => ({
-        select: () => ({ is: () => ({ lt: () => ({ order: () => ({
+        select: () => ({ is: () => ({ or: () => ({ lt: () => ({ order: () => ({
           limit: () => Promise.resolve({ data: null, error: { message: "timeout" } }),
-        }) }) }) }),
+        }) }) }) }) }),
       }),
     } as never;
     const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});

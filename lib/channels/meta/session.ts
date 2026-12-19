@@ -19,6 +19,8 @@ export interface MetaWebhookSession {
   id: string;
   organizationId: string;
   wabaId: string | null;
+  /** O número desta sessão. Ausente = quem a leu não o pediu. */
+  phoneNumberId?: string | null;
 }
 
 /**
@@ -62,7 +64,7 @@ export async function metaSessionByWebhookToken(
   const base = () =>
     admin
       .from("channel_sessions")
-      .select("id, organization_id, meta_waba_id")
+      .select("id, organization_id, meta_waba_id, meta_phone_number_id")
       .eq("webhook_path_token", token)
       .eq("provider", CHANNEL_PROVIDER_META);
   const { data } = await queryTolerantToMissingArchived(
@@ -75,7 +77,40 @@ export async function metaSessionByWebhookToken(
     id: data.id,
     organizationId: data.organization_id,
     wabaId: data.meta_waba_id ?? null,
+    phoneNumberId: data.meta_phone_number_id ?? null,
   };
+}
+
+/**
+ * Os canais ativos destas contas (WABA), para o endereço do APLICATIVO
+ * (`/webhooks/meta/app`), que não tem token no caminho.
+ *
+ * Aqui a conta vem do corpo, e é o único caso em que pode: a entrega está
+ * assinada com o segredo do app, e a conta só encontra quem a conectou por
+ * credencial aceita pela Meta. Conta desconhecida não encontra ninguém.
+ */
+export async function metaSessoesPorWaba(wabaIds: readonly string[]): Promise<MetaWebhookSession[]> {
+  const ids = [...new Set(wabaIds.filter((id) => id.length > 0))];
+  if (ids.length === 0) return [];
+  const admin = createAdminClient();
+  const base = () =>
+    admin
+      .from("channel_sessions")
+      .select("id, organization_id, meta_waba_id, meta_phone_number_id")
+      .eq("provider", CHANNEL_PROVIDER_META)
+      .in("meta_waba_id", ids);
+  const { data, error } = await queryTolerantToMissingArchived(
+    () => base().is(ARCHIVED_AT, null),
+    () => base(),
+  );
+  // Sem saber de quem é a entrega, ela precisa voltar: quem chama responde 5xx.
+  if (error) throw new Error(`meta_sessoes_por_waba: ${error.code ?? "sem_codigo"}`);
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    organizationId: d.organization_id,
+    wabaId: d.meta_waba_id ?? null,
+    phoneNumberId: d.meta_phone_number_id ?? null,
+  }));
 }
 
 /**

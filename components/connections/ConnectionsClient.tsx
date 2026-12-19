@@ -1,6 +1,7 @@
 "use client";
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { fraseDaDesconexao, lerDesconexaoDaMeta, MOTIVO_DESCONECTADO_PELA_META } from "@/lib/channels/motivo-desconexao-da-meta";
 import { MOTIVO_OUTRO_NUMERO } from "@/lib/channels/motivo-outro-numero";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -692,6 +693,11 @@ export function ConnectionsClient({
                   {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
                 </div>
                 <DefeitoDoNumero status={c.status} motivo={c.status_reason} />
+                {c.status !== "WORKING" && c.status_reason === MOTIVO_DESCONECTADO_PELA_META && (
+                  <p role="alert" className="rounded-md border border-warning bg-warning-bg p-2 text-xs text-warning-fg">
+                    {t("A Meta desconectou este número")}. {t(fraseDaDesconexao(lerDesconexaoDaMeta(c.metadata)?.motivo ?? null))}
+                  </p>
+                )}
                 {c.status !== "WORKING" && c.status_reason === MOTIVO_OUTRO_NUMERO && (
                   <p role="alert" className="rounded-md border border-warning bg-warning-bg p-2 text-xs text-warning-fg">
                     {t("Este QR code foi lido por outro número. Para conectar um número novo, peça a um Gerente ou Administrador.")}

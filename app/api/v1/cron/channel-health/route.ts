@@ -64,6 +64,7 @@ import {
 import { restartsEsgotados } from "@/lib/channels/starting-preso";
 import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
 import { ehNomeDeSessaoE2E } from "@/lib/channels/sessoes-e2e";
+import { lerDesconexaoDaMeta } from "@/lib/channels/motivo-desconexao-da-meta";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autorizaCron } from "@/lib/auth/cron-auth";
@@ -176,6 +177,14 @@ async function handle(req: NextRequest): Promise<Response> {
     // ele segue para o `getAdapter` abaixo, que lança, e o `catch` da iteração
     // deixa o rastro.
     if (canalConhecidoSemMensagem(s.provider)) {
+      ignoradas++;
+      continue;
+    }
+
+    // O provedor AVISOU que desligou este número: a pergunta abaixo ainda pode
+    // responder bem por um tempo e traria o "Conectado" de volta. Só a volta
+    // avisada por ele, ou uma conexão nova, tira a marca.
+    if (lerDesconexaoDaMeta(s.metadata)) {
       ignoradas++;
       continue;
     }

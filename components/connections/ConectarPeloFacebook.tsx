@@ -107,6 +107,11 @@ export function ConectarPeloFacebook({
         setAbrindo(false);
         return;
       }
+      if (leitura.tipo === "varias_contas") {
+        toast.error(t("A Meta devolveu mais de uma conta. Conecte um número por vez, escolhendo só uma conta na janela."));
+        setAbrindo(false);
+        return;
+      }
       const { tipo: _tipo, ...dadosDaSessao } = leitura;
       sessao.current = dadosDaSessao;
       void tentarEnviar();
@@ -144,7 +149,9 @@ export function ConectarPeloFacebook({
         config_id: configId,
         response_type: "code",
         override_default_response_type: true,
-        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
+        // Versão fixa: sem ela, a Meta muda a janela no calendário dela. A volta
+        // da v5 já é lida, para quando esta for aposentada.
+        extras: { version: "v4", setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
       },
     );
   }

@@ -27,6 +27,8 @@ import { appDaMeta, embeddedSignupDaInstalacao } from "@/lib/channels/meta/app";
 import { graphBaseUrl } from "@/lib/channels/meta/graph-base";
 import { gravarCanalOficial, mesclarNoMetadataDoCanalOficial } from "@/lib/channels/meta/gravar-canal-oficial";
 import { ORIGEM_DO_EMBEDDED_SIGNUP } from "@/lib/channels/meta/origem-da-conexao";
+import { metaSessionForOrg } from "@/lib/channels/meta/session";
+import { pedirSincronizacao } from "@/lib/channels/meta/sincronizacao";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
@@ -121,6 +123,41 @@ async function registrarNumero(input: {
   }
 }
 
+/**
+ * Contatos e histórico do celular: a Meta só os manda se forem pedidos nas
+ * primeiras 24 horas, uma vez só. Best-effort: a conexão já vale, e a tela
+ * mostra o que não foi aceito, com o botão de pedir de novo.
+ */
+async function pedirSincronizacaoDaConexao(
+  orgId: string,
+  phoneNumberId: string,
+  token: string,
+  resposta: NextResponse,
+  requestId: string,
+): Promise<void> {
+  try {
+    const sessao = await metaSessionForOrg(orgId);
+    if (!sessao) return;
+    const corpo = (await resposta.clone().json()) as {
+      data?: { webhookRegistro?: { registrado?: boolean } | null };
+    };
+    await pedirSincronizacao({
+      organizationId: orgId,
+      channelSessionId: sessao.id,
+      phoneNumberId,
+      token,
+      partes: ["contatos", "historico"],
+      enderecoRegistrado: corpo.data?.webhookRegistro?.registrado === true,
+      conexaoNova: true,
+    });
+  } catch (err) {
+    logger.error("[meta.embedded] a sincronização não foi pedida", {
+      requestId,
+      detail: err instanceof Error ? err.message : "desconhecido",
+    });
+  }
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const supportDenied = await requireSupportWrite();
   if (supportDenied) return supportDenied;
@@ -197,7 +234,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // e o registro o tiraria de lá. O PIN vira o da verificação em duas etapas do
   // NÚMERO; registrar antes de gravar deixaria, numa gravação recusada (credencial,
   // cifra, limite do plano), um PIN aplicado que ninguém guardou.
-  if (coexistencia || !resposta.ok) return resposta;
+  if (!resposta.ok) return resposta;
+  if (coexistencia) {
+    await pedirSincronizacaoDaConexao(authz.org.orgId, phone_number_id, troca.token, resposta, requestId);
+    return resposta;
+  }
   const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const registro = await registrarNumero({ phoneNumberId: phone_number_id, token: troca.token, pin });
   if (!registro.ok) {

@@ -108,7 +108,7 @@ export interface RecusaRegistradaDoWebhookMeta {
  * mesmo SHA-256, e o mesmo corpo da mesma sessão é, por definição, a MESMA
  * entrega.
  */
-function idDaEntrega(organizationId: string, token: string, rawBody: string): string {
+export function idDaEntrega(organizationId: string, token: string, rawBody: string): string {
   const digest = createHash("sha256")
     .update(organizationId)
     .update("\u0000")

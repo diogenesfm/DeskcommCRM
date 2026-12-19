@@ -35,11 +35,14 @@ export function basePublicaDaInstalacao(req: { headers: Headers; nextUrl: URL })
  * endereço que o proxy da receita da issue bloqueia.
  */
 export function basePublicaDoWebhookMeta(req: { headers: Headers; nextUrl: URL }): string {
-  const configurada = env.META_WEBHOOK_BASE_URL.trim();
-  if (configurada && !configurada.includes("placeholder.invalid")) {
-    return configurada.replace(/\/+$/, "");
-  }
-  return basePublicaDaInstalacao(req);
+  return basePublicaDaMetaConfigurada() ?? basePublicaDaInstalacao(req);
+}
+
+/** `META_WEBHOOK_BASE_URL` quando definida e utilizável; para quem não tem uma requisição à mão. */
+export function basePublicaDaMetaConfigurada(): string | null {
+  const configurada = env.META_WEBHOOK_BASE_URL?.trim();
+  if (!configurada || configurada.includes("placeholder.invalid")) return null;
+  return configurada.replace(/\/+$/, "");
 }
 
 const MAQUINA_LOCAL = new Set(["localhost", "127.0.0.1", "[::1]", "::1", "0.0.0.0"]);

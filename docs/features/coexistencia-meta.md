@@ -42,6 +42,11 @@ Ou seja, a parte de sistema está pronta. O que falta é cadastro na Meta, que s
 1. Entre como administrador da plataforma em https://crm.kobogo.com.br/admin/meta.
 2. Cole o App ID, o App Secret e o Configuration ID e salve. **O App Secret é digitado por você, não por mim.**
 
+3. Na mesma página, copie a **URL de callback** (`https://crm.kobogo.com.br/api/v1/webhooks/meta/app`) e o **token de verificação**. Se o token não foi guardado, gere outro.
+4. No painel da Meta, em **WhatsApp › Configuração › Webhook**, cole os dois e clique em verificar. Depois assine os campos `messages`, `message_template_status_update`, `smb_message_echoes`, `smb_app_state_sync`, `history` e `account_update`.
+
+**Faça isso antes de conectar o primeiro número.** A Meta manda o histórico uma única vez, e o CRM não consegue conferir por API se os campos foram assinados.
+
 ### 4. Conectar cada número (Elementus, Kobogó e Pessoal)
 
 Antes de começar:
@@ -57,6 +62,8 @@ Depois, em cada organização:
 
 ### 5. Depois de conectar
 
+- O CRM pede sozinho os contatos e o histórico, e mostra o andamento em **Conexões › API Oficial (Meta)**. Se a Meta recusar, o botão **Pedir de novo** vale nas primeiras 24 horas. Ver `docs/specs/coexistencia-sincronizacao.md`.
+- Se o número já estava no CRM por QR code, cada contato passa a ter uma segunda conversa, a do canal oficial. A sessão por QR code também pode cair, porque a conexão desvincula os aparelhos.
 - O número antigo pelo WAHA (QR code) pode ser desligado no CRM, para não haver duas entradas do mesmo número. **Faça isso só depois de ver mensagens chegando pelo canal oficial.**
 - Mensagens fora da janela de 24 horas só saem por **modelo aprovado**. Crie os modelos na tela de modelos do CRM ou no Gerenciador do WhatsApp.
 - Figurinhas pela API oficial precisam ser WebP: até 100 KB as estáticas e até 500 KB as animadas.
