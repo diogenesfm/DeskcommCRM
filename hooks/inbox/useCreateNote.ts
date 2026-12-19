@@ -18,7 +18,8 @@ interface CreateNoteArgs {
   anexo?: AnexoDeNota;
 }
 
-export function useCreateNote() {
+/** `aoFalhar`: ver `useSendMessage` — roda mesmo com o compositor já desmontado. */
+export function useCreateNote({ aoFalhar }: { aoFalhar?: (args: object) => void } = {}) {
   const qc = useQueryClient();
 
   return useMutation({
@@ -30,6 +31,9 @@ export function useCreateNote() {
     onSuccess: (_res, args) => {
       qc.invalidateQueries({ queryKey: ["notes", args.conversation_id] });
     },
-    onError: showApiError,
+    onError: (err, args) => {
+      showApiError(err);
+      aoFalhar?.(args);
+    },
   });
 }

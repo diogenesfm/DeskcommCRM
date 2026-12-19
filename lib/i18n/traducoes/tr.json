@@ -1,4 +1,8 @@
 {
+  "Integrações podem ler esta conexão": "Entegrasyonlar bu bağlantıyı okuyabilir",
+  "Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Integrações continuam sem poder enviar por aqui. Desligado, elas não veem nada desta conexão.": "Claude bağlayıcısı gibi bu şirketin API belirtecini kullananların konuşmaları ve mesajları okumasına izin verir. Entegrasyonlar buradan yine mesaj gönderemez. Kapalıyken bu bağlantıdan hiçbir şey görmezler.",
+  "Esta conversa está encerrada. Reabra para responder.": "Bu konuşma kapatıldı. Yanıtlamak için yeniden açın.",
+  "Reabrir e responder": "Yeniden aç ve yanıtla",
   "Já cadastrado como": "Zaten şu olarak kayıtlı",
   "De quem é": "Kime ait",
   "Conferindo…": "Kontrol ediliyor…",
@@ -6988,7 +6992,7 @@
   "O nome do campo no ACF ou no JetEngine. Deixe vazio o que o site não usa.": "ACF veya JetEngine'deki alanın adı. Sitenin kullanmadıklarını boş bırakın.",
   "O nome e a cor que a sua empresa mostra para quem trabalha aqui dentro.": "Şirketinizin burada çalışanlara gösterdiği ad ve renk.",
   "O nome e a cor que este sistema mostra para todo mundo que usa esta instalação.": "Bu sistemin bu kurulumu kullanan herkese gösterdiği ad ve renk.",
-  "O nome e a cor que sua empresa mostra dentro do sistema.": "Şirketinizin sistem içinde gösterdiği ad ve renk.",
+  "O logo do menu, o nome e a cor que sua empresa mostra dentro do sistema.": "Şirketinizin sistem içinde gösterdiği menü logosu, ad ve renk.",
   "O nome pode ter até 120 caracteres.": "Ad en fazla 120 karakter olabilir.",
   "O nome precisa ter de 2 a 80 caracteres.": "Ad 2 ile 80 karakter arasında olmalıdır.",
   "O novo endereço passa a ser o login e o destino da recuperação de senha. Confirme que ele pertence mesmo a esta pessoa.": "Yeni adres giriş adresi ve şifre sıfırlamanın gönderileceği adres olur. Gerçekten bu kişiye ait olduğunu doğrulayın.",

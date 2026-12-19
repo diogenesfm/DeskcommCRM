@@ -70,6 +70,16 @@ export const crmListRelatoriosDaEquipe: McpToolDefinition<typeof shape> = {
         checklist: r.checklist,
         situacao: r.situacao,
       }));
+    if (!relatorios.length) {
+      // Vazio sem motivo parecia defeito: diz se a checagem nunca foi ligada.
+      const { data: cfg } = await ctx.supabase
+        .from("relatorios_da_equipe_config")
+        .select("ativo, grupos")
+        .eq("organization_id", ctx.organizationId)
+        .maybeSingle();
+      const c = cfg as { ativo: boolean; grupos: string[] } | null;
+      if (!c?.ativo || !c.grupos.length) return { de, ate, relatorios, motivo: "checagem_nao_configurada" };
+    }
     return { de, ate, relatorios };
   },
 };

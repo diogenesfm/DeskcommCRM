@@ -1322,7 +1322,7 @@ export const NAV_CATALOG = [
   {
     href: "/app/settings/marca",
     label: "Marca",
-    description: "O nome e a cor que sua empresa mostra dentro do sistema.",
+    description: "O logo do menu, o nome e a cor que sua empresa mostra dentro do sistema.",
     icon: "Palette",
     group: "organizacao",
     section: "Sua empresa",
