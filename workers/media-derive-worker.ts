@@ -919,7 +919,13 @@ function buildDeriveDeps(
       });
     } catch (err) {
       registrarChamadaDeMidia(admin, orgId, () =>
-        linhaDeFalha(err, { purpose: PONTO_VISAO_DE_IMAGEM, provider: llm.provider, model: modelo, inicio }),
+        linhaDeFalha(err, {
+          purpose: PONTO_VISAO_DE_IMAGEM,
+          provider: llm.provider,
+          model: modelo,
+          inicio,
+          origem: origemDaVisao(origemDoModelo),
+        }),
       );
       throw err;
     }
@@ -935,6 +941,7 @@ function buildDeriveDeps(
         purpose: PONTO_VISAO_DE_IMAGEM,
         provider: llm.provider,
         model: modelo,
+        origem_da_escolha: origemDaVisao(origemDoModelo),
         input_tokens: uso.inputTokens,
         output_tokens: uso.outputTokens,
         cache_read_tokens: uso.cacheReadTokens,
@@ -1059,6 +1066,21 @@ function buildDeriveDeps(
   };
 }
 
+/**
+ * De onde veio o modelo da leitura de imagem, no vocabulário de
+ * `llm_calls.origem_da_escolha` que o resto do produto já grava: o binding do
+ * ponto ou o padrão da organização.
+ *
+ * Sem ela a faixa de saldo da IA (lib/ai/saude-do-saldo.ts) não sabia que o
+ * ponto tinha trocado de provedor: a falha antiga caía no `else true` e seguia
+ * acendendo a faixa por 7 dias, com a organização já em outro provedor.
+ */
+type OrigemDaVisao = "binding" | "padrao_da_organizacao";
+
+function origemDaVisao(origemDoModelo: string): OrigemDaVisao {
+  return origemDoModelo === "binding" ? "binding" : "padrao_da_organizacao";
+}
+
 /** A linha de `llm_calls` de uma chamada deste worker, sem a organização. */
 interface ChamadaDeMidia {
   purpose: typeof PONTO_VISAO_DE_IMAGEM | typeof PONTO_TRANSCRICAO_DE_AUDIO;
@@ -1076,7 +1098,7 @@ interface ChamadaDeMidia {
    * ausência de custo informado por serviço (degraus 1 a 3) do preço de LLM
    * desconhecido (degrau 4), que acende o aviso.
    */
-  origem_da_escolha?: OrigemDaTranscricao;
+  origem_da_escolha?: OrigemDaTranscricao | OrigemDaVisao;
   /** Ausente = `ok`. */
   status?: "erro";
   error_code?: string;
@@ -1097,7 +1119,7 @@ function linhaDeFalha(
     provider: string;
     model: string;
     inicio: number;
-    origem?: OrigemDaTranscricao;
+    origem?: OrigemDaTranscricao | OrigemDaVisao;
   },
 ): ChamadaDeMidia {
   return {
