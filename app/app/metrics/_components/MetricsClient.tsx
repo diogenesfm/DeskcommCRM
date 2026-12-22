@@ -11,6 +11,7 @@ import { formatarDuracao } from "@/lib/metrics/canais";
 import type { DiasDoPeriodo, JanelaIso } from "@/lib/metrics/periodo-do-desempenho";
 import { urlDaExportacao } from "@/lib/relatorios/vendas-csv";
 import { DownloadSimple, WarningOctagon } from "@/lib/ui/icons";
+import { AtendimentoPanel } from "./AtendimentoPanel";
 import { AtritoPanel } from "./AtritoPanel";
 import { AuditoriaPanel } from "./AuditoriaPanel";
 import { CanaisPanel } from "./CanaisPanel";
@@ -151,6 +152,11 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
           </Button>
         </div>
       ) : null}
+
+      {/* O painel do dia a dia da gestão: tempo de resposta no horário
+          comercial, quem espera agora, qualidade, satisfação, conversão e
+          tarefas. Segue o período e o atendente; o agent vê só o seu. */}
+      <AtendimentoPanel owner={selectedOwner} janela={janela} canCompare={canCompare} currentUserId={currentUserId} />
 
       {/* Acima do funil e da performance de propósito: é o número do sistema
           inteiro, ao qual as métricas de área se subordinam (doutrina §3.6).
@@ -315,6 +321,9 @@ function ResultadosPorAtendente({
               </TableBody>
             </Table>
           )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("A 1ª resposta deste quadro é em tempo corrido, com noites e fins de semana. A do horário comercial está em Atendimento.")}
+          </p>
         </CardContent>
       </Card>
     </>

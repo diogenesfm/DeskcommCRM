@@ -105,7 +105,7 @@ Desenho aprovado pelo dono em 16/12/2026.
   | Critério | Quem mede | Peso |
   |---|---|---|
   | Seguiu o playbook | IA | 25 |
-  | Tempo de resposta (1ª resposta: até 5 min = 10, 15 = 8, 30 = 6, 1 h = 4, 4 h = 2) | código | 15 |
+  | Tempo de resposta (1ª resposta: até 5 min = 10, 15 = 8, 30 = 6, 1 h = 4, 4 h = 2) | código, no horário comercial quando configurado (3.3) | 15 |
   | Cordialidade e tom da marca | IA | 10 |
   | Clareza e informação correta | IA | 15 |
   | Tratamento de objeções | IA | 10 |
@@ -125,6 +125,14 @@ Desenho aprovado pelo dono em 16/12/2026.
 - Gestor e admin veem a equipe e filtram por atendente; o atendente vê só a própria linha (o filtro é forçado na rota e a linha do agente não vem). Só números: nenhuma justificativa, evidência ou texto de conversa.
 - Período: semanas cuja segunda-feira cai entre a semana de `from` e a data de `to`; sem período, as últimas 4 semanas.
 - Tela: quadro "Nota da auditoria por atendente" (ou "Sua nota na auditoria") em Desempenho, depois de "Performance por atendente", com o mesmo período e o mesmo filtro de atendente.
+
+### 3.3 Horário comercial e painel Atendimento (migration 9643)
+- **Horário e meta**: `organizations.settings.horario_comercial` (dias, feriado nacional, meta em minutos), em Configurações › Atendimento. `GET` (gestor) e `PATCH` (admin) em `/api/v1/settings/atendimento/horario`; a mudança registra `settings.horario_comercial_alterado`.
+- **Régua** (`lib/horario-comercial`): conta só os minutos abertos, entre a mensagem do cliente e a resposta de uma pessoa (no CRM ou pelo celular). Automação, mensagem de sistema e reação não são resposta; a do agente de IA encerra a espera sem contar para a equipe. Mensagem recebida fora do horário não entra na meta. Silêncio de 12 h abre um novo atendimento.
+- **Fora do horário, à parte**: quantas chegaram e quantas ficaram sem resposta 1 h depois da abertura seguinte.
+- **Auditoria**: com o horário configurado, o critério "Tempo de resposta" usa esta régua; sem nada a medir, o critério não entra na nota. Sem horário configurado, vale o tempo corrido de antes. Notas já gravadas não mudam.
+- **Painel**: `GET /api/v1/metrics/atendimento?from&to&owner_user_id` (piso `agent`, que só lê os próprios números) sobre `fn_desempenho_do_atendimento`. Tempo de resposta, sem resposta agora, conversão dos novos contatos e tarefas no prazo; a nota da auditoria e a satisfação vêm das rotas que já existiam. Sem horário, os tempos não aparecem.
+- **Tarefas**: `crm_tasks.concluida_em`, carimbada por gatilho. Tarefa concluída antes da 9643 não tem a data e não conta como feita no prazo.
 
 ## 4. Segurança
 - Toda rota confere sessão e papel (`manager`, e `admin` para configurar e auditar) e filtra `organization_id` vindo da sessão.

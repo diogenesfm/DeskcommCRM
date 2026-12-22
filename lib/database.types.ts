@@ -8118,6 +8118,7 @@ export type Database = {
       crm_tasks: {
         Row: {
           assigned_to: string | null;
+          concluida_em: string | null;
           contact_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -8136,6 +8137,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           assigned_to?: string | null;
+          concluida_em?: string | null;
           contact_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -8153,6 +8155,7 @@ export type Database = {
         };
         Update: {
           assigned_to?: string | null;
+          concluida_em?: string | null;
           contact_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -15794,6 +15797,15 @@ export type Database = {
 
       fn_definir_acesso_ao_canal: {
         Args: { p_canal: string; p_org: string; p_privado: boolean; p_regras: Json };
+        Returns: Json;
+      };
+      fn_desempenho_do_atendimento: {
+        Args: {
+          p_from: string;
+          p_org: string;
+          p_owner?: string;
+          p_to: string;
+        };
         Returns: Json;
       };
       fn_enqueue_historico_analise: {
