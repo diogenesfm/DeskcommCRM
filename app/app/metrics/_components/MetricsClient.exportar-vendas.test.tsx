@@ -37,6 +37,10 @@ vi.mock("@/hooks/metrics/useChannelMetrics", () => ({
 vi.mock("@/hooks/metrics/useAuditoriaMetrics", () => ({
   useAuditoriaMetrics: () => ({ data: undefined, isLoading: true, isError: false }),
 }));
+vi.mock("@/hooks/metrics/useAtendimentoMetrics", () => ({
+  useAtendimentoMetrics: () => ({ data: undefined, isLoading: true, isError: false }),
+  useSatisfacaoDoPeriodo: () => ({ data: undefined, isLoading: true, isError: false }),
+}));
 vi.mock("@/hooks/metrics/useSerieTemporal", () => ({
   useSerieTemporal: () => ({ data: undefined, isLoading: true, isError: false }),
 }));

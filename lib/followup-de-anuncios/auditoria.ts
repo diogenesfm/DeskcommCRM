@@ -13,12 +13,15 @@
  * cliente não vão. O texto do cliente é conteúdo não confiável: vai delimitado,
  * e o sistema manda tratá-lo como dado.
  *
- * O tempo da primeira resposta é calculado aqui, não pelo modelo.
+ * O tempo da primeira resposta é calculado aqui, não pelo modelo. Com o horário
+ * comercial configurado, vale a régua do painel Atendimento (lib/horario-comercial).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type pg from "pg";
 import { z } from "zod";
 import { tool, runModelCall, type LlmEdgeConfig, type ModelMessage } from "@/lib/agent-engine/edge/llm/run-model-call";
+import { esperas } from "@/lib/horario-comercial/esperas";
+import { lerHorarioComercial, RelogioComercial } from "@/lib/horario-comercial/horario";
 import { logger } from "@/lib/logger";
 import { dataIsoNoFuso } from "@/lib/propostas/data-no-fuso";
 import { periodoDaData } from "./carregar";
@@ -117,6 +120,7 @@ interface MensagemDaConversa {
   type: string;
   body: string | null;
   created_at: string;
+  sent_at?: string | null;
   sent_via?: string | null;
   sent_by_user_id?: string | null;
 }
@@ -134,6 +138,30 @@ export function primeiraResposta(mensagens: MensagemDaConversa[]): number | null
   const resposta = ordem.find((m) => m.direction !== "inbound" && m.created_at > entrada.created_at);
   if (!resposta) return null;
   return Math.max(0, Math.round((Date.parse(resposta.created_at) - Date.parse(entrada.created_at)) / 1000));
+}
+
+/**
+ * A primeira resposta de uma PESSOA, em segundos de expediente: a do primeiro
+ * atendimento aberto depois de `desde`; sem abertura na amostra, a primeira
+ * resposta medida. `null` = nada a medir (só fora do horário, ou só a IA).
+ */
+export function primeiraRespostaComercial(
+  mensagens: MensagemDaConversa[],
+  relogio: RelogioComercial,
+  desde: Date,
+  agora: Date,
+): number | null {
+  const falas = mensagens
+    .filter((m) => m.direction === "inbound" || (m.sent_via !== "automation" && m.sent_via !== "system"))
+    .map((m) => ({
+      em: Date.parse(m.sent_at ?? m.created_at),
+      quem: m.direction === "inbound" ? ("cliente" as const) : m.sent_via === "ai" ? ("ia" as const) : ("pessoa" as const),
+      user: null,
+    }));
+  const medidas = esperas(falas, relogio, agora.getTime()).filter(
+    (e) => e.respondeu === "pessoa" && e.segundos !== null && e.chegou >= desde.getTime(),
+  );
+  return (medidas.find((e) => e.nova) ?? medidas[0])?.segundos ?? null;
 }
 
 /** A conversa como vai ao modelo: número da linha, hora local, papel e texto; nada de nome ou telefone. */
@@ -213,13 +241,14 @@ export async function rodarAuditoria(
     .slice(0, LIMITE_POR_RODADA);
 
   const playbook = candidatas.length ? await lerPlaybookAtivo(admin, org) : null;
+  const relogio = candidatas.length ? await relogioDaEmpresa(admin, cfg) : null;
   let auditadas = 0;
   let falhas = 0;
   for (const c of candidatas) {
     try {
       const { data: msgs, error: erroMsgs } = await admin
         .from("messages")
-        .select("id, direction, type, body, created_at, sent_via, sent_by_user_id")
+        .select("id, direction, type, body, created_at, sent_at, sent_via, sent_by_user_id")
         .eq("organization_id", org)
         .eq("conversation_id", c.id)
         .neq("type", "reaction")
@@ -234,8 +263,8 @@ export async function rodarAuditoria(
         falhas++;
         continue;
       }
-      const segundos = primeiraResposta(mensagens);
-      const criterios = criteriosComEvidencia(avaliacao.criterios, mensagens, segundos);
+      const segundos = relogio ? primeiraRespostaComercial(mensagens, relogio, desde, agora) : primeiraResposta(mensagens);
+      const criterios = criteriosComEvidencia(avaliacao.criterios, mensagens, segundos, relogio !== null);
       const final = notaFinal(criterios);
       // Sem nenhum critério da IA com evidência, a auditoria não diz nada: conta como falha.
       if (final === null || !criterios.some((k) => k.evidencias.length)) {
@@ -277,6 +306,14 @@ export async function rodarAuditoria(
   return { semana, auditadas, falhas, sugestoes };
 }
 
+/** O expediente da empresa, ou `null` se ela não o configurou. LANÇA se a leitura falhar. */
+async function relogioDaEmpresa(admin: SupabaseClient, cfg: ConfigDoFollowup): Promise<RelogioComercial | null> {
+  const { data, error } = await admin.from("organizations").select("settings").eq("id", cfg.organization_id).maybeSingle();
+  if (error) throw new Error("Não foi possível ler o horário comercial da empresa.");
+  const horario = lerHorarioComercial((data as { settings?: unknown } | null)?.settings);
+  return horario ? new RelogioComercial(horario, cfg.tz) : null;
+}
+
 type CriterioDoModelo = { criterio: CriterioAvaliado["criterio"]; nota: number; justificativa: string; evidencias: number[] };
 
 /**
@@ -288,6 +325,7 @@ export function criteriosComEvidencia(
   doModelo: CriterioDoModelo[],
   mensagens: MensagemDaConversa[],
   segundos: number | null,
+  noExpediente = false,
 ): CriterioAvaliado[] {
   const linhas = ordenadas(mensagens);
   const vistos = new Set<string>();
@@ -307,7 +345,7 @@ export function criteriosComEvidencia(
     saida.push({
       criterio: "tempo_de_resposta",
       nota: tempo,
-      justificativa: `Primeira resposta em ${Math.max(1, Math.round((segundos ?? 0) / 60))} min.`,
+      justificativa: `Primeira resposta em ${Math.max(1, Math.round((segundos ?? 0) / 60))} min${noExpediente ? " de horário comercial" : ""}.`,
       evidencias: [],
     });
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { criteriosComEvidencia, transcrever } from "./auditoria";
+import { RelogioComercial } from "@/lib/horario-comercial/horario";
+import { criteriosComEvidencia, primeiraRespostaComercial, transcrever } from "./auditoria";
 import { autorDaConversa, faixaDaNota, notaDoTempo, notaFinal } from "./criterios";
 import { blocoDoPlaybook } from "./playbook";
 
@@ -73,5 +74,52 @@ describe("critérios da auditoria", () => {
     expect(b.startsWith('<playbook versao="3">')).toBe(true);
     expect(b.match(/<\/playbook>/g)?.length).toBe(1);
     expect(blocoDoPlaybook(null)).toContain("ainda não escreveu");
+  });
+});
+
+describe("tempo de resposta da auditoria no horário comercial", () => {
+  const dia = { abre: "09:00", fecha: "18:00" };
+  const relogio = new RelogioComercial(
+    { dias: [null, dia, dia, dia, dia, dia, null], fecha_em_feriado: true, meta_minutos: 15 },
+    TZ,
+  );
+  const desde = new Date("2026-12-01T00:00:00-03:00");
+  const agora = new Date("2026-12-07T09:00:00-03:00");
+  const m = (hora: string, direction: string, sent_via = "crm") => ({
+    direction,
+    type: "text",
+    body: "x",
+    created_at: `2026-12-${hora}:00-03:00`,
+    sent_via,
+  });
+
+  it("17:50 respondida às 9:10 do dia seguinte são 20 minutos", () => {
+    expect(primeiraRespostaComercial([m("02T17:50", "inbound"), m("03T09:10", "outbound")], relogio, desde, agora)).toBe(1200);
+  });
+
+  it("fora do horário ou respondida só pela IA não é medida", () => {
+    expect(primeiraRespostaComercial([m("02T22:00", "inbound"), m("03T11:00", "outbound")], relogio, desde, agora)).toBeNull();
+    expect(primeiraRespostaComercial([m("02T10:00", "inbound"), m("02T10:01", "outbound", "ai")], relogio, desde, agora)).toBeNull();
+  });
+
+  it("mensagem automática não encerra a espera; a do celular encerra", () => {
+    const msgs = [
+      m("02T10:00", "inbound"),
+      m("02T10:01", "outbound", "automation"),
+      m("02T10:10", "outbound", "external_device"),
+    ];
+    expect(primeiraRespostaComercial(msgs, relogio, desde, agora)).toBe(600);
+  });
+
+  it("atendimento anterior à semana auditada não entra", () => {
+    const antigas = [
+      { ...m("02T10:00", "inbound"), created_at: "2026-11-20T10:00:00-03:00" },
+      { ...m("02T10:00", "outbound"), created_at: "2026-11-20T15:00:00-03:00" },
+    ];
+    expect(primeiraRespostaComercial([...antigas, m("02T10:00", "inbound"), m("02T10:03", "outbound")], relogio, desde, agora)).toBe(180);
+  });
+
+  it("a justificativa diz que o tempo é de horário comercial", () => {
+    expect(criteriosComEvidencia([], msgs, 600, true)[0]?.justificativa).toBe("Primeira resposta em 10 min de horário comercial.");
   });
 });

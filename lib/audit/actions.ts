@@ -1697,6 +1697,10 @@ export const AUDIT_ACTIONS = [
   // ligada, mudou a janela ou o texto em `organizations.settings.satisfacao`.
   // metadata só com o `ligado` — o texto é configuração, não dado de cliente.
   "settings.satisfacao_alterada",
+  // O horário comercial e a meta de resposta da empresa mudaram
+  // (`organizations.settings.horario_comercial`). metadata com antes e depois:
+  // muda a régua do tempo de resposta da equipe.
+  "settings.horario_comercial_alterado",
   // #4023: a resposta do cliente à pesquisa virou a NOTA do pedido.
   // `resource_id` = a conversa; metadata com o pedido e se a conversa voltou a
   // ficar encerrada — nunca a nota nem o texto, que são do cliente.

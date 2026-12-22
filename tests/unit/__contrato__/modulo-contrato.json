@@ -183,6 +183,7 @@
       "GET /api/v1/financeiro/lancamentos",
       "GET /api/v1/honorarios/contratos",
       "GET /api/v1/honorarios/contratos/[id]/parcelas",
+      "GET /api/v1/metrics/atendimento",
       "GET /api/v1/metrics/atrito",
       "GET /api/v1/metrics/attendants",
       "GET /api/v1/metrics/auditoria",
@@ -232,6 +233,7 @@
       "GET /api/v1/attendants/availability",
       "GET /api/v1/attendants/sectors",
       "GET /api/v1/settings/atendimento",
+      "GET /api/v1/settings/atendimento/horario",
       "GET /api/v1/settings/campanhas",
       "GET /api/v1/settings/cores-das-categorias",
       "GET /api/v1/settings/links-de-contato",
@@ -247,6 +249,7 @@
       "PATCH /api/v1/attendants/availability/[id]",
       "PATCH /api/v1/settings/agenda-apresentacao",
       "PATCH /api/v1/settings/atendimento",
+      "PATCH /api/v1/settings/atendimento/horario",
       "PATCH /api/v1/settings/campanhas",
       "PATCH /api/v1/settings/catalogo",
       "PATCH /api/v1/settings/cores-das-categorias",
@@ -1449,6 +1452,16 @@
       ],
       "resposta": []
     },
+    "/api/v1/metrics/atendimento": {
+      "corpo": [
+        {
+          "nome": "querySchema",
+          "origem": "local",
+          "hash": "c8f7e8a2fbd53f94"
+        }
+      ],
+      "resposta": []
+    },
     "/api/v1/metrics/atrito": {
       "corpo": [
         {
@@ -1845,6 +1858,16 @@
           "nome": "patchSchema",
           "origem": "local",
           "hash": "3a7ede4288bb864b"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/settings/atendimento/horario": {
+      "corpo": [
+        {
+          "nome": "horarioComercialSchema",
+          "origem": "@/lib/horario-comercial/horario",
+          "hash": "fc0fc4cfb46f6052"
         }
       ],
       "resposta": []

@@ -38,7 +38,9 @@ import { AtendimentoForm } from "./_form";
 import { TelefoneDeFichaVazia } from "./_telefoneDeFichaVazia";
 import { NomeInformado } from "./_nomeInformado";
 import { DuplicadosPorNome } from "./_duplicadosPorNome";
+import { HorarioComercialForm } from "./_horarioComercial";
 import { PesquisaDeSatisfacao } from "./_pesquisaDeSatisfacao";
+import { lerHorarioComercial } from "@/lib/horario-comercial/horario";
 import {
   fecharPedidosVencidos,
   lerOpcaoDaSatisfacao,
@@ -139,6 +141,11 @@ export default async function AtendimentoSettingsPage() {
       <AtendimentoForm
         initial={{ ...routing, visibility_mode: settings.visibility_mode ?? DEFAULT_VISIBILITY_MODE }}
         setoresLigado={setoresLigado}
+      />
+      <HorarioComercialForm
+        inicial={lerHorarioComercial(data?.settings)}
+        idioma={idioma}
+        podeMudar={podeAdministrarEmpresa(user, activeOrg)}
       />
       <ChannelRoutingForm initial={channels} setores={setores?.data ?? undefined} />
       <ChavePixForm inicial={lerChavePix(settings)} podeMudar={podeAdministrarEmpresa(user, activeOrg)} />
