@@ -22,6 +22,8 @@ import type * as ModuloDeTranscricao from "@/lib/messaging/media/transcription";
 const downloadMock = vi.fn();
 const updateEqMock = vi.fn();
 const inboxInsertMock = vi.fn();
+/** As linhas que o worker grava em `llm_calls` (custo e falha de cada chamada). */
+const llmCallsInsertMock = vi.fn();
 /** O factory do provedor — é o que a issue diz estar sem o endereço do binding. */
 const factoryMock = vi.fn(() => "modelo-de-mentira");
 const transcribeDoSvcMock = vi.fn(async () => "transcrição de mentira");
@@ -86,6 +88,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         single: async () => ({ data: linha, error: null }),
         insert: async (row: Record<string, unknown>) => {
           if (tabela === "agent_inbox_items") inboxInsertMock(row);
+          if (tabela === "llm_calls") llmCallsInsertMock(row);
           return { error: null };
         },
         update: (patch: Record<string, unknown>) => {
@@ -660,5 +663,65 @@ describe("worker de mídia: base_url do binding de visão (#855)", () => {
       expect(transcribeDoSvcMock).toHaveBeenCalledTimes(1);
       expect(texto).toBe("transcrição de mentira");
     });
+  });
+});
+
+/**
+ * A leitura de imagem grava DE ONDE veio o modelo (`origem_da_escolha`).
+ *
+ * Sem a origem, a faixa de saldo da IA (lib/ai/saude-do-saldo.ts) não tinha
+ * como saber que o ponto trocou de provedor: a falha antiga da Anthropic caía
+ * no `else true` e seguia acendendo a faixa por 7 dias, mesmo com a
+ * organização já usando outro provedor como padrão.
+ */
+describe("worker de mídia: origem do modelo da leitura de imagem", () => {
+  async function linhaGravada(): Promise<Record<string, unknown>> {
+    await vi.waitFor(() => expect(llmCallsInsertMock).toHaveBeenCalled());
+    return llmCallsInsertMock.mock.calls[0]![0] as Record<string, unknown>;
+  }
+
+  function respostaComUso() {
+    return {
+      text: "descrição de mentira",
+      usage: { inputTokens: 10, outputTokens: 5, inputTokenDetails: {} },
+    } as never;
+  }
+
+  it("com binding de visão, a linha diz 'binding'", async () => {
+    const { generateText } = await import("ai");
+    vi.mocked(generateText).mockResolvedValueOnce(respostaComUso());
+
+    await deriveMessageMedia(eventRow());
+    await depsDaChamada().describeImage(Buffer.from("jpeg"), "image/jpeg");
+
+    const linha = await linhaGravada();
+    expect(linha.purpose).toBe("visao_de_imagem");
+    expect(linha.origem_da_escolha).toBe("binding");
+  });
+
+  it("sem binding, a linha diz 'padrao_da_organizacao'", async () => {
+    bindingDaVez = null;
+    const { generateText } = await import("ai");
+    vi.mocked(generateText).mockResolvedValueOnce(respostaComUso());
+
+    await deriveMessageMedia(eventRow());
+    await depsDaChamada().describeImage(Buffer.from("jpeg"), "image/jpeg");
+
+    expect((await linhaGravada()).origem_da_escolha).toBe("padrao_da_organizacao");
+  });
+
+  it("a linha de FALHA também leva a origem (é a que acende a faixa)", async () => {
+    bindingDaVez = null;
+    const { generateText } = await import("ai");
+    vi.mocked(generateText).mockRejectedValueOnce(
+      new Error("Your credit balance is too low to access the Anthropic API."),
+    );
+
+    await deriveMessageMedia(eventRow());
+    await expect(depsDaChamada().describeImage(Buffer.from("jpeg"), "image/jpeg")).rejects.toThrow();
+
+    const linha = await linhaGravada();
+    expect(linha.status).toBe("erro");
+    expect(linha.origem_da_escolha).toBe("padrao_da_organizacao");
   });
 });

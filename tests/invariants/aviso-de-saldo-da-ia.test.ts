@@ -28,6 +28,9 @@ const ORG = "5a1d0000-0000-4000-8000-000000005312";
 const OUTRA_ORG = "5a1d0000-0000-4000-8000-000000005313";
 const CONTATO = "5a1d0000-0000-4000-8000-000000005314";
 const JOB = "5a1d0000-0000-4000-8000-000000005315";
+/** Organizações que já trocaram o padrão para o Google, e uma que segue na Anthropic. */
+const ORG_NO_GEMINI = "5a1d0000-0000-4000-8000-000000005316";
+const ORG_NA_ANTHROPIC = "5a1d0000-0000-4000-8000-000000005317";
 
 async function erro(
   org: string,
@@ -107,5 +110,44 @@ describe("avisosDeSaldoDaIa no baseline", () => {
     );
     const avisos = await avisosDeSaldoDaIa(pool, ORG);
     expect(avisos.map((a) => a.provider)).not.toContain("anthropic");
+  });
+});
+
+/**
+ * A leitura de imagem gravava a falha SEM `origem_da_escolha` (o worker de
+ * mídia só passou a gravá-la depois). Essas linhas antigas caíam no `else true`
+ * e acendiam a faixa por 7 dias mesmo com a organização já em outro provedor.
+ * O worker só escolhe entre o binding do ponto e o padrão da organização,
+ * então a linha sem origem é julgada pelo que vale HOJE para o ponto.
+ */
+describe("leitura de imagem sem origem gravada", () => {
+  const SEM_SALDO = "Your credit balance is too low to access the Anthropic API.";
+
+  beforeAll(async () => {
+    await pool.query(
+      `insert into organizations (id, slug, legal_name, display_name)
+       values ($1, 'aviso-saldo-gemini', 'g', 'g'), ($2, 'aviso-saldo-anthropic', 'a', 'a')
+       on conflict (id) do nothing`,
+      [ORG_NO_GEMINI, ORG_NA_ANTHROPIC],
+    );
+    // A organização nasce com a Anthropic como padrão (o banco preenche); a
+    // troca é a que o dono faz em Provedores de IA, depois de criada.
+    await pool.query(
+      `update organizations set settings = jsonb_set(settings, '{llm,provider}', '"google"') where id = $1`,
+      [ORG_NO_GEMINI],
+    );
+    await erro(ORG_NO_GEMINI, "anthropic", "visao_de_imagem", SEM_SALDO);
+    await erro(ORG_NA_ANTHROPIC, "anthropic", "visao_de_imagem", SEM_SALDO);
+  });
+
+  it("apaga quando o padrão da organização já é outro provedor", async () => {
+    expect(await avisosDeSaldoDaIa(pool, ORG_NO_GEMINI)).toEqual([]);
+  });
+
+  it("continua acesa quando o ponto ainda usa a Anthropic", async () => {
+    expect(await avisosDeSaldoDaIa(pool, ORG_NA_ANTHROPIC)).toContainEqual({
+      provider: "anthropic",
+      atendimento: false,
+    });
   });
 });

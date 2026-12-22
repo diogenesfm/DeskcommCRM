@@ -50,7 +50,10 @@ export async function avisosDeSaldoDaIa(
        left join ai_purpose_bindings b on b.organization_id = l.organization_id
          and b.purpose = l.purpose and b.is_enabled
          and (l.origem_da_escolha in ('binding', 'padrao_da_organizacao', 'variavel_de_ambiente')
-           or (l.origem_da_escolha = 'reserva_do_jev' and b.provider = l.provider))
+           or (l.origem_da_escolha = 'reserva_do_jev' and b.provider = l.provider)
+           -- A leitura de imagem gravava a falha sem origem; o worker só escolhe
+           -- entre o binding e o padrão, então ela é julgada pelo que vale hoje.
+           or (l.origem_da_escolha is null and l.purpose = 'visao_de_imagem'))
        left join credenciais c on c.provider = l.provider
          and (c.id = coalesce(v.credential_id, b.credential_id)
            or (c.unica and coalesce(v.credential_id, b.credential_id) is null))
@@ -73,6 +76,9 @@ export async function avisosDeSaldoDaIa(
            when l.origem_da_escolha = 'binding' then b.provider = l.provider
            when l.origem_da_escolha in ('padrao_da_organizacao', 'variavel_de_ambiente') then
              b.purpose is null and l.provider = coalesce(nullif(o.settings->'llm'->>'provider', ''), 'anthropic')
+           when l.origem_da_escolha is null and l.purpose = 'visao_de_imagem' then
+             coalesce(b.provider = l.provider,
+               l.provider = coalesce(nullif(o.settings->'llm'->>'provider', ''), 'anthropic'))
            else true
          end
          and (v.published_at is null or l.created_at >= v.published_at)

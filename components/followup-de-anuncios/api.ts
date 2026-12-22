@@ -72,6 +72,20 @@ export interface AuditoriaDaApi {
 
 export type ConfigDaApi = ConfigDoFollowup & { pode_editar: boolean };
 
+/** O corpo do PUT da configuração: o que o admin escolhe, sem o que o servidor guarda sozinho. */
+export function corpoDaConfig(c: ConfigDaApi) {
+  return {
+    dias_para_sair: c.dias_para_sair,
+    horas_para_retomar: c.horas_para_retomar,
+    texto_de_retomada: c.texto_de_retomada?.trim() || null,
+    leitura_automatica: c.leitura_automatica,
+    mover_no_funil: c.mover_no_funil,
+    auditoria_ativa: c.auditoria_ativa,
+    auditoria_dia: c.auditoria_dia,
+    auditoria_origens: c.auditoria_origens,
+  };
+}
+
 export interface PlaybookDaApi {
   ativo: { versao: number; conteudo: string } | null;
   versoes: { versao: number; conteudo: string; criado_por: string | null; created_at: string }[];
