@@ -90,7 +90,7 @@ export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi
       <TabsContent value="followup">{aba === "followup" ? <ListaDoFollowup canal={canal} /> : null}</TabsContent>
       <TabsContent value="situacoes">{aba === "situacoes" ? <QuadroDeSituacoes canal={canal} periodo={periodo} /> : null}</TabsContent>
       <TabsContent value="relatorio">{aba === "relatorio" ? <RelatorioDoFollowup canal={canal} periodo={periodo} /> : null}</TabsContent>
-      <TabsContent value="auditoria">{aba === "auditoria" ? <AuditoriaDoAtendimento podeAuditar={config.pode_editar} /> : null}</TabsContent>
+      <TabsContent value="auditoria">{aba === "auditoria" ? <AuditoriaDoAtendimento config={config} aoSalvarConfig={setConfig} /> : null}</TabsContent>
       <TabsContent value="playbook">{aba === "playbook" ? <PlaybookDeVendas /> : null}</TabsContent>
       <TabsContent value="config">
         <ConfigDoFollowup inicial={config} aoSalvar={(c) => setConfig(c)} />

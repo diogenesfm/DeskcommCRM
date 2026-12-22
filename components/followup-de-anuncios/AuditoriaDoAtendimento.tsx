@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { faixaDaNota, ROTULO_DA_FAIXA, ROTULO_DO_CRITERIO, type Faixa } from "@/lib/followup-de-anuncios/criterios";
 import { ROTULO_DO_ACHADO } from "@/lib/followup-de-anuncios/vocabulario";
-import { api, type AuditoriaDaApi } from "./api";
+import { api, type AuditoriaDaApi, type ConfigDaApi } from "./api";
+import { ChaveDaAuditoria } from "./ChaveDaAuditoria";
 import { EtiquetaDoCanal } from "./ListaDoFollowup";
 import { CLASSE_DO_SELECT } from "./SeletorDeSituacao";
 
@@ -124,7 +125,8 @@ function semanaBr(iso: string): string {
   return `${d}/${m}/${a}`;
 }
 
-export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }) {
+export function AuditoriaDoAtendimento({ config, aoSalvarConfig }: { config: ConfigDaApi; aoSalvarConfig: (c: ConfigDaApi) => void }) {
+  const podeAuditar = config.pode_editar;
   const t = useT();
   const [semana, setSemana] = useState<string | undefined>(undefined);
   const [dados, setDados] = useState<AuditoriaDaApi | null>(null);
@@ -177,6 +179,7 @@ export function AuditoriaDoAtendimento({ podeAuditar }: { podeAuditar: boolean }
 
   return (
     <div className="flex flex-col gap-6">
+      <ChaveDaAuditoria config={config} aoSalvar={aoSalvarConfig} />
       <div className="flex flex-wrap items-center gap-3">
         {dados.semanas.length ? (
           <label className="flex items-center gap-2 text-sm">

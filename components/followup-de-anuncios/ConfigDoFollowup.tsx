@@ -9,10 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { TEXTO_DE_RETOMADA_PADRAO } from "@/lib/followup-de-anuncios/vocabulario";
-import { api, type ConfigDaApi } from "./api";
+import { api, corpoDaConfig, type ConfigDaApi } from "./api";
 import { CLASSE_DO_SELECT } from "./SeletorDeSituacao";
-
-const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+import { DIAS } from "./ChaveDaAuditoria";
 
 export function ConfigDoFollowup({ inicial, aoSalvar }: { inicial: ConfigDaApi; aoSalvar: (c: ConfigDaApi) => void }) {
   const t = useT();
@@ -23,16 +22,7 @@ export function ConfigDoFollowup({ inicial, aoSalvar }: { inicial: ConfigDaApi; 
   const salvar = async () => {
     setSalvando(true);
     try {
-      await api.salvarConfig({
-        dias_para_sair: c.dias_para_sair,
-        horas_para_retomar: c.horas_para_retomar,
-        texto_de_retomada: c.texto_de_retomada?.trim() || null,
-        leitura_automatica: c.leitura_automatica,
-        mover_no_funil: c.mover_no_funil,
-        auditoria_ativa: c.auditoria_ativa,
-        auditoria_dia: c.auditoria_dia,
-        auditoria_origens: c.auditoria_origens,
-      });
+      await api.salvarConfig(corpoDaConfig(c));
       toast.success(t("Configuração salva."));
       aoSalvar(c);
     } catch (e) {
@@ -116,10 +106,10 @@ export function ConfigDoFollowup({ inicial, aoSalvar }: { inicial: ConfigDaApi; 
         <label className="flex items-start gap-2 text-sm">
           <Switch checked={c.auditoria_ativa} onCheckedChange={(v) => setC({ ...c, auditoria_ativa: v })} />
           <span>
-            {t("Auditar as conversas uma vez por semana com o Claude")}
+            {t("Auditar as conversas uma vez por semana com a IA")}
             <br />
             <span className="text-xs text-text-muted">
-              {t("Até 40 conversas da semana ganham nota, achados e próxima mensagem sugerida, e a equipe recebe de 3 a 5 sugestões de melhoria. Usa a chave da Anthropic de IA › Provedores; nome e telefone do cliente não vão para a IA.")}
+              {t("Até 40 conversas da semana ganham nota, achados e próxima mensagem sugerida, e a equipe recebe de 3 a 5 sugestões de melhoria. O provedor e o modelo saem de IA › Provedores; nome e telefone do cliente não vão para a IA.")}
             </span>
           </span>
         </label>
