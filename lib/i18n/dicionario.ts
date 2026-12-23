@@ -9298,6 +9298,15 @@ export const DICIONARIO: Traducoes = {
   "Enviar avisos institucionais sem alterar a fila, SLA ou silenciar a IA": {
     es: "Enviar avisos institucionales sin alterar la cola, el SLA ni silenciar la IA",
   },
+  "Sincronizar a agenda com o Elemental Clinic: ler, marcar, remarcar e cancelar compromissos e criar os contatos deles": {
+    es: "Sincronizar la agenda con Elemental Clinic: leer, agendar, reprogramar y cancelar citas y crear sus contactos",
+  },
+  "O responsável escolhido não faz parte desta organização.": {
+    es: "El responsable elegido no forma parte de esta organización.",
+  },
+  "Esta rota é só para a integração. Use a tela da Agenda.": {
+    es: "Esta ruta es solo para la integración. Use la pantalla de la Agenda.",
+  },
   "Aviso institucional": { es: "Aviso institucional" },
   "Agentes de IA não podem enviar mensagens institucionais.": {
     es: "Los agentes de IA no pueden enviar mensajes institucionales.",

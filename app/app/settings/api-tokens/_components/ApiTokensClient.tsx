@@ -106,6 +106,12 @@ const SCOPES: { id: string; label: string }[] = [
     label:
       "Marcar comparecimento na agenda (Realizado / Não compareceu) depois do horário, sem abrir a tela (exige também AGIR no CRM e tratar o token como gerente)",
   },
+  // A ponte com o Elemental Clinic (`integrations/elemental-clinic/agenda`).
+  {
+    id: "agenda:sync",
+    label:
+      "Sincronizar a agenda com o Elemental Clinic: ler, marcar, remarcar e cancelar compromissos e criar os contatos deles",
+  },
   { id: "audit:read", label: "Ler o log de auditoria" },
 ];
 

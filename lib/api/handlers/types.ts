@@ -151,6 +151,16 @@ export interface HandlerCtx {
    * funcionando exatamente como antes.
    */
   escoposDoToken?: readonly string[];
+  /**
+   * ESPELHO DE AGENDA: a escrita repete um compromisso que JÁ EXISTE em outro
+   * sistema da mesma organização (`integrations/elemental-clinic/agenda`).
+   *
+   * Muda duas coisas em `agenda/agendamentos/_handler.ts`: o horário não precisa
+   * cair na grade publicada (foi combinado lá), e a automação da agenda não
+   * dispara (quem fala com o cliente é o sistema de origem). A ocupação real
+   * continua valendo. Só a rota da integração preenche, nunca o corpo.
+   */
+  espelhoDeAgenda?: true;
   /** Identidade estável do job interno; não usar claim, que muda em cada reclaim. */
   sourceJobId?: string;
   organization_id: string;

@@ -79,6 +79,7 @@ const SEM_AREA: readonly EntradaSemArea[] = [
   e("webhooks"),
   e("mcp"),
   e("auth"),
+  e("integrations/elemental-clinic"), // ponte de agenda: marca fora da grade, é só do token da integração
 
   // --- 2. Envio ao cliente e disparo (D6: quem envia é a pessoa).
   e("messages", "todos", true), // envia mensagem

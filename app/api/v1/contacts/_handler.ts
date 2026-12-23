@@ -651,7 +651,7 @@ export interface CreateContactOptions {
    * do negócio. A prospecção declara `prospeccao`, porque abre a conversa no
    * canal da campanha por conta própria.
    */
-  porta?: Extract<PortaDaCriacao, "manual" | "prospeccao">;
+  porta?: Extract<PortaDaCriacao, "manual" | "prospeccao" | "integracao">;
 }
 
 export async function createContactHandler(
