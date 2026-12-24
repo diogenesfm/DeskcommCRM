@@ -1113,6 +1113,18 @@ export const NAV_CATALOG = [
     section: "Os números do período",
   },
   {
+    // A contagem de cada dia (docs/specs/conversas-diarias.md), só na empresa
+    // que ligou. `manager`, a régua da RLS de `conversas_diarias`.
+    href: "/app/conversas-diarias",
+    label: "Conversas diárias",
+    description: "Quantas conversas houve em cada dia, por número, com os leads novos e quem ficou sem resposta.",
+    icon: "ChartBar",
+    group: "analise",
+    section: "Os números do período",
+    minRole: "manager",
+    capacidade: "conversas_diarias",
+  },
+  {
     // Os dias guardados da tela acima. `manager`, a mesma régua da RLS de
     // `relatorios_operacao_diarios`: o relatório reúne as conversas da equipe
     // inteira, e o escopo de visibilidade de uma conversa não alcança o jsonb.

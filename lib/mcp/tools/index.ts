@@ -109,6 +109,7 @@ import {
 } from "./retencao";
 import { crmDraftProposal, crmPrepararProposta } from "./propostas";
 import { crmListRelatoriosDaEquipe } from "./relatorios-da-equipe";
+import { crmDailyConversationStats } from "./conversas-diarias";
 import { crmCreateDevRequest, crmListDevRequests, crmSearchManual } from "./manual-e-solicitacoes";
 import {
   crmGetAiAgentTurn,
@@ -187,6 +188,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmListFollowups,
   crmListAtRiskLeads,
   crmListRelatoriosDaEquipe,
+  crmDailyConversationStats,
   crmSearchManual,
   crmListDevRequests,
   crmListAvailableAttendants,

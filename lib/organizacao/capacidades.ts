@@ -33,6 +33,10 @@ import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
  * tela, a API, a planilha e a busca do agente perguntam aqui antes de mostrá-lo.
  * Desligar não apaga o que foi guardado. A chave mora em
  * `settings.catalogo.capacidade`.
+ *
+ * `conversas_diarias`: a contagem diária e a ferramenta que a lê pelo conector
+ * (docs/specs/conversas-diarias.md). A chave é `settings.conversas_diarias.ligada`;
+ * desligar não apaga os dias gravados.
  */
 export const CAPACIDADES_DA_ORGANIZACAO = [
   "propostas",
@@ -40,6 +44,7 @@ export const CAPACIDADES_DA_ORGANIZACAO = [
   "cadencias",
   "apresentacao_do_catalogo",
   "capacidade_do_produto",
+  "conversas_diarias",
 ] as const;
 export type CapacidadeDaOrganizacao = (typeof CAPACIDADES_DA_ORGANIZACAO)[number];
 
@@ -60,6 +65,7 @@ const MODULO_DA_CAPACIDADE: Record<CapacidadeDaOrganizacao, ModuloOpcional | nul
   cadencias: "cadencias",
   apresentacao_do_catalogo: null,
   capacidade_do_produto: null,
+  conversas_diarias: null,
 };
 
 function objeto(v: unknown): Record<string, unknown> | null {
@@ -100,6 +106,7 @@ export function capacidadesLigadas(
   }
   if (objeto(objeto(settings)?.catalogo)?.apresentacao === true) daEmpresa.push("apresentacao_do_catalogo");
   if (objeto(objeto(settings)?.catalogo)?.capacidade === true) daEmpresa.push("capacidade_do_produto");
+  if (objeto(objeto(settings)?.conversas_diarias)?.ligada === true) daEmpresa.push("conversas_diarias");
   return daEmpresa;
 }
 

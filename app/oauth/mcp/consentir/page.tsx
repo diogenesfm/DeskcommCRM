@@ -5,7 +5,7 @@ import { loadAuthUser } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { buscarCliente } from "@/lib/mcp/oauth/clientes";
-import { enderecosOAuth, escoposPedidos, escritaOferecida, recursoConfere } from "@/lib/mcp/oauth/config";
+import { escoposPedidos, escritaOferecida, recursoPedido } from "@/lib/mcp/oauth/config";
 import { pedidoDeAutorizacaoSchema } from "@/lib/mcp/oauth/esquemas";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -47,14 +47,22 @@ export default async function ConsentirPage({
 
   const pedido = pedidoDeAutorizacaoSchema.safeParse(params);
   const cliente = pedido.success ? await buscarCliente(createAdminClient(), pedido.data.client_id) : null;
+  const alvo = pedido.success ? recursoPedido(pedido.data.resource) : null;
   const valido =
     pedido.success &&
     cliente !== null &&
     cliente.redirect_uris.includes(pedido.data.redirect_uri) &&
-    recursoConfere(pedido.data.resource, enderecosOAuth().recurso);
+    alvo?.ok === true;
+
+  // Endereço de uma empresa oferece só ela; o slug não vem na sessão, vem do banco.
+  const empresa = alvo?.ok ? alvo.empresa : null;
+  const { data: daEmpresa } = empresa
+    ? await createAdminClient().from("organizations").select("id").eq("slug", empresa).maybeSingle()
+    : { data: null };
+  const idDaEmpresa = (daEmpresa as { id: string } | null)?.id;
 
   const organizacoes = user.organizations
-    .filter((o) => o.role === "admin")
+    .filter((o) => o.role === "admin" && (empresa === null || o.organization_id === idDaEmpresa))
     .map((o) => ({ id: o.organization_id, nome: o.organization_name }));
 
   return (

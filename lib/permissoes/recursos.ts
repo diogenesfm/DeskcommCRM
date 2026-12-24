@@ -132,6 +132,7 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/ads/meta": { api: v1("ads/meta", "anuncios/meta") },
   "/app/ads/google": { api: v1("anuncios/google", "plataformas-de-anuncio/google") },
   "/app/operacao": { api: v1("operacao") },
+  "/app/conversas-diarias": { api: v1("conversas-diarias") },
   "/app/audit": { api: v1("audit") },
   "/app/team": { compartilhada: v1("team", "attendants") },
   "/app/settings/atendimento": {

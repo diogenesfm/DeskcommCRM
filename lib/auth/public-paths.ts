@@ -116,7 +116,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // sem banco e sem dado de organização. Sem estas linhas o proxy devolveria
   // 307 para /login ao cliente de MCP, que lê isso como "não há OAuth aqui".
   // Ancorados: só os dois documentos e a forma com o caminho do recurso.
-  /^\/\.well-known\/oauth-protected-resource(\/api\/mcp)?$/,
+  /^\/\.well-known\/oauth-protected-resource(\/api\/mcp(\/empresa\/[a-z0-9][a-z0-9-]*)?)?$/,
   /^\/\.well-known\/oauth-authorization-server$/,
   // GET /api/v1/contacts aceita SESSÃO ou Bearer `dsk_...` (api_tokens) — a
   // MESMA dualidade de `/api/mcp` acima. Sem esta entrada, o proxy responde

@@ -80,6 +80,16 @@ interface Excecao {
  */
 const PROVA_PROPRIA: readonly Excecao[] = [
   {
+    tabela: "conversas_diarias",
+    razao:
+      "tests/invariants/conversas-diarias.test.ts (migration 9648) — JWT authenticated: o gerente lê só a linha da própria organização com linhas nas duas, o atendente não lê, e INSERT direto é recusado (escrita só pelo service_role).",
+  },
+  {
+    tabela: "contatos_conhecidos",
+    razao:
+      "tests/invariants/conversas-diarias.test.ts (migration 9648) — sem grant para authenticated: a leitura é recusada até para o gerente (só o service_role, em POST /api/v1/conversas-diarias/conhecidos).",
+  },
+  {
     tabela: "saldos_de_provedor_de_ia",
     razao:
       "tests/invariants/saldo-dos-provedores-de-ia.test.ts (migration 9647) — JWT authenticated de duas organizações: o gerente lê só o saldo da própria (controle positivo nos dois lados), o atendente não lê, e INSERT/UPDATE/DELETE diretos são recusados até para admin (escrita só pelo service_role, em POST /api/v1/ai/saldo).",

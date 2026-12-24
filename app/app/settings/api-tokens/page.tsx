@@ -6,6 +6,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { ApiTokensClient } from "./_components/ApiTokensClient";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { enderecosOAuth } from "@/lib/mcp/oauth/config";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,8 @@ export default async function ApiTokensPage() {
     redirect("/403");
   }
   const idioma = user.idioma;
+  const { data: org } = await createAdminClient().from("organizations").select("slug").eq("id", activeOrg.orgId).maybeSingle();
+  const slug = (org as { slug: string } | null)?.slug;
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
@@ -42,6 +45,12 @@ export default async function ApiTokensPage() {
           <code className="rounded-md bg-muted px-1">{enderecosOAuth().recurso}</code>{" "}
           {traduzir("e escolha a autenticação OAuth. Você entra com a sua conta do CRM e decide se ele só lê ou também altera dados. A conexão aparece nesta lista com \"(OAuth)\" no nome; revogar a desliga. A data em Expira é a do acesso em uso, renovado sozinho a cada hora.", idioma)}
         </p>
+        {slug && (
+          <p className="mt-2 text-muted-foreground" data-testid="mcp-endereco-da-empresa">
+            {traduzir("Já conectou outra empresa no mesmo aplicativo? Use o endereço só desta:", idioma)}{" "}
+            <code className="break-all rounded-md bg-muted px-1">{enderecosOAuth(undefined, slug).recurso}</code>
+          </p>
+        )}
       </section>
       <ApiTokensClient />
     </div>

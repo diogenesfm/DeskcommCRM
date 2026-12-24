@@ -18,7 +18,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { MENSAGEM_DA_RECUSA_DO_MODULO, MODULO_NAO_ENTRA_AQUI } from "@/lib/auth/modulo-autorizado";
 import { createMcpServer } from "@/lib/mcp/server";
 import { extractBearer, McpAuthError, validateBearerToken } from "@/lib/mcp/auth";
-import { enderecosOAuth } from "@/lib/mcp/oauth/config";
+import { empresaDoEndereco, enderecosOAuth } from "@/lib/mcp/oauth/config";
 import { desafioBearer } from "@/lib/mcp/oauth/metadados";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -53,6 +53,8 @@ function jsonRpcError(
 
 async function handle(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
+  // `/api/mcp/empresa/<slug>` entra por aqui também; `null` é o endereço geral.
+  const empresa = empresaDoEndereco(new URL(req.url).pathname);
   let auth;
   try {
     // Empresa suspensa entra marcada: o servidor só deixa a privacidade
@@ -66,7 +68,7 @@ async function handle(req: NextRequest): Promise<Response> {
       // `dsk_` colado à mão segue funcionando exatamente como antes.
       const desafio =
         err.httpStatus === 401
-          ? { "WWW-Authenticate": desafioBearer(enderecosOAuth(), extractBearer(req.headers.get("authorization")) !== null) }
+          ? { "WWW-Authenticate": desafioBearer(enderecosOAuth(undefined, empresa ?? undefined), extractBearer(req.headers.get("authorization")) !== null) }
           : undefined;
       return jsonRpcError(err.mcpCode, err.message, err.httpStatus, requestId, desafio);
     }
@@ -78,6 +80,20 @@ async function handle(req: NextRequest): Promise<Response> {
   // passa pela área consentida. Recusa antes de qualquer ferramenta.
   if (auth.actor.type === "module") {
     return jsonRpcError(-32002, MENSAGEM_DA_RECUSA_DO_MODULO[MODULO_NAO_ENTRA_AQUI], 403, requestId);
+  }
+
+  // Endereço de uma empresa: o token tem de ser dela. A resposta é a mesma para
+  // empresa que não existe, para o endereço não virar consulta de quem usa o CRM.
+  if (empresa !== null) {
+    const { data, error } = await createAdminClient()
+      .from("organizations")
+      .select("slug")
+      .eq("id", auth.organizationId)
+      .maybeSingle();
+    if (error) return jsonRpcError(-32603, "organization_lookup_failed", 500, requestId);
+    if ((data as { slug?: string } | null)?.slug !== empresa) {
+      return jsonRpcError(-32002, "Este endereço é de outra empresa. Conecte de novo e autorize a empresa certa.", 403, requestId);
+    }
   }
 
   const idempotencyKey = chaveDaRequisicao(req);

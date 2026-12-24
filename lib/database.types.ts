@@ -11194,6 +11194,132 @@ export type Database = {
           },
         ];
       };
+      contatos_conhecidos: {
+        Row: {
+          chave_hash: string;
+          created_at: string;
+          origem: string;
+          organization_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chave_hash: string;
+          created_at?: string;
+          origem?: string;
+          organization_id: string;
+        };
+        Update: {
+          chave_hash?: string;
+          created_at?: string;
+          origem?: string;
+          organization_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contatos_conhecidos_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      conversas_diarias: {
+        Row: {
+          aguardando_atendimento: number | null;
+          calculado_em: string;
+          created_at: string;
+          dia: string;
+          em_followup: number | null;
+          equipe_excluida: number | null;
+          fechados: number | null;
+          fonte: string;
+          grupos_excluidos: number | null;
+          id: string;
+          instagram_manual: number | null;
+          ja_conhecidos: number | null;
+          novos_no_dia: number | null;
+          observacao: string | null;
+          organization_id: string;
+          parcial: boolean;
+          pessoas: number | null;
+          por_caixa: Json;
+          por_etapa: Json | null;
+          por_status: Json | null;
+          responderam_contato: number | null;
+          so_mensagens_nossas: number | null;
+          total: number;
+          trocas_de_numero: number | null;
+          trocas_de_para: Json;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aguardando_atendimento?: number | null;
+          calculado_em?: string;
+          created_at?: string;
+          dia: string;
+          em_followup?: number | null;
+          equipe_excluida?: number | null;
+          fechados?: number | null;
+          fonte?: string;
+          grupos_excluidos?: number | null;
+          id?: string;
+          instagram_manual?: number | null;
+          ja_conhecidos?: number | null;
+          novos_no_dia?: number | null;
+          observacao?: string | null;
+          organization_id: string;
+          parcial?: boolean;
+          pessoas?: number | null;
+          por_caixa?: Json;
+          por_etapa?: Json | null;
+          por_status?: Json | null;
+          responderam_contato?: number | null;
+          so_mensagens_nossas?: number | null;
+          total: number;
+          trocas_de_numero?: number | null;
+          trocas_de_para?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          aguardando_atendimento?: number | null;
+          calculado_em?: string;
+          created_at?: string;
+          dia?: string;
+          em_followup?: number | null;
+          equipe_excluida?: number | null;
+          fechados?: number | null;
+          fonte?: string;
+          grupos_excluidos?: number | null;
+          id?: string;
+          instagram_manual?: number | null;
+          ja_conhecidos?: number | null;
+          novos_no_dia?: number | null;
+          observacao?: string | null;
+          organization_id?: string;
+          parcial?: boolean;
+          pessoas?: number | null;
+          por_caixa?: Json;
+          por_etapa?: Json | null;
+          por_status?: Json | null;
+          responderam_contato?: number | null;
+          so_mensagens_nossas?: number | null;
+          total?: number;
+          trocas_de_numero?: number | null;
+          trocas_de_para?: Json;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conversas_diarias_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       saldos_de_provedor_de_ia: {
         Row: {
           cotacao: number | null;
@@ -17470,6 +17596,42 @@ export type Database = {
       fn_user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       fn_user_role_in: { Args: { p_org: string }; Returns: number };
       fn_user_role_in_org: { Args: { p_org: string }; Returns: string };
+      fn_caixas_da_organizacao: {
+        Args: { p_org: string };
+        Returns: { caixa: string; id: string; ids: string[]; nome: string }[];
+      };
+      fn_chave_do_telefone: { Args: { p_telefone: string }; Returns: string };
+      fn_conversas_do_dia: {
+        Args: {
+          p_estado_atual: boolean;
+          p_etapas_fechado?: string[];
+          p_etapas_followup?: string[];
+          p_fim: string;
+          p_inicio: string;
+          p_org: string;
+        };
+        Returns: Json;
+      };
+      fn_conversas_do_dia_base: {
+        Args: { p_fim: string; p_inicio: string; p_org: string };
+        Returns: {
+          caixa: string;
+          chegada: string;
+          contact_id: string;
+          conversation_id: string;
+          do_cliente: boolean;
+          exclusao: string;
+          pessoa: string;
+          respondida: boolean;
+          troca_de: string;
+          troca_em: string;
+        }[];
+      };
+      fn_hash_do_telefone: { Args: { p_org: string; p_telefone: string }; Returns: string };
+      fn_registrar_contatos_conhecidos: {
+        Args: { p_org: string; p_origem: string; p_telefones: string[] };
+        Returns: number;
+      };
       fn_gasto_de_ia_por_tipo: {
         Args: {
           p_agent_id?: string;
