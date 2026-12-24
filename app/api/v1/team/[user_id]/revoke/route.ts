@@ -112,6 +112,19 @@ export async function POST(
     logger.warn("member_revoke_push_cleanup_failed", { detail: pushErr.message });
   }
 
+  // Quem cancela os tokens da pessoa é o banco, no mesmo UPDATE (gatilho
+  // `trg_revogar_tokens_de_quem_saiu`, migration 9646). Aqui só se conta, para o
+  // registro dizer o que mais deixou de funcionar.
+  const { count: tokensCancelados, error: tokensErr } = await createAdminClient()
+    .from("api_tokens")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", activeOrg.orgId)
+    .eq("created_by", targetUserId)
+    .gte("revoked_at", nowIso);
+  if (tokensErr) {
+    logger.warn("member_revoke_token_count_failed", { detail: tokensErr.message });
+  }
+
   if (openConvs && openConvs.length > 0) {
     for (const conv of openConvs) {
       await audit({
@@ -148,6 +161,7 @@ export async function POST(
       revoked_role: target.role,
       released_conversations_count: openConvs?.length ?? 0,
       removed_push_subscriptions_count: pushErr ? null : (pushRemovidos ?? 0),
+      revoked_api_tokens_count: tokensErr ? null : (tokensCancelados ?? 0),
     },
   });
 

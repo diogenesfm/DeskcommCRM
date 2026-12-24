@@ -21,27 +21,27 @@ import { HEADER_ORG_DA_ABA } from "@/lib/auth/org-da-aba";
 
 import { lerMinhasPermissoes, type MinhasPermissoes } from "./ler";
 import { decidirNaPorta, ehEscrita, type DecisaoDaPorta } from "./porta";
-import { recursoDaRota } from "./rotas";
+import { leituraDeCliente, recursoDaRota } from "./rotas";
 
 export const CAMINHO_SEM_ACESSO = "/app/sem-acesso";
 const COOKIE_DA_EMPRESA = "active_org";
 export const JANELA_DAS_PERMISSOES_MS = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A rota pede as permissões? (mapeada, e não é leitura de rota compartilhada nem OPTIONS) */
+/** A rota pede as permissões? (mapeada, e não é OPTIONS nem leitura compartilhada sem dado de cliente) */
 export function portaPrecisaLer(pathname: string, method: string, serverAction: boolean): boolean {
   const alvo = recursoDaRota(pathname, method);
   if (!alvo) return false;
   const escrita = ehEscrita(method, serverAction);
   if (escrita === null) return false;
-  return !(alvo.compartilhada && !escrita);
+  return escrita || !alvo.compartilhada || leituraDeCliente(pathname) !== null;
 }
 
 /**
  * Rota pública do proxy (aceita sessão OU token de API) que, nesta requisição,
  * vem com a sessão do navegador e sem token: passa pela porta, na escrita e na
  * leitura ("tirar um recurso bloqueia tela e API"). Leitura de rota
- * compartilhada fica de fora (portaPrecisaLer). Com a sessão vencida, a leitura
+ * compartilhada sem dado de cliente fica de fora (portaPrecisaLer). Com a sessão vencida, a leitura
  * segue pública como antes (proxy.ts).
  */
 export function publicaMasComSessao(request: NextRequest, nomeDoCookie: string): boolean {

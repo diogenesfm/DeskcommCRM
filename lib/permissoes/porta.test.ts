@@ -41,9 +41,9 @@ describe("decidirNaPorta", () => {
     expect(porta("/app/kanban", "POST", agente({ "/app/kanban": "ver" }))).toMatchObject({ passa: false, codigo: "somente_leitura" });
   });
 
-  it("compartilhada_leitura_passa_mesmo_com_nenhum", () => {
-    // A Inbox lê o contato mesmo com Contatos em "Não acessa".
-    expect(porta("/api/v1/contacts/1", "GET", agente({ "/app/contacts": "nenhum" }))).toEqual({ passa: true });
+  it("compartilhada_sem_dado_de_cliente_passa_mesmo_com_nenhum", () => {
+    expect(porta("/api/v1/tags", "GET", agente({ "/app/settings/tags": "nenhum" }))).toEqual({ passa: true });
+    expect(porta("/api/v1/tags", "GET", "erro")).toEqual({ passa: true });
   });
 
   it("compartilhada_escrita_respeita_o_dono", () => {
@@ -81,6 +81,67 @@ describe("decidirNaPorta", () => {
   it("head_conta_como_leitura_e_options_passa", () => {
     expect(porta("/app/kanban", "HEAD", agente({ "/app/kanban": "ver" }))).toEqual({ passa: true });
     expect(porta("/api/v1/imports", "OPTIONS", agente({}, { "/app/imports": "nenhum" }))).toEqual({ passa: true });
+  });
+});
+
+describe("decidirNaPorta: \"Não acessa\" também fecha a leitura dos dados de clientes", () => {
+  const ID = "0b6f3c1e-2a4d-4e8f-9c1a-3d5e7f9a1b2c";
+  const recusado = { passa: false, status: 403, codigo: "sem_permissao" };
+  const sem = (...telas: string[]) => agente({}, Object.fromEntries(telas.map((t) => [t, "nenhum" as const])));
+
+  it.each([
+    ["/app/contacts", "/api/v1/contacts"],
+    ["/app/contacts", "/api/v1/contacts/export"],
+    ["/app/contacts", "/api/v1/contacts/duplicates"],
+    ["/app/inbox", "/api/v1/conversations"],
+    ["/app/inbox", `/api/v1/conversations/${ID}/messages`],
+    ["/app/inbox", `/api/v1/messages/${ID}/media`],
+    ["/app/inbox", "/api/v1/ai/replies"],
+    ["/app/kanban", "/api/v1/leads"],
+    ["/app/kanban", "/api/v1/leads/at-risk"],
+    ["/app/kanban", `/api/v1/pipelines/${ID}/board`],
+    ["/app/kanban", `/api/v1/pipelines/${ID}/leads`],
+    ["/app/kanban", `/api/v1/pipelines/${ID}/negocios`],
+    ["/app/agenda", "/api/v1/agenda/agendamentos"],
+    ["/app/agenda", `/api/v1/agenda/agendamentos/${ID}`],
+    ["/app/agenda", "/api/v1/agenda/painel-do-dia"],
+    ["/app/agenda", "/api/v1/agenda/datas-dos-negocios"],
+    ["/app/agenda", "/api/v1/agenda/vinculos"],
+    ["/app/tasks", "/api/v1/tasks"],
+    ["/app/proposals", `/api/v1/proposals/${ID}`],
+    ["/app/ai/cases", "/api/v1/ai/cases"],
+  ])("sem %s não lê %s", (tela, rota) => {
+    expect(porta(rota, "GET", sem(tela))).toMatchObject(recusado);
+    expect(porta(rota, "GET", agente({ [tela]: "ver" }))).toEqual({ passa: true });
+    expect(porta(rota, "GET", agente())).toEqual({ passa: true });
+    expect(porta(rota, "GET", "erro")).toMatchObject({ passa: false, status: 503 });
+  });
+
+  it("a_ficha_do_cliente_da_conversa_continua_na_inbox", () => {
+    // Sem a tela Contatos, quem atende segue vendo a ficha de quem está atendendo.
+    expect(porta(`/api/v1/contacts/${ID}`, "GET", sem("/app/contacts"))).toEqual({ passa: true });
+    expect(porta(`/api/v1/contacts/${ID}/crm-summary`, "GET", sem("/app/contacts"))).toEqual({ passa: true });
+    expect(porta(`/api/v1/leads/${ID}`, "GET", sem("/app/kanban"))).toEqual({ passa: true });
+  });
+
+  it("sem_nenhuma_tela_que_mostre_a_ficha_o_item_tambem_fecha", () => {
+    const p = sem("/app/contacts", "/app/inbox", "/app/kanban", "/app/agenda", "/app/proposals", "/app/calls", "/app/cold-call", "/app/people");
+    expect(porta(`/api/v1/contacts/${ID}`, "GET", p)).toMatchObject(recusado);
+    expect(porta(`/api/v1/leads/${ID}/timeline`, "GET", p)).toMatchObject(recusado);
+  });
+
+  it.each([
+    ["/app/contacts", "/api/v1/contacts/campos-de-contato"],
+    ["/app/contacts", "/api/v1/contacts/cep"],
+    ["/app/contacts", "/api/v1/contact-tags"],
+    ["/app/inbox", "/api/v1/conversations/counts"],
+    ["/app/kanban", "/api/v1/pipelines"],
+    ["/app/kanban", `/api/v1/pipelines/${ID}/stages`],
+    ["/app/agenda", "/api/v1/agenda/tipos"],
+    ["/app/agenda", "/api/v1/agenda/pessoas"],
+    ["/app/team", "/api/v1/team"],
+  ])("sem %s a configuração %s segue legível", (tela, rota) => {
+    expect(porta(rota, "GET", sem(tela))).toEqual({ passa: true });
   });
 });
 

@@ -37,7 +37,8 @@ describe("pagamento_recebimentos: a sessão do usuário lê e não escreve", () 
     expect(
       sql(`
         select count(*) from pg_policies
-         where schemaname = 'public' and tablename = 'pagamento_recebimentos' and cmd <> 'SELECT';
+         where schemaname = 'public' and tablename = 'pagamento_recebimentos' and cmd <> 'SELECT'
+           and permissive = 'PERMISSIVE'; -- restritiva (9644) só fecha, não concede
       `),
     ).toBe("0");
   });

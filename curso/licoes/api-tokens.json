@@ -282,7 +282,7 @@
         {
           "id": "p4",
           "titulo": "Validade e criar",
-          "texto": "Em \"Expira em (dias) — opcional\" você diz por quantos dias a chave vale, de 1 a 365. Aqui, 180. O \"365\" apagado no campo vazio é um exemplo: sem digitar nada, a chave vale até você revogar. Depois clique em \"Criar\".",
+          "texto": "Em \"Expira em (dias) — opcional\" você diz por quantos dias a chave vale, de 1 a 365. Aqui, 180. Sem digitar nada, a chave vale 365 dias, como mostra o número apagado no campo vazio. Depois clique em \"Criar\".",
           "dica": "Uma validade obriga a trocar a chave de tempos em tempos. Se ela vencer, o outro sistema para de conversar com o CRM até receber uma chave nova.",
           "antes": [
             {

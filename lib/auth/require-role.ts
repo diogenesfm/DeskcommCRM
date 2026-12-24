@@ -111,6 +111,11 @@ export async function orgAtivaDaApi(user: AuthUser | null, requestId?: string): 
   if (user && org && !ehOperante(org.org_status)) {
     return { ok: false, response: orgSuspensa(user, requestId) };
   }
+  // Quem tem fator cadastrado prova antes de ler: estas rotas servem contatos e
+  // conversas, e antes só o `requireRole` cobrava o código.
+  if (user && org && (await mfaEmDivida())) {
+    return { ok: false, response: fail("mfa_required", traduzir(MENSAGEM_DE_MFA, user.idioma), 403, { requestId }) };
+  }
   return { ok: true, org };
 }
 

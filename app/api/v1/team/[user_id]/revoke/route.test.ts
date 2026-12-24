@@ -28,10 +28,24 @@ const ALVO = "33333333-3333-4333-8333-333333333333";
 let ultimoUpdate: Record<string, unknown> | null = null;
 let pushApagado: { tabela: string; filtros: Array<[string, unknown]> } | null = null;
 
-function mockAdmin(inscricoesApagadas = 0) {
+/** Os filtros da contagem de tokens cancelados pelo gatilho do banco (9646). */
+let tokensContados: Array<[string, unknown]> | null = null;
+
+function mockAdmin(inscricoesApagadas = 0, tokensCancelados = 0) {
   pushApagado = null;
+  tokensContados = null;
   vi.mocked(createAdminClient).mockReturnValue({
     from: (tabela: string) => ({
+      select: () => {
+        const filtros: Array<[string, unknown]> = [["tabela", tabela]];
+        tokensContados = filtros;
+        const q = {
+          eq: (c: string, v: unknown) => (filtros.push([c, v]), q),
+          gte: (c: string, v: unknown) => (filtros.push([c, v]), q),
+          then: (resolve: (r: unknown) => void) => resolve({ count: tokensCancelados, error: null }),
+        };
+        return q;
+      },
       delete: () => {
         const filtros: Array<[string, unknown]> = [];
         pushApagado = { tabela, filtros };
@@ -131,6 +145,23 @@ describe("revogar membro", () => {
         actorUserId: ADMIN,
         resourceId: "m1",
       }),
+    );
+  });
+
+  it("a auditoria diz quantos tokens saíram junto", async () => {
+    mockAdmin(0, 3);
+    mockBanco({ membro: { id: "m1", user_id: ALVO, role: "admin", revoked_at: null } });
+    const { POST } = await import("./route");
+
+    expect((await POST(pedido(), ctx)).status).toBe(200);
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "member.revoked",
+        metadata: expect.objectContaining({ revoked_api_tokens_count: 3 }),
+      }),
+    );
+    expect(tokensContados).toEqual(
+      expect.arrayContaining([["tabela", "api_tokens"], ["organization_id", ORG], ["created_by", ALVO]]),
     );
   });
 
