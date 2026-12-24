@@ -74,6 +74,13 @@ services:
       # comportamento de sempre para .env que não tem a chave.
       GOTRUE_DISABLE_SIGNUP: "${DISABLE_SIGNUP:-false}"
 
+      # Sem esta chave o GoTrue não aplica NENHUM dos limites por IP dele. O
+      # Caddyfile.single-server escreve o cabeçalho em tudo que vem de fora; as
+      # chamadas do CRM pela rede interna não o levam e ficam com o limite da
+      # tela de login (`lib/auth/rate-limit.ts`). Com Traefik no lugar do Caddy
+      # ninguém escreve o cabeçalho, e segue como antes: sem limite.
+      GOTRUE_RATE_LIMIT_HEADER: "X-Crm-Ip-Cliente"
+
       # #2109 — os dois modelos de e-mail de acesso. O molde padrão do GoTrue
       # devolve a sessão no FRAGMENTO da URL (`/auth/v1/verify`), e fragmento
       # não chega ao servidor: `app/auth/confirm` cai em
