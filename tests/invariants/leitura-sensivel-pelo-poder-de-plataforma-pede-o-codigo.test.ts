@@ -8,8 +8,9 @@ import { sql } from "./gov-helpers";
  * (0757): `scope = 'full'` e, para quem tem fator verificado, o código provado
  * NESTA sessão (`aal2`). Sem fator cadastrado nada muda.
  *
- * O que NÃO pode mudar: o membro manager+ da organização do contato lê como
- * antes — ali quem autoriza é o papel, e o fator dele não entra na conta.
+ * O membro manager+ da organização do contato é autorizado pelo papel. Até a 9644
+ * o fator dele não entrava na conta; desde ela, quem tem fator verificado também
+ * precisa da sessão confirmada (`mfa_required`).
  */
 const PLAT = "dddddddd-0762-4000-8000-000000000001";
 const PLAT_SEM_FATOR = "dddddddd-0762-4000-8000-000000000002";
@@ -40,6 +41,7 @@ function decifrar(usuario: string, aal: Aal): string | undefined {
 }
 
 const RECUSA = /forbidden_org|forbidden_role/;
+const SEM_CODIGO = /mfa_required/;
 
 beforeAll(() => {
   sql(`
@@ -78,7 +80,7 @@ describe("0762 — o ramo de plataforma de decrypt_cpf pede scope full e a sess�
   });
 
   it("admin de plataforma full com fator e sessão aal1 não decifra", () => {
-    expect(() => decifrar(PLAT, "aal1")).toThrow(RECUSA);
+    expect(() => decifrar(PLAT, "aal1")).toThrow(SEM_CODIGO);
   });
 
   it("admin de plataforma full com fator e sessão aal2 decifra", () => {
@@ -90,8 +92,9 @@ describe("0762 — o ramo de plataforma de decrypt_cpf pede scope full e a sess�
   });
 });
 
-describe("0762 — o membro da organização do contato segue como estava", () => {
-  it("manager com fator verificado e sessão aal1 decifra", () => {
-    expect(decifrar(MEMBRO, "aal1")).toBe(CPF);
+describe("9644 — o membro da organização do contato também confirma o código", () => {
+  it("manager com fator verificado não decifra em aal1, e decifra em aal2", () => {
+    expect(() => decifrar(MEMBRO, "aal1")).toThrow(SEM_CODIGO);
+    expect(decifrar(MEMBRO, "aal2")).toBe(CPF);
   });
 });

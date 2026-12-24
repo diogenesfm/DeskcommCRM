@@ -15982,6 +15982,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      fn_aplicar_trava_de_mfa: { Args: Record<PropertyKey, never>; Returns: undefined };
       fn_aplicar_travas_de_suporte: { Args: Record<PropertyKey, never>; Returns: undefined };
       fn_appointment_change: {
         Args: { p_id: string; p_org: string; p_patch: Json; p_revision: number };

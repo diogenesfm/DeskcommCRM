@@ -1037,7 +1037,7 @@ describe("as três colunas são do sistema", () => {
     ["client_tag_by_system", "update contacts set client_tag_by_system = $2 where id = $1", "removed"],
   ] as const;
 
-  it("I36 · viewer, agent e admin da PRÓPRIA organização: 42501 nas três, e o valor não muda", async () => {
+  it("I36 · agent e admin da PRÓPRIA organização: 42501 nas três; viewer não alcança a linha; o valor não muda", async () => {
     // A CLASSE É PRÉ-EXISTENTE (um viewer já reescreve `tags` e `name`), e esta
     // entrega ACRESCENTA a ela a coluna que decide roteamento e o carimbo de
     // uma-vez-só. Medido antes da guarda, no mesmo banco: `set local role
@@ -1047,8 +1047,10 @@ describe("as três colunas são do sistema", () => {
     // silenciado para sempre naquele contato.
     //
     // `authenticated` tem UPDATE nestas colunas (default ACL de tabela do
-    // Supabase, reproduzido no prelude) e a policy de `contacts` é cega a papel:
-    // quem recusa é o BEFORE UPDATE, e é por isso que o admin também é recusado.
+    // Supabase, reproduzido no prelude): para agent e admin quem recusa é o
+    // BEFORE UPDATE. O viewer nem chega nele desde a 9645 — a restritiva
+    // `escrita_exige_atendente_update` não lhe entrega a linha, e o UPDATE passa
+    // sem erro e sem mudar nada (conferido no `depois`).
     const contato = await criarContato(ORG_A, "Não me forje a data");
     await marcar(ORG_A, contato, "2026-07-01T10:00:00Z");
     const antes = await lerContato(contato);
@@ -1062,7 +1064,11 @@ describe("as três colunas são do sistema", () => {
         ["admin", ADMIN_A],
       ] as const) {
         const r = await tentarComoUsuario(uid, sql, [contato, forjado]);
-        expect(r, `${quem} gravou ${coluna}`).toBe("42501:colunas_de_cliente_sao_do_sistema");
+        expect(r, `${quem} gravou ${coluna}`).toBe(
+          quem === "viewer" ? "passou" : "42501:colunas_de_cliente_sao_do_sistema",
+        );
+        const agora = await lerContato(contato);
+        expect(agora.first_service_at?.toISOString(), `${quem} mudou ${coluna}`).toBe(antes.first_service_at?.toISOString());
       }
     }
 
@@ -1074,9 +1080,9 @@ describe("as três colunas são do sistema", () => {
     // continua da equipe. Sem ele, um `revoke` largo demais em `contacts`
     // deixaria este caso verde quebrando a tela de Contatos inteira.
     expect(
-      await tentarComoUsuario(VIEWER_A, "update contacts set display_name = $2 where id = $1", [
+      await tentarComoUsuario(AGENT_A, "update contacts set display_name = $2 where id = $1", [
         contato,
-        "renomeado pelo viewer",
+        "renomeado pelo agent",
       ]),
     ).toBe("passou");
     expect((await lerContato(contato)).tags, "e a etiqueta segue lá").toContain(TAG_DE_CLIENTE);

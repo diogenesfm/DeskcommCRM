@@ -56,7 +56,7 @@ describe("portaDasPermissoes", () => {
   it("rota_sem_dono_nem_consulta_o_banco", async () => {
     const { supabase, chamadas } = banco({}, { falha: true });
     expect(await portaDasPermissoes(pedido("/api/v1/me", { method: "POST" }), supabase, "u", "r")).toBeNull();
-    expect(await portaDasPermissoes(pedido("/api/v1/contacts/1"), supabase, "u", "r")).toBeNull();
+    expect(await portaDasPermissoes(pedido("/api/v1/tags"), supabase, "u", "r")).toBeNull();
     expect(chamadas).toEqual([]);
   });
 
@@ -135,8 +135,14 @@ describe("publicaMasComSessao", () => {
     expect(publicaMasComSessao(pedido("/api/v1/metrics/funil", { cookies: { "sb-teste-auth": "x" } }), "sb-teste-auth")).toBe(true);
   });
 
+  it("leitura_de_dado_de_cliente_passa_pela_porta", () => {
+    for (const rota of ["/api/v1/contacts", "/api/v1/conversations", "/api/v1/ai/replies"]) {
+      expect(publicaMasComSessao(pedido(rota, { cookies: { "sb-teste-auth": "x" } }), "sb-teste-auth"), rota).toBe(true);
+    }
+  });
+
   it("leitura_de_rota_compartilhada_ou_com_token_fica_como_esta", () => {
-    expect(publicaMasComSessao(pedido("/api/v1/ai/replies", { cookies: { "sb-teste-auth": "x" } }), "sb-teste-auth")).toBe(false);
+    expect(publicaMasComSessao(pedido("/api/v1/tags", { cookies: { "sb-teste-auth": "x" } }), "sb-teste-auth")).toBe(false);
     expect(
       publicaMasComSessao(
         pedido("/api/v1/metrics/funil", { headers: { authorization: "Bearer dsk_x" }, cookies: { "sb-teste-auth": "x" } }),
@@ -154,7 +160,7 @@ describe("publicaMasComSessao", () => {
       ),
     ).toBe(false);
     expect(publicaMasComSessao(pedido("/api/v1/messages", { method: "POST" }), "sb-teste-auth")).toBe(false);
-    expect(publicaMasComSessao(pedido("/api/v1/contacts", { cookies: { "sb-teste-auth.0": "x" } }), "sb-teste-auth")).toBe(false);
+    expect(publicaMasComSessao(pedido("/api/v1/tags", { cookies: { "sb-teste-auth.0": "x" } }), "sb-teste-auth")).toBe(false);
     expect(publicaMasComSessao(pedido("/api/v1/health", { method: "POST", cookies: { "sb-teste-auth": "x" } }), "sb-teste-auth")).toBe(false);
   });
 });

@@ -84,13 +84,18 @@ describe("catalog_products — a leitura não avalia a regra de escrita", () => 
     expect(plano).not.toContain("fn_is_platform_admin_full");
   });
 
-  it("nenhuma policy além da de leitura vale para SELECT", () => {
+  it("nenhuma policy além da de leitura vale para SELECT (fora a trava do código, avaliada uma vez)", () => {
     const n = noBanco(`
       select count(*) from pg_policies
        where schemaname = 'public' and tablename = 'catalog_products'
-         and cmd in ('ALL', 'SELECT') and policyname <> 'catalog_products_select';
+         and cmd in ('ALL', 'SELECT') and policyname not in ('catalog_products_select', 'mfa_confirmado');
     `);
     expect(n).toBe("0");
+    // `mfa_confirmado` (9644) é restritiva e vira InitPlan: uma conta por consulta,
+    // nunca por linha. Solta no filtro, traria de volta o custo da 0553.
+    const plano = comoUsuario(MANAGER, "explain (costs off, verbose) select count(*) from public.catalog_products;");
+    expect(plano).toMatch(/InitPlan[\s\S]*fn_session_mfa_proven/);
+    expect(plano.split("\n").filter((l) => /Filter:/.test(l)).join()).not.toContain("fn_session_mfa_proven");
   });
 
   it("o manager CADASTRA e APAGA; o agent não apaga (o trio cobre o que o for all cobria)", () => {

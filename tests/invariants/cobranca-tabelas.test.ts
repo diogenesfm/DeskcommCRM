@@ -140,7 +140,7 @@ describe("RLS, grants e o que sai de organizations", () => {
     expect(
       valor(`select string_agg(p.polname || '|' || p.polcmd::text || '|' ||
                      (select string_agg(r.rolname, ',') from pg_roles r where r.oid = any(p.polroles)), ' ## ')
-               from pg_policy p where p.polrelid = 'public.cobranca_assinaturas'::regclass;`),
+               from pg_policy p where p.polrelid = 'public.cobranca_assinaturas'::regclass and p.polpermissive;`),
     ).toBe("tenant_isolation_cobranca_assinaturas_select|r|authenticated");
   });
 

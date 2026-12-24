@@ -220,7 +220,7 @@ describe("0150 — a dívida de RBAC não cresce", () => {
       select coalesce(string_agg(distinct tablename, ','), '') from pg_policies
        where schemaname = 'public'
          and tablename in (${corrigidas.map((t) => `'${t}'`).join(",")})
-         and cmd = 'ALL'
+         and cmd = 'ALL' and permissive = 'PERMISSIVE'
          and (coalesce(qual, '') || coalesce(with_check, '')) not like '%role_at_least%';
     `);
     expect(semRole.trim()).toBe("");
@@ -230,7 +230,7 @@ describe("0150 — a dívida de RBAC não cresce", () => {
     const atuais = sql(`
       select coalesce(string_agg(distinct tablename, ',' order by tablename), '') from pg_policies
        where schemaname = 'public'
-         and cmd = 'ALL'
+         and cmd = 'ALL' and permissive = 'PERMISSIVE' -- restritiva (9644) não concede
          and (coalesce(qual, '') || coalesce(with_check, '')) not like '%role_at_least%';
     `)
       .trim()
