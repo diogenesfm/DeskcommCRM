@@ -5,6 +5,8 @@
  * - Leitura (GET, HEAD) e server action exigem "ver"; o resto, "gerenciar".
  *   OPTIONS (preflight) não lê nem escreve: passa.
  * - Rota compartilhada: a leitura passa (outra tela lê); a escrita segue o dono.
+ *   Se a leitura devolve dado de cliente (`leituraDeCliente`), ela também segue o
+ *   dono, e a ficha de um item abre por qualquer tela que a mostre.
  * - Rota sem dono, não membro (`null`) e Administrador: passa. A rota continua
  *   com a checagem de cargo dela.
  * - Não conseguiu ler ("erro") numa rota mapeada: fecha com 503.
@@ -16,7 +18,7 @@
  */
 import { nivelDe, type MinhasPermissoes } from "./ler";
 import { ACAO_ADICIONAR_CANAL, ACAO_RECONECTAR } from "./recursos";
-import { recursoDaRota } from "./rotas";
+import { leituraDeCliente, recursoDaRota } from "./rotas";
 import { ORDEM_DO_NIVEL, type Nivel } from "./tipos";
 
 export const MENSAGEM_SOMENTE_LEITURA = "Você só pode ver este recurso.";
@@ -63,7 +65,8 @@ export function decidirNaPorta(e: EntradaDaPorta): DecisaoDaPorta {
   if (!alvo) return { passa: true };
   const escrita = ehEscrita(e.method, e.serverAction);
   if (escrita === null) return { passa: true };
-  if (alvo.compartilhada && !escrita) return { passa: true };
+  const telasDaFicha = alvo.compartilhada && !escrita ? leituraDeCliente(e.pathname) : [];
+  if (telasDaFicha === null) return { passa: true };
   if (e.permissoes === "erro") {
     return { passa: false, status: 503, codigo: "permissoes_indisponiveis", mensagem: MENSAGEM_PERMISSOES_INDISPONIVEIS };
   }
@@ -73,7 +76,7 @@ export function decidirNaPorta(e: EntradaDaPorta): DecisaoDaPorta {
   const id = alvo.recurso.id;
   if (!alvo.acao && p.cargoPadrao[id] === undefined && p.pessoa[id] === undefined) return { passa: true };
   let tem = nivelDe(p, alvo.recurso.id);
-  if (!escrita && tem === "nenhum" && (LIDA_TAMBEM_POR[alvo.recurso.id] ?? []).some((a) => nivelDe(p, a) !== "nenhum")) {
+  if (!escrita && tem === "nenhum" && [...(LIDA_TAMBEM_POR[id] ?? []), ...telasDaFicha].some((a) => nivelDe(p, a) !== "nenhum")) {
     tem = "ver";
   }
   // Server action pede só "ver" na tela: o proxy não distingue a ação do shell

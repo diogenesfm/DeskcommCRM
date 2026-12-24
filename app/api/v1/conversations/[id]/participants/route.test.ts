@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
 import { fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
-import { loadAuthUser, orgAtivaSemPortao } from "@/lib/auth/server";
+import { loadAuthUser, mfaEmDivida, orgAtivaSemPortao } from "@/lib/auth/server";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { STATUS_OPERANTE } from "@/lib/organizacao/operante";
@@ -24,6 +24,7 @@ vi.mock("@/lib/auth/require-role", async () => ({
 vi.mock("@/lib/auth/server", () => ({
   loadAuthUser: vi.fn(),
   orgAtivaSemPortao: vi.fn(),
+  mfaEmDivida: vi.fn(async () => false),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
@@ -267,6 +268,13 @@ describe("leitura e efeito são autoridades distintas", () => {
     const resposta = await GET(req(`/api/v1/conversations/${CONV_A}/participants`, "GET"), contexto());
     expect(resposta.status).toBe(200);
     expect(requireSupportWrite).not.toHaveBeenCalled();
+  });
+
+  it("sessão que ainda deve o código de verificação não lê a lista: 403 mfa_required", async () => {
+    vi.mocked(mfaEmDivida).mockResolvedValueOnce(true);
+    const resposta = await GET(req(`/api/v1/conversations/${CONV_A}/participants`, "GET"), contexto());
+    expect(resposta.status).toBe(403);
+    expect((await resposta.json()).error.code).toBe("mfa_required");
   });
 
   it("o mesmo suporte não convida nem remove e não grava auditoria de efeito", async () => {

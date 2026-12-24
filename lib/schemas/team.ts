@@ -69,6 +69,7 @@ export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;
 export const createApiTokenSchema = z.object({
   name: z.string().min(2).max(100),
   scopes: z.array(z.string()).min(1),
-  expires_in_days: z.coerce.number().int().min(1).max(365).optional(),
+  // Sem prazo informado vale o máximo: token novo nunca dura para sempre.
+  expires_in_days: z.coerce.number().int().min(1).max(365).default(365),
 });
-export type CreateApiTokenInput = z.infer<typeof createApiTokenSchema>;
+export type CreateApiTokenInput = z.input<typeof createApiTokenSchema>;

@@ -13,7 +13,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { requireRole } from "@/lib/auth/require-role";
+import { orgAtivaDaApi, requireRole } from "@/lib/auth/require-role";
 import { loadAuthUser, orgAtivaSemPortao, resolveActiveOrg } from "@/lib/auth/server";
 import type { AuthUser, Role } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -196,6 +196,32 @@ describe("requireRole — MFA é política de sessão, não de cadastro", () => 
     if (!r.ok) {
       const corpo = (await r.response.json()) as { error: { code: string } };
       expect(corpo.error.code).toBe("forbidden_role");
+    }
+  });
+});
+
+describe("orgAtivaDaApi — a rota sem `requireRole` cobra o mesmo código", () => {
+  const usuario = () => vi.mocked(loadAuthUser)() as Promise<AuthUser>;
+
+  it("atendente com fator e sessão aal1 é BARRADO", async () => {
+    preparar({ role: "agent", temFator: true, aal: "aal1" });
+    const r = await orgAtivaDaApi(await usuario(), "req-api");
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.response.status).toBe(403);
+      expect((await r.response.json()).error.code).toBe("mfa_required");
+    }
+  });
+
+  it("com o código, com dispositivo confiável ou sem fator, passa", async () => {
+    for (const cenario of [
+      { temFator: true, aal: "aal2" },
+      { temFator: true, aal: "aal1", confiavel: true },
+      { temFator: false, aal: "aal1" },
+    ] as const) {
+      preparar({ role: "agent", ...cenario });
+      const r = await orgAtivaDaApi(await usuario());
+      expect(r.ok, JSON.stringify(cenario)).toBe(true);
     }
   });
 });

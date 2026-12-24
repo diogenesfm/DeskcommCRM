@@ -22,6 +22,7 @@ const deps = vi.hoisted(() => ({
   role: vi.fn(),
   audit: vi.fn(),
   single: vi.fn(),
+  insert: vi.fn(),
 }));
 
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: deps.support }));
@@ -29,7 +30,12 @@ vi.mock("@/lib/auth/require-role", () => ({ requireRole: deps.role }));
 vi.mock("@/lib/audit", () => ({ audit: deps.audit }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    from: () => ({ insert: () => ({ select: () => ({ single: deps.single }) }) }),
+    from: () => ({
+      insert: (linha: unknown) => {
+        deps.insert(linha);
+        return { select: () => ({ single: deps.single }) };
+      },
+    }),
   }),
 }));
 
@@ -108,4 +114,15 @@ it("dentro do teto a emissão segue devolvendo o token uma única vez, com audit
   expect(deps.audit).toHaveBeenCalledWith(
     expect.objectContaining({ action: "token.created", organizationId: "org-teto" }),
   );
+});
+
+it("sem prazo no pedido, o token nasce valendo 365 dias — nunca para sempre", async () => {
+  deps.single.mockResolvedValue({ data: { id: "tok-1" }, error: null });
+  const antes = Date.now();
+  expect((await POST(request())).status).toBe(201);
+
+  const { expires_at } = deps.insert.mock.calls[0]![0] as { expires_at: string | null };
+  const dias = (Date.parse(String(expires_at)) - antes) / 86_400_000;
+  expect(dias).toBeGreaterThanOrEqual(365);
+  expect(dias).toBeLessThan(365.01);
 });

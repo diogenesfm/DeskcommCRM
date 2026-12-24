@@ -77,9 +77,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const plaintext = `${prefix}_${secret}`;
   const tokenHash = createHash("sha256").update(plaintext).digest();
 
-  const expiresAt = input.expires_in_days
-    ? new Date(Date.now() + input.expires_in_days * 24 * 60 * 60 * 1000).toISOString()
-    : null;
+  const expiresAt = new Date(Date.now() + input.expires_in_days * 24 * 60 * 60 * 1000).toISOString();
 
   const supabase = await createClient();
   const { data: created, error: insErr } = await supabase
