@@ -88465,7 +88465,8 @@ as $$
   ),
   uso as (
     select l.provider,
-           min(l.created_at) filter (where l.cost_cents > 0) as primeiro_gasto,
+           min(l.created_at) filter (where l.cost_cents > 0
+             and l.created_at > now() - interval '30 days') as primeiro_gasto,
            sum(l.cost_cents) filter (where l.created_at > a.created_at) as desde_o_saldo,
            sum(l.cost_cents) filter (where l.created_at > now() - interval '7 days') as em_7_dias,
            sum(l.cost_cents) filter (where l.created_at > now() - interval '30 days') as em_30_dias,
@@ -88475,6 +88476,8 @@ as $$
       join provedores p on p.provider = l.provider
       left join ancoras a on a.provider = l.provider
      where l.organization_id = p_org
+       -- Só a janela que a conta usa: o histórico inteiro tem até 400 dias.
+       and l.created_at > least(now() - interval '30 days', (select min(created_at) from ancoras))
      group by l.provider
   )
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -88515,6 +88518,7 @@ as $$
       select l.purpose, l.provider, l.model,
              count(*) as chamadas,
              count(*) filter (where l.status = 'erro') as falhas,
+             count(*) filter (where l.status = 'ok' and l.cost_cents is null) as sem_custo,
              coalesce(sum(l.input_tokens), 0) as input_tokens,
              coalesce(sum(l.output_tokens), 0) as output_tokens,
              coalesce(sum(l.cost_cents), 0) as custo_cents

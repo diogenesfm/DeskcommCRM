@@ -104,7 +104,7 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
       {informado ? (
         <>
           <p className="text-sm">
-            <strong className="text-2xl font-semibold tracking-tight">{dolar(s.saldo_cents!)}</strong>{" "}
+            <strong className="text-2xl font-semibold tracking-tight">{dolar(s.saldo_cents!, 4)}</strong>{" "}
             {t("restantes de")} {dolar(s.total_cents!)}
           </p>
           <div
@@ -119,7 +119,7 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{t("Gasto desde")} {new Date(s.informado_em!).toLocaleDateString(idioma)}</dt>
-            <dd className="text-right">{dolar(s.gasto_desde_cents)}</dd>
+            <dd className="text-right">{dolar(s.gasto_desde_cents, 4)}</dd>
             <dt className="text-muted-foreground">{t("Ritmo")}</dt>
             <dd className="text-right">
               {s.ritmo_diario_cents > 0 ? `${dolar(s.ritmo_diario_cents, 4)} ${t("por dia")}` : t("sem gasto nos últimos 7 dias")}
@@ -269,12 +269,12 @@ function DialogoDeSaldo({
                 value={cotacaoTexto}
                 onChange={(e) => setCotacaoTexto(e.target.value)}
               />
-              {cents !== null && cotacao !== null && (
-                <p className="text-xs text-muted-foreground">
-                  {t("Vai entrar como")} {dolar(emDolar({ valor_cents: cents, currency: "BRL", cotacao }))}
-                </p>
-              )}
             </div>
+          )}
+          {valido && (
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {t("Vai entrar como")} {dolar(emDolar({ valor_cents: cents, currency: moeda, cotacao: cotacao ?? undefined }))}
+            </p>
           )}
           <DialogFooter>
             <Button type="submit" disabled={!valido || registrar.isPending}>

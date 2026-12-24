@@ -122,12 +122,14 @@
       "GET /api/v1/ai/routers/[id]",
       "GET /api/v1/ai/routing-results",
       "GET /api/v1/ai/runs",
+      "GET /api/v1/ai/saldo",
       "GET /api/v1/ai/skills",
       "GET /api/v1/ai/skills/[id]",
       "GET /api/v1/ai/skills/[id]/versions",
       "GET /api/v1/ai/style-adjustments",
       "GET /api/v1/ai/turn-traces",
       "GET /api/v1/ai/usage",
+      "GET /api/v1/ai/usage/por-tipo",
       "GET /api/v1/ai/voz",
       "PATCH /api/v1/ai/agents/[id]",
       "PATCH /api/v1/ai/agents/[id]/versions/[id]",
@@ -1062,6 +1064,16 @@
       ],
       "resposta": []
     },
+    "/api/v1/ai/saldo": {
+      "corpo": [
+        {
+          "nome": "registroDeSaldoSchema",
+          "origem": "@/lib/ai/saldo/calculo",
+          "hash": "d61255cc916326de"
+        }
+      ],
+      "resposta": []
+    },
     "/api/v1/ai/skills/[id]": {
       "corpo": [
         {
@@ -1115,14 +1127,29 @@
     "/api/v1/ai/usage": {
       "corpo": [
         {
-          "nome": "querySchema",
-          "origem": "local",
+          "nome": "filtrosDeUsoSchema",
+          "origem": "@/lib/ai/usage/periodo",
           "hash": "ef2e6ac5c0c15c82"
         },
         {
           "nome": "usoDeIaSchema",
           "origem": "@/lib/ai/usage/aggregate",
           "hash": "2e65f363eeff4213"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/usage/por-tipo": {
+      "corpo": [
+        {
+          "nome": "filtrosDeUsoSchema",
+          "origem": "@/lib/ai/usage/periodo",
+          "hash": "ef2e6ac5c0c15c82"
+        },
+        {
+          "nome": "gastoPorTipoSchema",
+          "origem": "@/lib/ai/usage/por-tipo",
+          "hash": "574cabca81b0023b"
         }
       ],
       "resposta": []

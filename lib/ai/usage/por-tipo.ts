@@ -10,6 +10,7 @@ export const gastoPorTipoSchema = z.array(
     model: z.string().nullable(),
     chamadas: numero,
     falhas: numero,
+    sem_custo: numero,
     input_tokens: numero,
     output_tokens: numero,
     custo_cents: numero,

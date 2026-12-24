@@ -5647,6 +5647,7 @@ export const DICIONARIO: Traducoes = {
   "Gasto por tipo de uso": { es: "Gasto por tipo de uso" },
   "Não consegui ler o gasto por tipo de uso.": { es: "No pude leer el gasto por tipo de uso." },
   "Nenhuma chamada de IA neste período.": { es: "Ninguna llamada de IA en este período." },
+  "sem preço conhecido": { es: "sin precio conocido" },
   "Provedor e modelo": { es: "Proveedor y modelo" },
   "Tokens de entrada": { es: "Tokens de entrada" },
   "Tokens de saída": { es: "Tokens de salida" },

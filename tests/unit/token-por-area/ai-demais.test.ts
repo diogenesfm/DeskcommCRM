@@ -482,9 +482,11 @@ describe("bloco de borda das portas (ai demais)", () => {
     "/api/v1/ai/operator-metrics",
     "/api/v1/ai/pacing",
     "/api/v1/ai/runs",
+    "/api/v1/ai/saldo",
     "/api/v1/ai/style-adjustments",
     "/api/v1/ai/turn-traces",
     "/api/v1/ai/usage",
+    "/api/v1/ai/usage/por-tipo",
     "/api/v1/ai/voz",
   ])("%s tem porta", (caminho) => {
     expect(tem(caminho)).toBe(true);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +23,12 @@ export function GastoPorTipo({ filtros }: { filtros: AiUsageFilters }) {
       {q.isLoading ? (
         <Skeleton className="mt-3 h-24 w-full" />
       ) : q.isError || !q.data ? (
-        <p className="mt-3 text-sm text-muted-foreground">{t("Não consegui ler o gasto por tipo de uso.")}</p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-sm text-muted-foreground">{t("Não consegui ler o gasto por tipo de uso.")}</p>
+          <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
+            {t("Tentar de novo")}
+          </Button>
+        </div>
       ) : q.data.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">{t("Nenhuma chamada de IA neste período.")}</p>
       ) : (
@@ -65,6 +71,11 @@ export function GastoPorTipo({ filtros }: { filtros: AiUsageFilters }) {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 4,
                       })}
+                      {l.sem_custo > 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                          {l.sem_custo.toLocaleString(idioma)} {t("sem preço conhecido")}
+                        </span>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

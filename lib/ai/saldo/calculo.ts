@@ -32,6 +32,7 @@ export const linhaDeSaldoSchema = z.object({
   gasto_desde_cents: numero,
   gasto_7d_cents: numero,
   gasto_30d_cents: numero,
+  /** O primeiro gasto dos últimos 30 dias. */
   primeiro_gasto_em: z.string().nullable(),
   chamadas_sem_custo: numero,
 });

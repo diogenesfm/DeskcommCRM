@@ -51,6 +51,8 @@ describe("areaDaPorta: casos concretos", () => {
     ["settings/routing", "PATCH", "configuracao", "escrita"],
     ["ai/budget", "PUT", null, null],
     ["ai/budget", "GET", "agentes_ia", "leitura"],
+    ["ai/saldo", "POST", null, null],
+    ["ai/saldo", "GET", "agentes_ia", "leitura"],
     ["contacts/merge", "POST", null, null],
     ["ai/knowledge/reindex-all", "POST", null, null],
     ["settings/api-tokens", "GET", null, null],

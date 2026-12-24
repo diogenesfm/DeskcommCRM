@@ -165,6 +165,7 @@ describe("gasto por tipo de uso", () => {
     expect(porTipo.find((l) => l.purpose === "auditoria_de_atendimento" && l.model === MODELO)).toMatchObject({
       chamadas: 3,
       falhas: 1,
+      sem_custo: 1,
       input_tokens: 300,
       custo_cents: 2.5,
     });
