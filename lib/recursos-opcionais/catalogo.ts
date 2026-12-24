@@ -796,6 +796,17 @@ const DA_EMPRESA: RecursoOpcional[] = [
     ler: peloSettings((s) => capacidadesLigadas(s, []).includes("capacidade_do_produto")),
   },
   {
+    id: "conversas_diarias",
+    nome: "Conversas diárias",
+    oQueFaz: "Conta as conversas de cada dia por número da empresa, com os leads novos, quem ficou sem resposta e quem trocou de número.",
+    nivel: "organizacao",
+    padrao: "desligado",
+    quemDecide: "admin",
+    href: "/app/conversas-diarias",
+    capacidade: "conversas_diarias",
+    ler: peloSettings((s) => capacidadesLigadas(s, []).includes("conversas_diarias")),
+  },
+  {
     id: "propostas_da_empresa",
     nome: "Proposta comercial da empresa",
     oQueFaz: "Com o módulo do servidor ligado, a empresa liga as propostas para si.",

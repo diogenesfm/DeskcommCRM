@@ -5,8 +5,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
+import { PUBLIC_PATHS } from "@/lib/auth/public-paths";
+
 import { credenciaisBasic } from "./clientes";
-import { enderecosOAuth, escoposPedidos, escritaOferecida, recursoConfere } from "./config";
+import { empresaDoEndereco, enderecosOAuth, escoposPedidos, escritaOferecida, recursoConfere, recursoPedido } from "./config";
 import { pedidoDeAutorizacaoSchema, pedidoDeTokenSchema, redirectUriAceitavel } from "./esquemas";
 import { desafioBearer, metadadosDoRecurso, metadadosDoServidor } from "./metadados";
 import { urlDeVoltaComCodigo, urlDeVoltaComErro } from "./respostas";
@@ -61,6 +63,42 @@ describe("escopos e recurso", () => {
     expect(recursoConfere(undefined, E.recurso)).toBe(true);
     expect(recursoConfere("https://crm.exemplo.com/api/mcp/", E.recurso)).toBe(true);
     expect(recursoConfere("https://outro.exemplo.com/api/mcp", E.recurso)).toBe(false);
+  });
+});
+
+describe("endereço de uma empresa", () => {
+  const O = "https://crm.exemplo.com";
+
+  it("tem recurso e documento próprios, e o geral não muda", () => {
+    expect(enderecosOAuth(O).recurso).toBe(`${O}/api/mcp`);
+    expect(enderecosOAuth(O).metadadosDoRecurso).toBe(`${O}/.well-known/oauth-protected-resource`);
+    const e = enderecosOAuth(O, "clinica-elementus");
+    expect(e.recurso).toBe(`${O}/api/mcp/empresa/clinica-elementus`);
+    expect(e.metadadosDoRecurso).toBe(`${O}/.well-known/oauth-protected-resource/api/mcp/empresa/clinica-elementus`);
+    expect({ ...e, recurso: "", metadadosDoRecurso: "" }).toEqual({ ...enderecosOAuth(O), recurso: "", metadadosDoRecurso: "" });
+  });
+
+  it.each([
+    [undefined, { ok: true, empresa: null }],
+    [`${O}/api/mcp/`, { ok: true, empresa: null }],
+    [`${O}/api/mcp/empresa/clinica-elementus`, { ok: true, empresa: "clinica-elementus" }],
+    [`${O}/api/mcp/empresa/`, { ok: false }],
+    [`${O}/api/mcp/empresa/a/b`, { ok: false }],
+    [`${O}/api/mcp/outra`, { ok: false }],
+    ["https://outro.exemplo.com/api/mcp/empresa/clinica-elementus", { ok: false }],
+  ])("recurso pedido %s", (pedido, esperado) => {
+    expect(recursoPedido(pedido, O)).toEqual(esperado);
+  });
+
+  it("lê a empresa do caminho", () => {
+    expect(empresaDoEndereco("/api/mcp")).toBeNull();
+    expect(empresaDoEndereco("/api/mcp/empresa/clinica-elementus")).toBe("clinica-elementus");
+  });
+
+  it("a descoberta é pública sem sessão, só no formato certo", () => {
+    const publico = (p: string) => PUBLIC_PATHS.some((r) => r.test(p));
+    expect(publico("/.well-known/oauth-protected-resource/api/mcp/empresa/clinica-elementus")).toBe(true);
+    expect(publico("/.well-known/oauth-protected-resource/api/mcp/empresa/a/b")).toBe(false);
   });
 });
 

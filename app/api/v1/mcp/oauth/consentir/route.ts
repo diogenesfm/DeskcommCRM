@@ -25,7 +25,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { buscarCliente } from "@/lib/mcp/oauth/clientes";
-import { enderecosOAuth, escoposPedidos, escritaOferecida, PRAZOS, recursoConfere, type EscopoMcp } from "@/lib/mcp/oauth/config";
+import { enderecosOAuth, escoposPedidos, escritaOferecida, PRAZOS, recursoPedido, type EscopoMcp } from "@/lib/mcp/oauth/config";
 import { consentimentoSchema } from "@/lib/mcp/oauth/esquemas";
 import { oauthMcpLimitado } from "@/lib/mcp/oauth/limites";
 import { urlDeVoltaComCodigo, urlDeVoltaComErro } from "@/lib/mcp/oauth/respostas";
@@ -71,8 +71,17 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("not_found", t("Este aplicativo não está registrado, ou o endereço de volta não confere."), 404, { requestId });
   }
   const e = enderecosOAuth();
-  if (!recursoConfere(c.resource, e.recurso)) {
+  const alvo = recursoPedido(c.resource);
+  if (!alvo.ok) {
     return fail("validation_failed", t("O aplicativo pediu acesso a outro endereço."), 400, { requestId });
+  }
+  // Endereço de uma empresa só autoriza aquela empresa: a tela já filtra, e
+  // aqui a conferência é a que vale.
+  if (alvo.empresa) {
+    const { data: org } = await admin.from("organizations").select("slug").eq("id", c.organization_id).maybeSingle();
+    if ((org as { slug?: string } | null)?.slug !== alvo.empresa) {
+      return fail("validation_failed", t("Este endereço é de outra empresa."), 400, { requestId });
+    }
   }
 
   const auditoriaBase = {
@@ -104,7 +113,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     code_challenge: c.code_challenge,
     redirect_uri: c.redirect_uri,
     escopos,
-    recurso: e.recurso,
+    recurso: enderecosOAuth(undefined, alvo.empresa ?? undefined).recurso,
     expira_em: new Date(Date.now() + PRAZOS.codigo * 1000).toISOString(),
   });
   if (error) {

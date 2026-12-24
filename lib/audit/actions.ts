@@ -1774,6 +1774,14 @@ export const AUDIT_ACTIONS = [
   // A configuração da Operação do dia (etiquetas, etapas de proposta, hora do
   // relatório). Metadata leva o antes e o depois do bloco `operacao_do_dia`.
   "settings.operacao_do_dia_updated",
+  // Conversas diárias. Metadata leva dias, quantidades e o antes e o depois do
+  // que mudou; da observação, só que mudou (é texto livre).
+  "conversas_diarias.calculadas",
+  "conversas_diarias.dia_anotado",
+  "conversas_diarias.importadas",
+  "conversas_diarias.exportadas",
+  "conversas_diarias.conhecidos_importados",
+  "settings.conversas_diarias_updated",
   // OAuth do MCP do CRM (migration 9390) — a conexão de um cliente como o
   // ChatGPT. `cliente_registrado` é da instalação (sem organização: o registro
   // dinâmico é aberto); `autorizado`/`negado` são da pessoa na tela de

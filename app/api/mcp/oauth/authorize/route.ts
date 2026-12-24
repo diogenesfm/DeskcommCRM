@@ -22,7 +22,7 @@ import { comIdDaRequisicao } from "@/lib/api/wrappers";
 import { respostaDePonte } from "@/lib/auth/ponte-de-volta";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { buscarCliente } from "@/lib/mcp/oauth/clientes";
-import { enderecosOAuth, recursoConfere } from "@/lib/mcp/oauth/config";
+import { enderecosOAuth, recursoPedido } from "@/lib/mcp/oauth/config";
 import { identidadeDoPedidoSchema, pedidoDeAutorizacaoSchema } from "@/lib/mcp/oauth/esquemas";
 import { oauthMcpLimitado } from "@/lib/mcp/oauth/limites";
 import { paginaDeErroOAuth } from "@/lib/mcp/oauth/pagina-de-erro";
@@ -70,7 +70,7 @@ export async function GET(req: Request): Promise<Response> {
     const naoSuportado = pedido.error.issues.some((i) => i.path[0] === "response_type");
     return voltaComErro(naoSuportado ? "unsupported_response_type" : "invalid_request");
   }
-  if (!recursoConfere(pedido.data.resource, e.recurso)) return voltaComErro("invalid_target");
+  if (!recursoPedido(pedido.data.resource).ok) return voltaComErro("invalid_target");
 
   // Só os campos conferidos seguem — nada cru da query chega à tela.
   const adiante = new URLSearchParams();

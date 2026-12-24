@@ -45,15 +45,25 @@ export function origemPublica(): string {
   return new URL(env.NEXT_PUBLIC_APP_URL).origin;
 }
 
-export function enderecosOAuth(origem: string = origemPublica()): EnderecosOAuth {
+/** O slug de `organizations.slug`, como ele aparece no endereço do conector. */
+export const SLUG_DA_EMPRESA = /^[a-z0-9][a-z0-9-]{0,99}$/;
+
+/**
+ * `empresa`: o endereço travado numa empresa (`/api/mcp/empresa/<slug>`). O
+ * Claude não aceita dois conectores com a mesma URL, então quem administra duas
+ * empresas conecta cada uma pelo endereço dela. Só o recurso e o documento dele
+ * mudam: o servidor de autorização é um só.
+ */
+export function enderecosOAuth(origem: string = origemPublica(), empresa?: string): EnderecosOAuth {
+  const sufixo = empresa ? `/api/mcp/empresa/${empresa}` : "";
   return {
     issuer: origem,
-    recurso: `${origem}/api/mcp`,
+    recurso: `${origem}${sufixo || "/api/mcp"}`,
     autorizacao: `${origem}/api/mcp/oauth/authorize`,
     token: `${origem}/api/mcp/oauth/token`,
     registro: `${origem}/api/mcp/oauth/register`,
     revogacao: `${origem}/api/mcp/oauth/revoke`,
-    metadadosDoRecurso: `${origem}/.well-known/oauth-protected-resource`,
+    metadadosDoRecurso: `${origem}/.well-known/oauth-protected-resource${sufixo}`,
     metadadosDoServidor: `${origem}/.well-known/oauth-authorization-server`,
   };
 }
@@ -79,4 +89,26 @@ export function escritaOferecida(pedidos: readonly EscopoMcp[]): boolean {
 export function recursoConfere(pedido: string | null | undefined, recurso: string): boolean {
   if (!pedido) return true;
   return pedido.replace(/\/+$/, "") === recurso.replace(/\/+$/, "");
+}
+
+export type RecursoPedido = { ok: true; empresa: string | null } | { ok: false };
+
+/**
+ * O recurso pedido é o MCP geral ou o de UMA empresa? Devolve o slug quando é o
+ * da empresa; outro endereço é recusado. O slug aqui é só o que o cliente
+ * pediu: quem confere se ele é da empresa escolhida é quem chama.
+ */
+export function recursoPedido(pedido: string | null | undefined, origem: string = origemPublica()): RecursoPedido {
+  const geral = enderecosOAuth(origem).recurso;
+  if (recursoConfere(pedido, geral)) return { ok: true, empresa: null };
+  const prefixo = `${geral}/empresa/`;
+  const limpo = pedido!.replace(/\/+$/, "");
+  const slug = limpo.startsWith(prefixo) ? limpo.slice(prefixo.length) : "";
+  return SLUG_DA_EMPRESA.test(slug) ? { ok: true, empresa: slug } : { ok: false };
+}
+
+/** O slug do caminho `/api/mcp/empresa/<slug>`; `null` no endereço geral. */
+export function empresaDoEndereco(caminho: string): string | null {
+  const m = /^\/api\/mcp\/empresa\/([^/]+)\/?$/.exec(caminho);
+  return m ? m[1]! : null;
 }

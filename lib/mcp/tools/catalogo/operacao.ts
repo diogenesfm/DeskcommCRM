@@ -236,6 +236,20 @@ export const TOOLS_OPERACAO = declararTools([
     apenasHumano: true,
   },
 
+  {
+    name: "crm_daily_conversation_stats",
+    category: "read",
+    rotulo: "Ver as conversas de cada dia",
+    explicacao:
+      "Mostra quantas conversas houve em cada dia, por número da empresa, com quem escreveu pela primeira vez e quem ficou sem resposta. Só números, sem nome nem telefone.",
+    oQueToca: "Conversas diárias",
+    risco: "seguro",
+    pacotes: ["evoluir"],
+    // Números de gestão da empresa inteira: só o conector de uma pessoa lê.
+    apenasHumano: true,
+    capacidade: "conversas_diarias",
+  },
+
   // ---- manual e solicitações (docs/specs/manual-e-solicitacoes.md) ----
   // `apenasHumano` nas três: servem ao assistente de quem trabalha na empresa,
   // nunca ao agente que atende cliente.

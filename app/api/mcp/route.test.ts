@@ -9,6 +9,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMcpServer } from "@/lib/mcp/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 vi.mock("@/lib/mcp/server", () => ({ createMcpServer: vi.fn() }));
 vi.mock("@/lib/instalacao/modulos", () => ({ modulosLigados: vi.fn(async () => ({})) }));
@@ -46,6 +47,32 @@ describe("/api/mcp — token de módulo", () => {
     const corpo = (await res.json()) as { error: { code: number; message: string } };
     expect(corpo.error.message).toMatch(/módulo/i);
     expect(createMcpServer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["clinica", "outra-empresa", 403],
+    ["clinica", "clinica", 500],
+  ])("endereço da empresa %s com token da %s ⇒ %i", async (doEndereco, doToken, status) => {
+    vi.mocked(validateBearerToken).mockResolvedValue({
+      organizationId: ORG,
+      role: "admin",
+      actor: { type: "ai_agent", id: "run-1", role: "admin", api_token_id: "tok-2" },
+      apiTokenId: "tok-2",
+      scopes: ["mcp:read"],
+    });
+    const consulta = { select: () => consulta, eq: () => consulta, maybeSingle: async () => ({ data: { slug: doToken }, error: null }) };
+    vi.mocked(createAdminClient).mockReturnValue({ from: () => consulta } as never);
+    vi.mocked(createMcpServer).mockImplementation(() => {
+      throw new Error("chegou ao servidor");
+    });
+    const rota = await import("./empresa/[slug]/route");
+    const r = new NextRequest(`http://localhost/api/mcp/empresa/${doEndereco}`, {
+      method: "POST",
+      headers: { authorization: "Bearer dsk_abc_def" },
+    });
+    // 500 = passou pela conferência e chegou ao servidor (que aqui explode).
+    expect((await rota.POST(r).catch(() => ({ status: 500 }))).status).toBe(status);
+    expect(createMcpServer).toHaveBeenCalledTimes(status === 403 ? 0 : 1);
   });
 
   it("token de agente segue para o servidor (nada muda para quem não é módulo)", async () => {

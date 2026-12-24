@@ -168,6 +168,10 @@ CRONS="
 # relatório do dia local. Se a instalação estava parada na hora, sai na primeira
 # rodada depois. A linha única por organização e dia segura a repetição.
 */15 * * * *|90|api/v1/cron/relatorio-operacao-diario
+# AS CONVERSAS DIÁRIAS. Mesmo motivo: a hora (20h por padrão) é a de CADA
+# organização. Minuto próprio para não disputar a batida do relatório acima, e
+# logo após a meia-noite para fechar o dia que passou.
+5-59/15 * * * *|120|api/v1/cron/conversas-diarias
 # A DATA DO FUNIL (#989). Mesma cadência e mesmo motivo do aniversário: de hora
 # em hora, e quem decide o momento é o relógio de parede de CADA organização —
 # a rodada só age naquela que marca a hora da varredura. Minuto diferente do

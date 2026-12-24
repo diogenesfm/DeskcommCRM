@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { audit } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 import { autenticarCliente } from "@/lib/mcp/oauth/clientes";
-import { enderecosOAuth, escoposPedidos, PRAZOS, recursoConfere } from "@/lib/mcp/oauth/config";
+import { enderecosOAuth, escoposPedidos, PRAZOS, recursoPedido } from "@/lib/mcp/oauth/config";
 import { lerCorpoOAuth, pedidoDeTokenSchema } from "@/lib/mcp/oauth/esquemas";
 import { oauthMcpLimitado } from "@/lib/mcp/oauth/limites";
 import { erroOAuth, respostaOAuth } from "@/lib/mcp/oauth/respostas";
@@ -60,7 +60,7 @@ export async function POST(req: Request): Promise<Response> {
   }
   const pedido = parsed.data;
   const e = enderecosOAuth();
-  if (!recursoConfere(pedido.resource, e.recurso)) {
+  if (!recursoPedido(pedido.resource).ok) {
     return erroOAuth("invalid_target", `This server only issues tokens for ${e.recurso}.`, 400, requestId);
   }
 
