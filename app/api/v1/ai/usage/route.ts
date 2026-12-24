@@ -9,53 +9,15 @@
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
-import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { montarPayloadDeUso, usoDeIaSchema } from "@/lib/ai/usage/aggregate";
+import { endOfUtcDay, filtrosDeUsoSchema, resolveRange } from "@/lib/ai/usage/periodo";
 import { logger } from "@/lib/logger";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
-
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_RANGE_DAYS = 90;
-
-const querySchema = z.object({
-  agent_id: z.string().uuid().optional(),
-  invocation_kind: z.string().min(1).max(64).optional(),
-  from: z.string().regex(DAY_RE).optional(),
-  to: z.string().regex(DAY_RE).optional(),
-});
-
-function startOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
-
-function endOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
-}
-
-function parseDayUtc(s: string): Date {
-  return new Date(`${s}T00:00:00.000Z`);
-}
-
-function resolveRange(qs: { from?: string; to?: string }): { from: Date; to: Date } {
-  const now = new Date();
-  const to = qs.to ? parseDayUtc(qs.to) : startOfUtcDay(now);
-  let from = qs.from ? parseDayUtc(qs.from) : startOfUtcDay(new Date(now.getTime() - 29 * 86_400_000));
-
-  // Hard-cap range to MAX_RANGE_DAYS.
-  const diffDays = Math.round((to.getTime() - from.getTime()) / 86_400_000);
-  if (diffDays > MAX_RANGE_DAYS - 1) {
-    from = new Date(to.getTime() - (MAX_RANGE_DAYS - 1) * 86_400_000);
-  }
-  if (from.getTime() > to.getTime()) {
-    from = to;
-  }
-  return { from: startOfUtcDay(from), to: startOfUtcDay(to) };
-}
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -73,7 +35,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);
   const activeOrg = { orgId: authz.organizationId };
 
-  const parsed = querySchema.safeParse(
+  const parsed = filtrosDeUsoSchema.safeParse(
     Object.fromEntries(req.nextUrl.searchParams.entries()),
   );
   if (!parsed.success) {

@@ -11194,6 +11194,54 @@ export type Database = {
           },
         ];
       };
+      saldos_de_provedor_de_ia: {
+        Row: {
+          cotacao: number | null;
+          created_at: string;
+          criado_por: string | null;
+          currency: string;
+          id: string;
+          organization_id: string;
+          provider: string;
+          tipo: string;
+          valor_cents: number;
+          valor_informado_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cotacao?: number | null;
+          created_at?: string;
+          criado_por?: string | null;
+          currency?: string;
+          id?: string;
+          organization_id: string;
+          provider: string;
+          tipo: string;
+          valor_cents: number;
+          valor_informado_cents: number;
+        };
+        Update: {
+          cotacao?: number | null;
+          created_at?: string;
+          criado_por?: string | null;
+          currency?: string;
+          id?: string;
+          organization_id?: string;
+          provider?: string;
+          tipo?: string;
+          valor_cents?: number;
+          valor_informado_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saldos_de_provedor_de_ia_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       map_provider_credentials: {
         Row: {
           api_key_encrypted: string;
@@ -17422,6 +17470,17 @@ export type Database = {
       fn_user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       fn_user_role_in: { Args: { p_org: string }; Returns: number };
       fn_user_role_in_org: { Args: { p_org: string }; Returns: string };
+      fn_gasto_de_ia_por_tipo: {
+        Args: {
+          p_agent_id?: string;
+          p_ate: string;
+          p_desde: string;
+          p_org: string;
+          p_purpose?: string;
+        };
+        Returns: Json;
+      };
+      fn_saldo_dos_provedores: { Args: { p_org: string }; Returns: Json };
       fn_uso_de_ia: {
         Args: {
           p_agent_id?: string;

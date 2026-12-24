@@ -117,7 +117,7 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/ai/cases": { compartilhada: v1("ai/cases") },
   "/app/ai/inbox": { api: v1("ai/inbox") },
   "/app/ai/runs": { api: v1("ai/runs", "ai/turn-traces") },
-  "/app/ai/usage": { api: v1("ai/usage", "ai/budget", "ai/pacing") },
+  "/app/ai/usage": { api: v1("ai/usage", "ai/budget", "ai/saldo", "ai/pacing") },
   "/app/ai/evolution": { api: v1("ai/evolution", "ai/operator-metrics") },
   "/app/connections": {
     compartilhada: v1("channel-sessions", "channels", "channel-schedules", "phone-numbers", "voice/events", "voice/opt-in", "voice/sessions"),

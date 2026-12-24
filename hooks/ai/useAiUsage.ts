@@ -18,7 +18,7 @@ interface SingleResponse {
 export const aiUsageQueryKey = (filters: AiUsageFilters) =>
   ["ai", "usage", filters] as const;
 
-function toQs(filters: AiUsageFilters): string {
+export function queryDosFiltrosDeUso(filters: AiUsageFilters): string {
   const sp = new URLSearchParams();
   if (filters.agent_id) sp.set("agent_id", filters.agent_id);
   if (filters.invocation_kind) sp.set("invocation_kind", filters.invocation_kind);
@@ -34,7 +34,7 @@ export function useAiUsage(filters: AiUsageFilters) {
     queryFn: async () => {
       try {
         const res = await apiClient.get<SingleResponse>(
-          `/api/v1/ai/usage${toQs(filters)}`,
+          `/api/v1/ai/usage${queryDosFiltrosDeUso(filters)}`,
         );
         return res.data;
       } catch (err) {
