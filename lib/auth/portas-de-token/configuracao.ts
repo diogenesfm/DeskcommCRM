@@ -114,9 +114,11 @@ export const MODELOS_DA_CONFIGURACAO: readonly ModeloDePorta[] = [
   "/api/v1/ai/operator-metrics",
   "/api/v1/ai/pacing",
   "/api/v1/ai/runs",
+  "/api/v1/ai/saldo",
   "/api/v1/ai/style-adjustments",
   "/api/v1/ai/turn-traces",
   "/api/v1/ai/usage",
+  "/api/v1/ai/usage/por-tipo",
   "/api/v1/ai/voz",
 
   // pipelines. Quem autentica é a própria rota, por `resolveAuthDual`: token com

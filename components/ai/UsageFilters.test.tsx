@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({
 
 // O painel faz duas consultas: a da tela (com o filtro) e a das opções (sem o
 // filtro de tipo). A da tela fica carregando para o teste não desenhar gráfico.
+vi.mock("@/components/ai/GastoPorTipo", () => ({ GastoPorTipo: () => null }));
 vi.mock("@/hooks/ai/useAiUsage", () => ({
   useAiUsage: (f: { invocation_kind?: string }) =>
     f.invocation_kind

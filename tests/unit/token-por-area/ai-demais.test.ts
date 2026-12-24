@@ -124,6 +124,8 @@ type Caso = {
   escreve?: boolean;
   /** Ação de auditoria da escrita; o token de A deixa ator de token, sem usuário. */
   auditoria?: string;
+  /** Status do sucesso, quando não é 200. */
+  sucesso?: number;
   /** A rota não consulta o banco por conta própria (o orçamento vem de `getBudgetStatus`). */
   semConsultaDireta?: boolean;
 };
@@ -209,9 +211,12 @@ const CASOS: Caso[] = [
   { caminho: "/api/v1/ai/operator-metrics", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/operator-metrics/route") },
   { caminho: "/api/v1/ai/pacing", metodo: "GET", papel: "agent", escopo: "config:read", rota: () => import("@/app/api/v1/ai/pacing/route") },
   { caminho: "/api/v1/ai/runs", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/runs/route") },
+  { caminho: "/api/v1/ai/saldo", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/saldo/route") },
+  { caminho: "/api/v1/ai/saldo", metodo: "POST", papel: "admin", escopo: "config:write", rota: () => import("@/app/api/v1/ai/saldo/route"), corpo: { provider: "google", tipo: "saldo", valor_cents: 1000, currency: "USD" }, banco: { ai_provider_credentials: [{ id: "g-a", organization_id: ORG_A, provider: "google", is_active: true }], saldos_de_provedor_de_ia: [] }, escreve: true, sucesso: 201, auditoria: "ai.provider_balance_set" },
   { caminho: "/api/v1/ai/style-adjustments", metodo: "PUT", papel: "admin", escopo: "config:write", rota: () => import("@/app/api/v1/ai/style-adjustments/route"), corpo: { ajuste: "sem_travessao_longo", enabled: true }, escreve: true, auditoria: "ai.style_adjustment_changed" },
   { caminho: "/api/v1/ai/turn-traces", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/turn-traces/route") },
   { caminho: "/api/v1/ai/usage", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/usage/route") },
+  { caminho: "/api/v1/ai/usage/por-tipo", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/usage/por-tipo/route") },
   { caminho: "/api/v1/ai/voz", metodo: "GET", papel: "manager", escopo: "config:read", rota: () => import("@/app/api/v1/ai/voz/route") },
   { caminho: "/api/v1/ai/voz", metodo: "PATCH", papel: "admin", escopo: "config:write", rota: () => import("@/app/api/v1/ai/voz/route"), corpo: { voice_id: "voz-nova" }, escreve: true, auditoria: "ai.voz_settings_updated" },
 ];
@@ -258,7 +263,11 @@ function prepararFalso(sobrescreve?: Record<string, Linha[]>): void {
   falso = criarClienteAdminFalso({
     orgDona: ORG_A,
     linhas: { ...bancoComAsDuasOrganizacoes(), ...sobrescreve },
-    rpc: { fn_uso_de_ia: () => ({ data: USO_VAZIO }) },
+    rpc: {
+      fn_uso_de_ia: () => ({ data: USO_VAZIO }),
+      fn_saldo_dos_provedores: () => ({ data: [] }),
+      fn_gasto_de_ia_por_tipo: () => ({ data: [] }),
+    },
   });
   vi.mocked(createAdminClient).mockReturnValue(falso.cliente as never);
 }
@@ -305,7 +314,7 @@ describe.each(CASOS)("$metodo $caminho", (caso) => {
   it("token de A recebe 200 exato, não toca outra organização e, se grava, grava em A", async () => {
     tokenDe(ORG_A, TOKEN_A, "admin", ESCOPOS_DE_CONFIG);
     const resposta = await chamar(caso, TOKEN_A);
-    expect(resposta.status, await resposta.clone().text()).toBe(200);
+    expect(resposta.status, await resposta.clone().text()).toBe(caso.sucesso ?? 200);
     expect(validateBearerToken).toHaveBeenCalled();
     expect(cadeiasForaDaOrganizacao(falso.cadeias, ORG_A)).toEqual([]);
     expect(rpcsForaDaOrganizacao(falso.rpcs, ORG_A)).toEqual([]);
@@ -473,9 +482,11 @@ describe("bloco de borda das portas (ai demais)", () => {
     "/api/v1/ai/operator-metrics",
     "/api/v1/ai/pacing",
     "/api/v1/ai/runs",
+    "/api/v1/ai/saldo",
     "/api/v1/ai/style-adjustments",
     "/api/v1/ai/turn-traces",
     "/api/v1/ai/usage",
+    "/api/v1/ai/usage/por-tipo",
     "/api/v1/ai/voz",
   ])("%s tem porta", (caminho) => {
     expect(tem(caminho)).toBe(true);
@@ -490,5 +501,32 @@ describe("bloco de borda das portas (ai demais)", () => {
     "/api/v1/ai/budget/x",
   ])("%s não ganhou porta (irmão ou sub-caminho)", (caminho) => {
     expect(tem(caminho)).toBe(false);
+  });
+});
+
+describe("POST /api/v1/ai/saldo: o que o servidor recusa", () => {
+  const caso = achar("/api/v1/ai/saldo", "POST");
+  const recarga = { provider: "google", tipo: "recarga", valor_cents: 500, currency: "USD" };
+
+  it("recarga sem saldo informado antes não entra", async () => {
+    tokenDe(ORG_A, TOKEN_A, "admin", ESCOPOS_DE_CONFIG);
+    const resposta = await chamar({ ...caso, corpo: recarga }, TOKEN_A);
+    expect(resposta.status).toBe(422);
+    expect(cadeiasDeEscrita(falso.cadeias)).toEqual([]);
+  });
+
+  it("o saldo e a chave da outra organização não servem para esta", async () => {
+    tokenDe(ORG_B, TOKEN_B, "admin", ESCOPOS_DE_CONFIG);
+    const resposta = await chamar(caso, TOKEN_B);
+    expect(resposta.status).toBe(422);
+    expect(cadeiasDeEscrita(falso.cadeias)).toEqual([]);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("valor em real sem cotação não entra", async () => {
+    tokenDe(ORG_A, TOKEN_A, "admin", ESCOPOS_DE_CONFIG);
+    const resposta = await chamar({ ...caso, corpo: { ...recarga, tipo: "saldo", currency: "BRL" } }, TOKEN_A);
+    expect(resposta.status).toBe(422);
+    expect(cadeiasDeEscrita(falso.cadeias)).toEqual([]);
   });
 });

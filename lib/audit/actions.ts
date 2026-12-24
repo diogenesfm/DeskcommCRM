@@ -802,6 +802,9 @@ export const AUDIT_ACTIONS = [
   "ai.budget_limit_changed",
   "ai.budget_enforcement_armed",
   "ai.budget_enforcement_disarmed",
+  // Saldo dos provedores: informar ou corrigir recomeça a conta; recarga soma.
+  "ai.provider_balance_set",
+  "ai.provider_topup_recorded",
   "contact.deleted",
 
   // A poda do histórico (issue #261). UMA linha por rodada que de fato

@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAiUsage, type AiUsageFilters } from "@/hooks/ai/useAiUsage";
 import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilters";
 import { UsageChart } from "@/components/ai/UsageChart";
+import { GastoPorTipo } from "@/components/ai/GastoPorTipo";
 import { formatCentsUSD } from "@/lib/money";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -180,6 +181,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
           <UsageChart payload={q.data} />
         </>
       )}
+      <GastoPorTipo filtros={filters} />
     </div>
   );
 }

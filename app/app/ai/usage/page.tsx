@@ -4,6 +4,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { BudgetCard } from "@/components/ai/BudgetCard";
+import { SaldoDosProvedores } from "@/components/ai/SaldoDosProvedores";
 import { Card } from "@/components/ui/card";
 import { getBudgetStatus } from "@/lib/ai/budget/check";
 import {
@@ -164,6 +165,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
           </p>
         </Card>
       )}
+      <SaldoDosProvedores isAdmin={isAdmin} />
       <BudgetCard initialData={budget} isAdmin={isAdmin} />
       <UsageDashboardClient agents={agents} initial={initial} />
     </div>

@@ -80,6 +80,11 @@ interface Excecao {
  */
 const PROVA_PROPRIA: readonly Excecao[] = [
   {
+    tabela: "saldos_de_provedor_de_ia",
+    razao:
+      "tests/invariants/saldo-dos-provedores-de-ia.test.ts (migration 9647) — JWT authenticated de duas organizações: o gerente lê só o saldo da própria (controle positivo nos dois lados), o atendente não lê, e INSERT/UPDATE/DELETE diretos são recusados até para admin (escrita só pelo service_role, em POST /api/v1/ai/saldo).",
+  },
+  {
     tabela: "solicitacoes_de_desenvolvimento",
     razao:
       "tests/invariants/manual-e-solicitacoes.test.ts (migration 9642) — JWT authenticated de duas organizações: cada uma lê só as próprias solicitações (controle positivo nos dois lados) e o agent da mesma organização também lê; INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, na ferramenta crm_create_dev_request).",
