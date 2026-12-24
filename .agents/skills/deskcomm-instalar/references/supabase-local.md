@@ -30,6 +30,7 @@ ss -tlnp | grep -E ':(80|443|8000) '
 - **O domínio** aponta para a VPS como no caminho normal (`references/dominio-e-dns.md`). Não há
   subdomínio para o Supabase: o mesmo domínio serve o CRM e os prefixos `/auth/v1`, `/rest/v1`,
   `/realtime/v1`, `/storage/v1`, `/functions/v1` e `/graphql/v1` (`Caddyfile.single-server`).
+  No `/auth/v1`, senha e código vindos de fora são recusados (403): entram só pela tela do CRM.
 
 ## O dono da conta
 

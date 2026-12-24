@@ -14,9 +14,36 @@
 		@waha_global path /api/v1/webhooks/waha
 		respond @waha_global 403
 
+		# O Envoy trata "..;" e "\" como volta de pasta, e o Caddy não: sem esta
+		# recusa, /rest/v1/..;/..;/auth/v1/token chegaria ao login por fora da
+		# regra seguinte.
+		@desvio path_regexp (^|[/\\])\.\.?([;/\\]|$)
+		respond @desvio 403
+
+		# Senha e código do segundo fator entram pela tela do CRM, que limita
+		# tentativas e fala com o login pela rede interna (SUPABASE_SERVER_URL no
+		# docker-compose.single-server.yml). Direto no /auth/v1 da internet não
+		# havia limite nenhum. De fora só passam os links de e-mail, o login com
+		# Google, as consultas públicas e as rotas de administração do kit, que o
+		# gateway só abre com a chave de serviço.
+		# Prova: tests/shell/single-server-login-fechado.test.sh.
+		@login_fechado {
+			path /auth/v1*
+			not {
+				method GET HEAD OPTIONS
+				path /auth/v1/verify /auth/v1/callback /auth/v1/authorize /auth/v1/settings /auth/v1/health /auth/v1/.well-known/*
+			}
+			not path_regexp ^/auth/v1/admin/(users|generate_link)(/[0-9a-fA-F-]+)?$
+		}
+		respond @login_fechado 403
+
 		# Superfícies públicas necessárias aos SDKs Supabase no navegador.
 		@supabase path /auth/v1* /rest/v1* /realtime/v1* /storage/v1* /functions/v1* /graphql/v1*
-		reverse_proxy @supabase supabase-envoy:8000
+		reverse_proxy @supabase supabase-envoy:8000 {
+			# Sempre sobrescreve o que o cliente mandar. É por este IP que o GoTrue
+			# limita o que segue público (GOTRUE_RATE_LIMIT_HEADER).
+			header_up X-Crm-Ip-Cliente {remote_host}
+		}
 
 		reverse_proxy app:3000
 	}
