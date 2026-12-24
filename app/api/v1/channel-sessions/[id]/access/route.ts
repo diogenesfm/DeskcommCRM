@@ -39,6 +39,8 @@ const acessoAoCanalSchema = z.object({
   is_private: z.boolean(),
   /** Leitura das integrações na conexão privada; ausente = não muda. */
   integracoes_leem: z.boolean().optional(),
+  /** Envio das integrações pela conexão privada; exige a leitura. Ausente = não muda. */
+  integracoes_enviam: z.boolean().optional(),
   regras: z.array(regraSchema).max(500),
 });
 
@@ -61,7 +63,7 @@ export async function GET(_req: NextRequest, { params }: Context): Promise<Respo
   const db = await createClient();
   const { data: canal, error: erroDoCanal } = await db
     .from("channel_sessions")
-    .select("id, is_private, integracoes_leem")
+    .select("id, is_private, integracoes_leem, integracoes_enviam")
     .eq("organization_id", auth.org.orgId)
     .eq("id", id)
     .maybeSingle();
@@ -78,7 +80,16 @@ export async function GET(_req: NextRequest, { params }: Context): Promise<Respo
 
   const lista = regras ?? [];
   const estado = canal.is_private ? "privada" : lista.length > 0 ? "restrita" : "aberta";
-  return ok({ estado, is_private: canal.is_private, integracoes_leem: canal.integracoes_leem, regras: lista }, { requestId });
+  return ok(
+    {
+      estado,
+      is_private: canal.is_private,
+      integracoes_leem: canal.integracoes_leem,
+      integracoes_enviam: canal.integracoes_enviam,
+      regras: lista,
+    },
+    { requestId },
+  );
 }
 
 export async function PUT(req: NextRequest, { params }: Context): Promise<Response> {
@@ -111,15 +122,21 @@ export async function PUT(req: NextRequest, { params }: Context): Promise<Respon
   // Só vale na privada: ao deixar de ser privada a liberação cai, para não
   // voltar sozinha se um dia a conexão for marcada de novo.
   const integracoesLeem = parsed.data.is_private ? parsed.data.integracoes_leem : false;
-  if (integracoesLeem !== undefined) {
+  // Enviar exige ler: sem a leitura, o envio cai junto.
+  const integracoesEnviam = integracoesLeem === false ? false : parsed.data.integracoes_enviam;
+  const liberacoes = {
+    ...(integracoesLeem === undefined ? {} : { integracoes_leem: integracoesLeem }),
+    ...(integracoesEnviam === undefined ? {} : { integracoes_enviam: integracoesEnviam }),
+  };
+  if (Object.keys(liberacoes).length > 0) {
     const { data: gravada, error: erroDaLeitura } = await db
       .from("channel_sessions")
-      .update({ integracoes_leem: integracoesLeem })
+      .update(liberacoes)
       .eq("organization_id", auth.org.orgId)
       .eq("id", id)
       .select("id");
     if (erroDaLeitura || !gravada?.length) {
-      return fail("internal_error", "Quem acessa foi salvo, mas a leitura das integrações não. Tente de novo.", 500, { requestId });
+      return fail("internal_error", "Quem acessa foi salvo, mas a liberação das integrações não. Tente de novo.", 500, { requestId });
     }
   }
 
@@ -132,7 +149,7 @@ export async function PUT(req: NextRequest, { params }: Context): Promise<Respon
     requestId,
     metadata: {
       is_private: parsed.data.is_private,
-      ...(integracoesLeem === undefined ? {} : { integracoes_leem: integracoesLeem }),
+      ...liberacoes,
       regras: parsed.data.regras.map((r) => ({
         alvo: r.user_id ? "pessoa" : "setor",
         id: r.user_id ?? r.sector_id,

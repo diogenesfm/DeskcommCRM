@@ -278,6 +278,23 @@ describe("quem define o acesso", () => {
   });
 });
 
+describe("o envio das integrações pela conexão privada (migration 9649)", () => {
+  const ligar = (quem: string) =>
+    comoPessoa(quem, "update channel_sessions set integracoes_enviam = true where id = $1 and organization_id = $2", [canal, org])
+      .then((r) => r.rowCount, () => 0);
+  const ligada = async () =>
+    (await query("select integracoes_enviam from channel_sessions where id = $1", [canal])).rows[0].integracoes_enviam;
+
+  it("⭐ só o admin da organização liga", async () => {
+    await definir(true, [{ user_id: manager, can_view: true, can_reply: true }]);
+    for (const quem of [manager, agenteA, viewer, DE_FORA]) expect(await ligar(quem)).toBe(0);
+    expect(await ligada()).toBe(false);
+    expect(await ligar(admin)).toBe(1);
+    expect(await ligada()).toBe(true);
+    await query("update channel_sessions set integracoes_enviam = false where id = $1", [canal]);
+  });
+});
+
 describe("isolamento entre organizações", () => {
   it("⭐ channel_session_access: cada organização lê só as próprias regras (controle positivo dos dois lados)", async () => {
     await definir(false, [{ user_id: agenteA, can_view: true }]);

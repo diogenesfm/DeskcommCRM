@@ -17,6 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
 import type { HandlerCtx } from "@/lib/api/handlers/types";
+import { traduzir } from "@/lib/i18n/dicionario";
 
 export type EstadoDoCanal = "aberta" | "restrita" | "privada";
 
@@ -178,18 +179,47 @@ export function filtroSemConexoesPrivadas(ids: readonly string[]): string | null
 }
 
 /**
- * Integração de fora (token `dsk_…`, MCP, módulo): não ENVIA por conexão
- * privada. Automação, campanha e o motor do agente seguem: quem os liga é o
- * admin, na própria conexão.
+ * Integração de fora (token `dsk_…`, MCP, módulo): só ENVIA pela conexão
+ * privada que o admin liberou (`integracoes_enviam`). Automação, campanha e o
+ * motor do agente seguem: quem os liga é o admin, na própria conexão.
  */
 export function atorDeIntegracao(actor: AtorQualquer): boolean {
   if (actor.type === "api_token" || actor.type === "module") return true;
   return actor.type === "ai_agent" && Boolean(actor.api_token_id);
 }
 
-/** Recusa o envio da integração por conexão privada, com o 404 de "não existe". */
-export function assertIntegracaoForaDoPrivado(ctx: HandlerCtx, conexaoPrivada: boolean): void {
-  if (conexaoPrivada && atorDeIntegracao(ctx.actor)) {
+export const ENVIO_DE_INTEGRACAO_FECHADO =
+  "Esta conexão é privada e não aceita envio de integrações. O administrador libera em Conexões, Quem acessa esta conexão.";
+
+/**
+ * Recusa o envio da integração pela conexão privada que o admin não liberou.
+ *
+ * Enviar exige as DUAS chaves, ler e enviar. Quem já lê a conexão recebe o motivo
+ * (403): a conversa não é segredo para ele. Quem não lê recebe o 404 de "não
+ * existe". A consulta é à parte, e só para integração em conexão privada: o
+ * caminho de saída de todo mundo não passa a depender da coluna nova. Erro de
+ * leitura recusa (falha fechada).
+ */
+export async function assertIntegracaoPodeEnviar(
+  supabase: SupabaseClient,
+  ctx: HandlerCtx,
+  canalId: string | null | undefined,
+  conexaoPrivada: boolean,
+): Promise<void> {
+  if (!conexaoPrivada || !atorDeIntegracao(ctx.actor)) return;
+  const { data, error } = await supabase
+    .from("channel_sessions")
+    .select("integracoes_leem, integracoes_enviam")
+    .eq("id", canalId ?? "")
+    .eq("organization_id", ctx.organization_id)
+    .limit(1);
+  const canal = error
+    ? undefined
+    : ((data ?? []) as Array<{ integracoes_leem?: boolean; integracoes_enviam?: boolean }>)[0];
+  if (canal?.integracoes_leem !== true) {
     throw new ApiError(404, "not_found", undefined, ctx.requestId, "Conversa não encontrada.");
+  }
+  if (canal.integracoes_enviam !== true) {
+    throw new ApiError(403, "forbidden", undefined, ctx.requestId, traduzir(ENVIO_DE_INTEGRACAO_FECHADO, ctx.idioma ?? "pt-BR"));
   }
 }
