@@ -42,7 +42,7 @@ export async function issueInvite(input: {
   const inviteId = input.inviteId ?? randomUUID();
   const iat = input.issuedAt ?? Math.floor(Date.now() / 1000);
   const exp = iat + INVITE_TTL_SECONDS;
-  const token = signInviteToken({
+  const payload = {
     invite_id: inviteId,
     email,
     organization_id: input.organizationId,
@@ -51,8 +51,12 @@ export async function issueInvite(input: {
     iat,
     invited_by: input.inviterId,
     interface_settings: interfaceSettings,
-  });
-  const acceptUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/team/accept-invite/${token}`;
+  };
+  const linkCom = (token: string) =>
+    `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/team/accept-invite/${token}`;
+  // DOIS links: o devolvido abaixo aparece na tela de quem convidou e não prova
+  // caixa postal; o do e-mail prova (`entrega`) e só existe dentro da mensagem.
+  const acceptUrl = linkCom(signInviteToken(payload));
   let dispatched = false;
   /**
    * POR QUE O MOTIVO É DEVOLVIDO, e não só o `false`.
@@ -76,7 +80,7 @@ export async function issueInvite(input: {
       const message = buildInviteEmail({
         inviterName: input.inviterName,
         orgName: input.orgName,
-        acceptUrl,
+        acceptUrl: linkCom(signInviteToken({ ...payload, entrega: "email" })),
         role: input.role,
         expiresAt: new Date(exp * 1000),
         marca,

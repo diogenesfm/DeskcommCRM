@@ -24413,6 +24413,7 @@ export const DICIONARIO: Traducoes = {
   Parceiros: { es: "Socios" },
   "Equipe e parceiros": { es: "Equipo y socios" },
   "Categoria do contato": { es: "Categoría del contacto" },
+  "Grupo não tem categoria de contato.": { es: "Un grupo no tiene categoría de contacto." },
   "Não consegui mudar a categoria do contato.": { es: "No pude cambiar la categoría del contacto." },
   "Cores salvas.": { es: "Colores guardados." },
   "Cores das categorias de contato": { es: "Colores de las categorías de contacto" },

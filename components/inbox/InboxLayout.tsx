@@ -8,6 +8,7 @@ import { useSectors } from "@/hooks/team/useSectors";
 import { roleAtLeast } from "@/lib/auth/types";
 import { useBulkConversations, type AcaoEmLote } from "@/hooks/inbox/useBulkConversations";
 import { useSelecaoEmLote } from "@/hooks/inbox/useSelecaoEmLote";
+import type { Categoria } from "@/lib/contacts/categorias";
 import { estadoDaJanela } from "@/lib/channels/janela";
 import { recusaNotaDeVoz } from "@/lib/channels/capabilities";
 import { motivoDaJanelaFechada, motivoDoContato } from "@/lib/inbox/motivo-do-envio-bloqueado";
@@ -812,11 +813,11 @@ function InboxNoEscopo({
   const lote = useBulkConversations();
 
   const rodarLote = useCallback(
-    (action: AcaoEmLote, toUserId?: string, reason?: string) => {
+    (action: AcaoEmLote, toUserId?: string, reason?: string, categoria?: Categoria) => {
       const ids = Array.from(selecao.selecionados).filter(podeAgir);
       if (ids.length === 0) return;
       lote.mutate(
-        { ids, action, to_user_id: toUserId, reason },
+        { ids, action, to_user_id: toUserId, reason, categoria },
         {
           // A seleção é limpa depois do lote, aconteça o que acontecer:
           // manter marcadas as conversas recusadas (de outra organização,
@@ -1216,6 +1217,7 @@ function InboxNoEscopo({
             onPausarIa={() => rodarLote("pause-ai")}
             onDevolverAoAutomatico={() => rodarLote("reactivate-bot")}
             onTransferir={(toUserId, reason) => rodarLote("transfer", toUserId, reason)}
+            onMudarCategoria={(categoria) => rodarLote("categoria", undefined, undefined, categoria)}
             onLimpar={selecao.limpar}
           />
         )}

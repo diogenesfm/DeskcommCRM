@@ -27,6 +27,10 @@ describe("urlComCredencial", () => {
     expect(urlComCredencial(`/team/accept-invite/${TOKEN}`)).toBe(true);
     expect(urlComCredencial(`/login/continuar?token_hash=${HASH}`)).toBe(true);
     expect(urlComCredencial(`https://crm.exemplo.com/x#code=${HASH}`)).toBe(true);
+    // O convite viaja também como parâmetro, entre o aceite, o cadastro e o login.
+    expect(urlComCredencial(`https://crm.exemplo.com/signup?invite=${TOKEN}`)).toBe(true);
+    expect(urlComCredencial(`/login?next=${encodeURIComponent(`/team/accept-invite/${TOKEN}`)}`)).toBe(true);
+    expect(urlComCredencial("/login?next=%2Fapp%2Finbox")).toBe(false);
   });
 
   it("não acusa a página comum — o Replay segue gravando nela", () => {

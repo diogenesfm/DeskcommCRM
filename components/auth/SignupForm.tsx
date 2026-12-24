@@ -120,6 +120,11 @@ export function SignupForm({
          * conta própria vai à recuperação, que é o caminho auditado e com teto
          * de tentativas — e não uma segunda porta de provisionamento.
          */
+        if (res.convite_aceito) {
+          // Já é membro: entra no CRM, sem passar pelo botão de aceite.
+          router.replace("/app");
+          return;
+        }
         if (res.sessao_ativa) {
           router.replace(convite ? `/team/accept-invite/${convite.token}` : "/get-started");
           return;
@@ -131,6 +136,10 @@ export function SignupForm({
         setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
       } else if (res.error === "validation_error") {
         // As recusas do plano dizem o que fazer: "confira os campos" não diz.
+        if (res.details?.invite) {
+          setServerError(t("Convite inválido ou expirado"));
+          return;
+        }
         const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
         setServerError(
           t(
