@@ -7,6 +7,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  *   GET ?desde=…&depois_de=…     compromissos alterados desde o cursor
  *   GET ?ids=a,b                 releitura de compromissos conhecidos
  *   POST {acao: marcar|alterar|cancelar}
+ *   POST {acao: ocupar}          bloqueios de uma pessoa num período
  *
  * Só token `dsk_…` com o escopo `agenda:sync`; a organização sai da linha do
  * token. A sessão de navegador é recusada: a tela tem as rotas dela, com as
@@ -23,11 +24,14 @@ import { chaveDaRequisicao } from "@/lib/api/idempotency";
 import { ApiError } from "@/lib/api/types";
 import { fail, ok } from "@/lib/api/wrappers";
 
+import { gravarBloqueios, ocuparSchema } from "./_bloqueios";
 import { gravar, gravarSchema, lerCatalogo, lerMudancas, lerMudancasSchema } from "./_handler";
 
 export const dynamic = "force-dynamic";
 
 const TAMANHO_MAXIMO_DO_CORPO = 16 * 1024;
+/** Só para `ocupar`, que leva um mês inteiro de faixas de uma pessoa. */
+const TAMANHO_MAXIMO_DOS_BLOQUEIOS = 64 * 1024;
 
 type Autenticado = Extract<Awaited<ReturnType<typeof resolveAuthDual>>, { ok: true }>;
 
@@ -68,6 +72,8 @@ function traduzirErro(err: unknown, requestId: string): Response {
   throw err;
 }
 
+const ehOcupar = (corpo: unknown): boolean => (corpo as { acao?: unknown } | null)?.acao === "ocupar";
+
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const entrada = await autenticar(req, requestId);
@@ -107,12 +113,24 @@ export async function POST(req: NextRequest): Promise<Response> {
   let corpo: unknown;
   try {
     const texto = await req.text();
-    if (texto.length > TAMANHO_MAXIMO_DO_CORPO) {
+    const limite = /"acao"\s*:\s*"ocupar"/.test(texto) ? TAMANHO_MAXIMO_DOS_BLOQUEIOS : TAMANHO_MAXIMO_DO_CORPO;
+    if (texto.length > limite) {
       return fail("payload_too_large", "Corpo grande demais.", 413, { requestId });
     }
     corpo = JSON.parse(texto);
   } catch {
     return fail("invalid_json", "JSON inválido.", 400, { requestId });
+  }
+  if (ehOcupar(corpo)) {
+    const pedido = ocuparSchema.safeParse(corpo);
+    if (!pedido.success) {
+      return fail("validation_failed", "Corpo inválido.", 422, { details: pedido.error.flatten(), requestId });
+    }
+    try {
+      return ok(await gravarBloqueios(authz.supabase, ctx, pedido.data), { requestId });
+    } catch (err) {
+      return traduzirErro(err, requestId);
+    }
   }
   const lido = gravarSchema.safeParse(corpo);
   if (!lido.success) {

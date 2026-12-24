@@ -87,6 +87,9 @@ function montar(compromissos: Linha[]) {
         { id: CONTATO, organization_id: ORG, name: "Paciente Fictício", display_name: null, phone_number: "+5571999990001", is_merged_into: null, email: "x@exemplo.test" },
       ],
       contact_phones: [],
+      organizations: [{ id: ORG, timezone: "America/Sao_Paulo" }],
+      attendant_availability: [],
+      calendar_availability_exceptions: [],
     },
   });
   deps.admin.mockReturnValue(falso.cliente);
@@ -267,5 +270,87 @@ describe("escrita", () => {
     expect((await pedir("POST", "", { acao: "apagar", id: id(5) })).status).toBe(422);
     expect((await pedir("POST", "", MARCAR, { authorization: "Bearer dsk_ficticio", "Idempotency-Key": "abc" })).status).toBe(422);
     expect(deps.marcar).not.toHaveBeenCalled();
+  });
+});
+
+describe("bloqueios do Elemental Clinic", () => {
+  const DE_A_ATE = { acao: "ocupar", owner_user_id: DONO, de: "2027-01-01", ate: "2027-01-31" };
+  const f = (inicio: string, fim: string) => ({ inicio, fim });
+  const excecoes = () =>
+    falso.linhas.calendar_availability_exceptions!
+      .map((l) => [l.user_id === DONO ? "dono" : "outro", l.exception_date, l.start_minute, l.end_minute, l.reason])
+      .sort((a, b) => String(a).localeCompare(String(b)));
+  const M = "Bloqueado no Elemental Clinic";
+  const linha = (extra: Linha): Linha => ({
+    id: id(1), organization_id: ORG, user_id: DONO, exception_date: "2027-01-05", is_unavailable: true,
+    start_minute: 540, end_minute: 600, reason: M, ...extra,
+  });
+
+  it("grava no dia e na hora locais, junta o que se encosta e quebra na meia-noite", async () => {
+    const r = await pedir("POST", "", { ...DE_A_ATE, faixas: [
+      f("2027-01-05T15:00:00Z", "2027-01-05T16:00:00Z"), f("2027-01-05T16:00:00Z", "2027-01-05T17:30:00Z"),
+      f("2027-01-08T01:00:00Z", "2027-01-09T13:00:00Z"),
+    ] });
+    expect(r.status).toBe(200);
+    expect(await dados(r)).toEqual({ ocupados: 4 });
+    expect(excecoes()).toEqual([
+      ["dono", "2027-01-05", 720, 870, M], ["dono", "2027-01-07", 1320, 1440, M],
+      ["dono", "2027-01-08", 0, 1440, M], ["dono", "2027-01-09", 0, 600, M],
+    ]);
+    expect(cadeiasForaDaOrganizacao(falso.cadeias, ORG)).toEqual([]);
+  });
+
+  it("repetir não escreve; mudar troca só o que mudou; vazio limpa", async () => {
+    const um = { ...DE_A_ATE, faixas: [f("2027-01-05T12:00:00Z", "2027-01-05T13:00:00Z")] };
+    await pedir("POST", "", um);
+    const antes = falso.cadeias.length;
+    await pedir("POST", "", um);
+    expect(falso.cadeias.slice(antes).filter((c) => c.operacao !== "select")).toEqual([]);
+    await pedir("POST", "", { ...DE_A_ATE, faixas: [f("2027-01-05T12:00:00Z", "2027-01-05T14:00:00Z")] });
+    expect(excecoes()).toEqual([["dono", "2027-01-05", 540, 660, M]]);
+    expect(await dados(await pedir("POST", "", { ...DE_A_ATE, faixas: [] }))).toEqual({ ocupados: 0 });
+    expect(excecoes()).toEqual([]);
+  });
+
+  it("não toca no que a equipe cadastrou, nem em outra pessoa, período ou empresa", async () => {
+    const deFora = [
+      linha({ id: id(1), reason: "Congresso" }), linha({ id: id(2), user_id: EX_MEMBRO }),
+      linha({ id: id(3), exception_date: "2027-02-01" }), linha({ id: id(4), organization_id: OUTRA }),
+    ];
+    falso.linhas.calendar_availability_exceptions!.push(...deFora.map((l) => ({ ...l })), linha({ id: id(5), start_minute: 700, end_minute: 800 }));
+    await pedir("POST", "", { ...DE_A_ATE, faixas: [f("2027-01-05T12:00:00Z", "2027-01-05T15:00:00Z")] });
+    const l = falso.linhas.calendar_availability_exceptions!;
+    for (const x of deFora) expect(l).toContainEqual(x);
+    expect(l.find((x) => x.id === id(5))).toBeUndefined();
+    // Mesmo início da linha da equipe: começa um minuto depois, e o resto fica fechado.
+    expect(l).toContainEqual(expect.objectContaining({ exception_date: "2027-01-05", start_minute: 541, end_minute: 720, reason: M }));
+    expect(l).toHaveLength(5);
+  });
+
+  it("grava o novo antes de apagar o antigo", async () => {
+    falso.linhas.calendar_availability_exceptions!.push(linha({}));
+    await pedir("POST", "", { ...DE_A_ATE, faixas: [f("2027-01-06T12:00:00Z", "2027-01-06T13:00:00Z")] });
+    expect(falso.cadeias.map((c) => c.operacao).filter((o) => o !== "select")).toEqual(["insert", "delete"]);
+  });
+
+  it("quem saiu da equipe pode ser limpo, não ocupado", async () => {
+    falso.linhas.calendar_availability_exceptions!.push(linha({ user_id: EX_MEMBRO }));
+    const ex = { ...DE_A_ATE, owner_user_id: EX_MEMBRO };
+    expect((await pedir("POST", "", { ...ex, faixas: [f("2027-01-05T12:00:00Z", "2027-01-05T13:00:00Z")] })).status).toBe(422);
+    expect((await pedir("POST", "", { ...ex, faixas: [] })).status).toBe(200);
+    expect(excecoes()).toEqual([]);
+  });
+
+  it("sem escopo, período longo, data torta ou corpo enorme: recusa sem escrever", async () => {
+    const faixas = [f("2027-01-05T12:00:00Z", "2027-01-05T13:00:00Z")];
+    expect((await pedir("POST", "", { ...DE_A_ATE, ate: "2027-02-01", faixas })).status).toBe(422);
+    expect((await pedir("POST", "", { ...DE_A_ATE, ate: "2026-12-31", faixas })).status).toBe(422);
+    expect((await pedir("POST", "", { ...DE_A_ATE, de: "2027-13-01", faixas })).status).toBe(422);
+    expect((await pedir("POST", "", { ...DE_A_ATE, faixas: Array(401).fill(faixas[0]) })).status).toBe(422);
+    expect((await pedir("POST", "", { ...DE_A_ATE, faixas, x: "x".repeat(66_000) })).status).toBe(413);
+    expect((await pedir("POST", "", { ...MARCAR, x: "x".repeat(17_000) })).status).toBe(413);
+    token.escopos = ["mcp:write"];
+    expect((await pedir("POST", "", { ...DE_A_ATE, faixas })).status).toBe(403);
+    expect(excecoes()).toEqual([]);
   });
 });

@@ -37,6 +37,14 @@ Uma transação demorada pode gravar com `updated_at` anterior ao cursor já lid
 
 Resposta: `{compromisso, ja_existia}`, com o compromisso relido do banco.
 
+### Bloqueios: `acao: "ocupar"`
+
+`{owner_user_id, de, ate, faixas: [{inicio, fim}]}` descreve **tudo** o que ocupa a agenda daquela pessoa de `de` a `ate` (dias locais, até 31) sem ser compromisso espelhado: fora do expediente, pausa, folga, feriado, bloqueio e pedido online ainda não aceito. Até 400 faixas; corpo de até 64 KB. Lista vazia limpa o período. Resposta: `{ocupados}`.
+
+As faixas viram "Dias fora da rotina" (`calendar_availability_exceptions`) com o motivo fixo "Bloqueado no Elemental Clinic", e a busca de horários livres deixa de oferecê-las. Motivo e título não atravessam. Só linhas com esse motivo são alteradas ou apagadas. O caminho é de mão única: um dia fechado no CRM não vai para o EC.
+
+A pessoa ainda precisa ter jornada no CRM: sem ela o motor não oferece horário nenhum. Como o EC fecha o que não atende, a jornada daqui pode ser a mais larga da clínica. O EC cobre o mês atual e os dois seguintes.
+
 ## Decisões
 
 1. **Mesmos handlers da tela.** Nada de regra de agenda própria.
@@ -45,4 +53,5 @@ Resposta: `{compromisso, ja_existia}`, com o compromisso relido do banco.
 4. **O contato** é o já ligado, o do mesmo telefone (com ou sem o nono dígito) ou um novo, com `source = "elemental_clinic"` e sem abrir conversa.
 5. **Compromisso repetido.** Mesmo contato, mesma pessoa e mesma hora devolve o que já existe (`ja_existia: true`).
 6. **Cancelado não reabre.** Desfazer o cancelamento no EC marca um compromisso novo aqui.
-7. **Sem migration.** O cursor usa colunas que já existem.
+7. **Sem migration.** O cursor usa colunas que já existem, e o bloqueio se reconhece pelo texto do motivo.
+8. **Na dúvida, fechado.** Ao trocar bloqueios, grava os novos antes de apagar os antigos.
