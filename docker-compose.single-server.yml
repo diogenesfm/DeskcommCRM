@@ -3,6 +3,11 @@
 
 services:
   app:
+    # O servidor fala com o Supabase pela rede privada. Não é só atalho: o
+    # Caddyfile.single-server recusa login por senha e código vindos de fora, e
+    # pelo endereço público a tela de login do próprio CRM seria recusada.
+    environment:
+      SUPABASE_SERVER_URL: "${SUPABASE_SERVER_URL:-http://supabase-envoy:8000}"
     networks:
       - internal
       - supabase_private
@@ -11,11 +16,15 @@ services:
   # esse nome só existe na rede supabase_private: fora dela o boot não resolve
   # o banco e o serviço reinicia em loop (tests/shell/single-server-operacao).
   worker:
+    environment:
+      SUPABASE_SERVER_URL: "${SUPABASE_SERVER_URL:-http://supabase-envoy:8000}"
     networks:
       - internal
       - supabase_private
 
   voice-agent:
+    environment:
+      SUPABASE_SERVER_URL: "${SUPABASE_SERVER_URL:-http://supabase-envoy:8000}"
     networks:
       - internal
       - supabase_private
