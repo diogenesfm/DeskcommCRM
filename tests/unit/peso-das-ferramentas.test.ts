@@ -135,6 +135,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     motivo:
       "capacidade nova (avisos e relatórios da equipe, PR 15 do fork): só leitura e só admin, alimenta o Quadro de Metas pelo conector; medida na criação (2026-12-08)",
   },
+  "crm_daily_conversation_stats": { tokens: 157, motivo: "conversas diárias (fork): só para pessoas e só na empresa que ligou, nunca montada no turno do agente; medida na criação (2026-12-24)" },
   "crm_search_manual": { tokens: 153, motivo: "manual e solicitações pelo conector (fork): só para pessoas, nunca montada no turno do agente; medida na criação (2026-12-19)" },
   "crm_list_dev_requests": { tokens: 126, motivo: "manual e solicitações pelo conector (fork): só para pessoas, nunca montada no turno do agente; medida na criação (2026-12-19)" },
   "crm_create_dev_request": { tokens: 270, motivo: "manual e solicitações pelo conector (fork): só para pessoas, nunca montada no turno do agente; medida na criação (2026-12-19)" },
@@ -305,7 +306,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // main de 2026-12-15 (`1a6724053`): 48844.
 // +549 com o manual e as solicitações pelo conector (fork), só para pessoas. MEDIDO sobre a
 // main de 2026-12-19 (`6322b961f`, que tinha 48844): 49393.
-const TETO_TOTAL = 49393;
+// +157 de `crm_daily_conversation_stats` (conversas diárias, fork). MEDIDO sobre a main de
+// 2026-12-24 (`c38fc59f35`, que tinha 49393): 49550.
+const TETO_TOTAL = 49550;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

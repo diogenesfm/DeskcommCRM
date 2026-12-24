@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { PUBLIC_PATHS } from "@/lib/auth/public-paths";
 
+import { credenciaisBasic } from "./clientes";
 import { empresaDoEndereco, enderecosOAuth, escoposPedidos, escritaOferecida, recursoConfere, recursoPedido } from "./config";
 import { pedidoDeAutorizacaoSchema, pedidoDeTokenSchema, redirectUriAceitavel } from "./esquemas";
 import { desafioBearer, metadadosDoRecurso, metadadosDoServidor } from "./metadados";
