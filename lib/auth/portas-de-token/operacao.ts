@@ -130,6 +130,9 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   "/api/v1/agenda/pessoas",
   "/api/v1/agenda/tipos/reativar",
   "/api/v1/agenda/vinculos",
+  // PONTE DE AGENDA COM O ELEMENTAL CLINIC. Só token, com escopo próprio
+  // (`agenda:sync`): a rota recusa a sessão com 403 depois de autenticar.
+  "/api/v1/integrations/elemental-clinic/agenda",
 
   // PROPOSTAS (fatia R2, ordem R2-05). Quem autentica é a própria rota, por
   // `resolveAuthDual` (sessão OU Bearer `dsk_…`, a organização vinda da linha do

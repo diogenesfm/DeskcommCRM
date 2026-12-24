@@ -399,6 +399,66 @@ describe("marcar — a regra no ponto de uso", () => {
   });
 });
 
+describe("o ESPELHO de outra agenda (ponte com o Elemental Clinic)", () => {
+  const espelho = (): HandlerCtx => ({ ...ctx(TOKEN), espelhoDeAgenda: true });
+  const marcar = (banco: Banco, c: HandlerCtx) =>
+    marcarAgendamentoHandler(banco.client, c, { event_type_id: TIPO, starts_at: FORA_DA_GRADE });
+
+  it("marca fora da grade: o horário já foi combinado no outro sistema", async () => {
+    const banco = agenda();
+    await marcar(banco, espelho());
+    expect(criados(banco)).toHaveLength(1);
+  });
+
+  // Sem linha nenhuma em `attendant_availability`: quem atende na clínica nunca
+  // abriu a tela de jornada do CRM. O fuso passa a ser o da organização.
+  const semJornada = (args: Parameters<typeof agenda>[0] = {}) => {
+    const banco = agenda(args);
+    banco.tabelas.attendant_availability = [];
+    banco.tabelas.organizations = [{ id: ORG, timezone: "America/Bahia" }];
+    return banco;
+  };
+
+  it("marca quando o responsável nunca configurou jornada, no fuso da organização", async () => {
+    const banco = semJornada();
+    await marcar(banco, espelho());
+    expect(criados(banco)).toHaveLength(1);
+    expect(criados(banco)[0]).toMatchObject({ time_zone: "America/Bahia" });
+  });
+
+  it("sem jornada, o token comum segue recusado", async () => {
+    const banco = semJornada();
+    await expect(marcar(banco, ctx(TOKEN))).rejects.toMatchObject({ status: 422, code: "agenda_disponibilidade_invalida" });
+    expect(criados(banco)).toHaveLength(0);
+  });
+
+  const OCUPADO = { agendamentos: [agendamento(NA_GRADE, "2026-10-07T14:00:00.000Z")] };
+  it.each([
+    ["outro compromisso", () => agenda(OCUPADO)],
+    ["outro compromisso, sem jornada configurada", () => semJornada(OCUPADO)],
+    ["o Google Agenda", () => agenda({ eventosDoGoogle: [eventoDoGoogle(NA_GRADE, "2026-10-07T14:00:00.000Z")] })],
+  ])("em cima de %s é RECUSADO", async (_nome, montar) => {
+    const banco = montar();
+    await expect(marcar(banco, espelho())).rejects.toMatchObject(RECUSA);
+    expect(criados(banco)).toHaveLength(0);
+  });
+
+  it("remarca fora da grade e NÃO dispara a automação da agenda", async () => {
+    const MEU = agendamento(NA_GRADE, "2026-10-07T14:00:00.000Z", { id: MEU_COMPROMISSO });
+    const eventos = async (c: HandlerCtx) => {
+      const banco = agenda({ agendamentos: [{ ...MEU }] });
+      const rpc = vi.spyOn(banco.client, "rpc");
+      await alterarAgendamentoHandler(banco.client, c, { id: MEU_COMPROMISSO, starts_at: FORA_DA_GRADE });
+      expect(banco.tabelas.calendar_appointments?.[0]).toMatchObject({ starts_at: FORA_DA_GRADE });
+      return rpc.mock.calls.filter(([fn]) => String(fn) === "emit_event").length;
+    };
+    // Controle: a mesma remarcação por uma pessoa dispara. Sem ele, o zero abaixo não provaria nada.
+    const [pessoa, ponte] = await Promise.all([eventos(ctx(PESSOA)), eventos(espelho())]);
+    expect(pessoa).toBeGreaterThan(0);
+    expect(ponte).toBe(0);
+  });
+});
+
 describe("a grade (IA) — a mesma coleta que o encaixe lê", () => {
   // Todos NA grade e dentro do expediente: a única razão para recusar é o que
   // ocupa. O CONTROLE de "marcar — a regra no ponto de uso" prova que, com a

@@ -13,7 +13,9 @@
  *
  *   - ficha criada À MÃO abre a conversa (porta `manual`);
  *   - planilha importada NÃO abre, de propósito (porta `importacao_csv`);
- *   - contato da PROSPECÇÃO não abre por aqui (porta `prospeccao`) — ver abaixo.
+ *   - contato da PROSPECÇÃO não abre por aqui (porta `prospeccao`) — ver abaixo;
+ *   - contato espelhado de OUTRO SISTEMA não abre (porta `integracao`): ele chega
+ *     em lote, junto da agenda, e ninguém pediu para falar com ele agora.
  *
  * ─── POR QUE A PROSPECÇÃO NÃO ABRE POR AQUI (#4341) ─────────────────────────
  *
@@ -84,7 +86,7 @@ import { logger } from "@/lib/logger";
  * quem chama. `importacao_csv` é a planilha, que é o único caminho em que
  * "abrir conversa" acontece centenas de vezes de uma vez.
  */
-export type PortaDaCriacao = "manual" | "importacao_csv" | "prospeccao";
+export type PortaDaCriacao = "manual" | "importacao_csv" | "prospeccao" | "integracao";
 
 /**
  * A REGRA. Uma linha por porta — mudar o comportamento é mudar aqui, e as duas
@@ -94,6 +96,7 @@ const ABRE_CONVERSA: Readonly<Record<PortaDaCriacao, boolean>> = {
   manual: true,
   importacao_csv: false,
   prospeccao: false,
+  integracao: false,
 };
 
 /** A regra crua, para quem a precisa sem efeito (e para o teste medir). */

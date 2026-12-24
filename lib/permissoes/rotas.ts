@@ -32,6 +32,7 @@ export const ROTAS_SEM_DONO: readonly string[] = [
   "/api/v1/rastreio", // rastreio de campanha, público
   "/api/v1/lead-captures", // captura de lead de formulário externo, público
   "/api/v1/integrations/parceiros", // integração com o Programa de Parceiros, por token
+  "/api/v1/integrations/elemental-clinic", // ponte de agenda com o Elemental Clinic, só por token
   "/api/v1/permissoes", // a própria grade: só admin, e o admin nunca é barrado por ela
   "/api/v1/attendants/presence", // presença da própria pessoa (sinal do navegador), não a tela Equipe
   "/api/v1/attendants/availability", // disponibilidade da própria pessoa no atendimento

@@ -884,6 +884,9 @@ export const AUDIT_ACTIONS = [
   "agenda.dia_bloqueado",
   "agenda.dia_aberto",
   "agenda.bloqueio_removido",
+  // Os horários bloqueados no Elemental Clinic, por pessoa e período. Uma linha por
+  // pedido que mudou algo; repetir o mesmo estado não é mutação.
+  "agenda.bloqueios_da_ponte",
   // A cobrança de um caso parado. Audita a RODADA que avisou, não cada caso:
   // o que se quer responder depois é "o sistema cobrou?", e uma linha por caso
   // faria do audit log a própria fila.

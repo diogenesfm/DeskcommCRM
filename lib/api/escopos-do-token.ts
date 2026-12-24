@@ -43,6 +43,15 @@ export const ESCOPO_CONVERSAS_ESCRITA = "conversations:write";
  * alterar fila, SLA, silêncio da IA, carteira ou últimas interações.
  */
 export const ESCOPO_MENSAGENS_INSTITUCIONAIS = "messages:institutional";
+/**
+ * A PONTE DE AGENDA COM O ELEMENTAL CLINIC (`integrations/elemental-clinic/agenda`).
+ *
+ * Escopo próprio, e não `mcp:write`: a ponte marca fora da grade publicada e cria
+ * contato, poderes que um token de agente de IA não deve ganhar de carona. O
+ * inverso também vale: só com ele, o token não alcança mais nada do CRM.
+ * Registrar presença continua cobrando `agenda:attendance`.
+ */
+export const ESCOPO_AGENDA_ESPELHO = "agenda:sync";
 
 /**
  * O token tem o escopo? `undefined` (sessão de navegador, que não tem escopos)

@@ -1504,6 +1504,16 @@ function duracaoDoBloco(inicioISO: string, fimISO: string | null, padraoMin: num
  * A leitura de `horariosLivresDaOrg` acontece nos dois ramos porque é dela que
  * sai `fusoDaRegra`, que vira `time_zone` do compromisso e viaja até o lembrete.
  */
+async function fusoDaOrganizacao(supabase: SB, ctx: HandlerCtx): Promise<string> {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("timezone")
+    .eq("id", ctx.organization_id)
+    .maybeSingle();
+  if (error) throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+  return (data as { timezone: string | null } | null)?.timezone || "America/Sao_Paulo";
+}
+
 async function exigeHorarioLivre(
   supabase: SB,
   ctx: HandlerCtx,
@@ -1547,11 +1557,19 @@ async function exigeHorarioLivre(
     duracaoMin: args.duracaoMin ?? null,
   });
 
+  // O espelho de outra agenda repete um horário já combinado: a jornada daqui não
+  // decide sobre ele, nem quando nunca foi configurada. A ocupação real decide.
+  const ehEspelho = ctx.espelhoDeAgenda === true;
   if (!consulta.ok) {
+    // `jornada_mal_configurada` só sai DEPOIS de o tipo ter sido aceito.
+    if (ehEspelho && consulta.codigo === "jornada_mal_configurada") {
+      await exigeSemSobreposicao(supabase, ctx, args);
+      return { fusoDaRegra: await fusoDaOrganizacao(supabase, ctx) };
+    }
     const { status, code } = CODIGO_DA_RECUSA[consulta.codigo];
     throw new ApiError(status, code, undefined, ctx.requestId, consulta.motivoParaOperador);
   }
-  if (!consulta.publicouHorarios) {
+  if (!consulta.publicouHorarios && !ehEspelho) {
     throw new ApiError(
       422,
       "agenda_fora_da_jornada",
@@ -1561,7 +1579,7 @@ async function exigeHorarioLivre(
     );
   }
 
-  const foraDaGrade = podeMarcarForaDaGrade(ctx.actor);
+  const foraDaGrade = ehEspelho || podeMarcarForaDaGrade(ctx.actor);
   if (foraDaGrade) {
     await exigeSemSobreposicao(supabase, ctx, args);
   } else if (!consulta.slots.some((s) => s.inicio.getTime() === args.inicio.getTime())) {
@@ -1710,7 +1728,9 @@ async function fecharOLaco(
   // Ler a mesma pergunta duas vezes seria uma pergunta a mais por evento.
   const leadId = args.contactId ? await leadAtivoDoContato(supabase, ctx, args.contactId) : null;
 
-  if (args.gatilho) {
+  // No espelho de outra agenda o gatilho não sai: quem avisa o cliente é o sistema
+  // onde o compromisso nasceu, e emitir aqui mandaria a mesma notícia duas vezes.
+  if (args.gatilho && !ctx.espelhoDeAgenda) {
     // As linhas que o corpo do aviso carrega (#1612): o horário, a situação, o
     // local e o tipo. A linha é LIDA AQUI, depois de gravada, e não repassada
     // pelo chamador — `marcarAgendamento` devolve um recorte de colunas para a
