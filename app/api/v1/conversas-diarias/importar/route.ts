@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
-import { lerCaixas, lerContexto, primeiroDia, TABELA } from "@/lib/conversas-diarias/calculo";
+import { lerCaixas, lerContexto, primeiroDia } from "@/lib/conversas-diarias/calculo";
 import { FONTE_IMPORTADA, lerCsv, papelDaCaixa, type Caixa } from "@/lib/conversas-diarias/regras";
 import { autorizar, falhou, lerCorpo } from "@/lib/conversas-diarias/rota";
 import { instanteDe } from "@/lib/agenda/fuso";
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       };
     });
     if (linhas.length) {
-      const { error } = await admin.from(TABELA).upsert(linhas, { onConflict: "organization_id,dia" });
+      const { error } = await admin.from("conversas_diarias").upsert(linhas, { onConflict: "organization_id,dia" });
       if (error) throw new Error(error.message);
       void audit({
         action: "conversas_diarias.importadas",

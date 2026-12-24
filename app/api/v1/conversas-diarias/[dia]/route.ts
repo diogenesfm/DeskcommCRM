@@ -9,7 +9,6 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
-import { TABELA } from "@/lib/conversas-diarias/calculo";
 import { autorizar, falhou, lerCorpo } from "@/lib/conversas-diarias/rota";
 import { diaValido } from "@/lib/operacao/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,7 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ di
   if (!corpo.ok) return corpo.resposta;
 
   const { data, error } = await createAdminClient()
-    .from(TABELA)
+    .from("conversas_diarias")
     .update({ ...corpo.dados, updated_at: new Date().toISOString() })
     .eq("organization_id", a.orgId)
     .eq("dia", dia)

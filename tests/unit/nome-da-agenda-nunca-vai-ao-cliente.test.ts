@@ -137,6 +137,7 @@ const QUEM_LE_A_AGENDA: Record<string, string> = {
   "components/contacts/ComparacaoDeFichas.tsx": "a comparação mostra o nome da agenda à equipe, ao lado do nome da ficha",
   "lib/agendamento-mensagem/lista.ts":
     "select da lista de mensagens agendadas (tela da equipe); o texto que sai é o `body` já gravado, sem passar por aqui",
+  "app/api/v1/conversas-diarias/lista/route.ts": "a lista de quem está por trás do número do dia (tela da equipe); não monta mensagem",
   "components/inbox/MensagensAgendadas.tsx": "o popup mostra à equipe de quem é cada agendamento; não monta mensagem",
 };
 

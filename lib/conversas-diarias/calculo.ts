@@ -22,7 +22,6 @@ import {
   type Linha,
 } from "./regras";
 
-export const TABELA = "conversas_diarias";
 
 export interface Contexto {
   orgId: string;
@@ -39,7 +38,7 @@ export async function lerContexto(admin: SupabaseClient, orgId: string): Promise
 
 export async function lerLinhas(admin: SupabaseClient, orgId: string, de: string, ate: string): Promise<Linha[]> {
   const { data, error } = await admin
-    .from(TABELA)
+    .from("conversas_diarias")
     .select(COLUNAS)
     .eq("organization_id", orgId)
     .gte("dia", de)
@@ -107,7 +106,7 @@ export async function calcularDia(
   const { em_followup, por_status, por_etapa, ...soma } = somaSchema.parse(data);
 
   const { data: salva, error: erroAoGravar } = await admin
-    .from(TABELA)
+    .from("conversas_diarias")
     .upsert(
       {
         organization_id: ctx.orgId,
