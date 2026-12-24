@@ -42,7 +42,7 @@ const registrar = (o: string, tipo: "saldo" | "recarga", cents: number) =>
   como(
     "service_role",
     null,
-    "insert into saldos_de_provedor_de_ia (organization_id, provider, tipo, valor_cents, valor_informado_cents) values ($1,'google',$2,$3,$3)",
+    "insert into saldos_de_provedor_de_ia (organization_id, provider, tipo, valor_cents, valor_informado_cents) values ($1,'google',$2,$3::numeric,$3::bigint)",
     [o, tipo, cents],
   );
 
