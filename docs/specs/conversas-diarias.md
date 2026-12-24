@@ -51,4 +51,4 @@ O Claude não aceita dois conectores com a mesma URL. Cada empresa ganha `/api/m
 
 - Banco: classificação, isolamento entre organizações, nono dígito, reconexão, fuso.
 - Conector: token de uma empresa recusado no endereço da outra; `/api/mcp` igual.
-- Tela no CRM de testes.
+- Tela (`tests/e2e/conversas-diarias.spec.ts`): `evidence/conversas-diarias/tela-clara.png`, `evidence/conversas-diarias/tela-escura.png` e `evidence/conversas-diarias/celular.png`.

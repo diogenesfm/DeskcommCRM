@@ -12,7 +12,7 @@ import * as path from "node:path";
 
 import { lerCreds, loginComoAdmin, semearCredenciais } from "./helpers/login-admin";
 import { test } from "./helpers/test";
-import { admin, expect, transbordoDaPagina } from "./qa-l12-comum";
+import { admin, creds, expect, transbordoDaPagina } from "./qa-l12-comum";
 
 const EVIDENCIA = path.join(process.cwd(), "evidence/conversas-diarias");
 const DIAS = 34;
@@ -67,7 +67,7 @@ test.describe("Conversas diárias, pela tela", () => {
 
   test.beforeAll(async () => {
     semearCredenciais();
-    org = lerCreds().org_id;
+    org = creds().org_id;
     const { data } = await admin.from("organizations").select("settings").eq("id", org).single();
     settingsDeAntes = (data as { settings: unknown }).settings;
     await gravar("channel_sessions", [

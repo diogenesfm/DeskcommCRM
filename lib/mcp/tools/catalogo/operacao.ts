@@ -244,7 +244,7 @@ export const TOOLS_OPERACAO = declararTools([
       "Mostra quantas conversas houve em cada dia, por número da empresa, com os leads novos e quem ficou sem resposta. Só números, sem nome nem telefone.",
     oQueToca: "Conversas diárias",
     risco: "seguro",
-    pacotes: ["organizar"],
+    pacotes: ["evoluir"],
     // Números de gestão da empresa inteira: só o conector de uma pessoa lê.
     apenasHumano: true,
     capacidade: "conversas_diarias",

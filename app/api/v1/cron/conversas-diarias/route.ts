@@ -19,7 +19,7 @@ import { calcularDia, lerLinhas, primeiroDia } from "@/lib/conversas-diarias/cal
 import { diasParaCalcular, lerConfiguracao } from "@/lib/conversas-diarias/regras";
 import { logger } from "@/lib/logger";
 import { diaNoFuso } from "@/lib/operacao/regras";
-import { STATUS_OPERANTE } from "@/lib/organizacao/operante";
+import { ehOperante } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 
@@ -34,8 +34,7 @@ async function handle(req: NextRequest): Promise<Response> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("organizations")
-    .select("id, timezone, settings")
-    .eq("status", STATUS_OPERANTE)
+    .select("id, status, timezone, settings")
     .contains("settings", { conversas_diarias: { ligada: true } })
     .order("id", { ascending: true })
     .limit(TETO_DE_ORGANIZACOES);
@@ -47,7 +46,9 @@ async function handle(req: NextRequest): Promise<Response> {
   const agora = new Date();
   let gravados = 0;
   let falhas = 0;
-  const orgs = (data ?? []) as Array<{ id: string; timezone: string | null; settings: unknown }>;
+  const orgs = ((data ?? []) as Array<{ id: string; status: string; timezone: string | null; settings: unknown }>).filter((o) =>
+    ehOperante(o.status),
+  );
   for (const org of orgs) {
     const ctx = { orgId: org.id, fuso: fusoUtilizavel(org.timezone), config: lerConfiguracao(org.settings) };
     if (!ctx.config.ligada) continue;
