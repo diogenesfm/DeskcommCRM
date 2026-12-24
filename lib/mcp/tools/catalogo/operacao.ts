@@ -241,7 +241,7 @@ export const TOOLS_OPERACAO = declararTools([
     category: "read",
     rotulo: "Ver as conversas de cada dia",
     explicacao:
-      "Mostra quantas conversas houve em cada dia, por número da empresa, com os leads novos e quem ficou sem resposta. Só números, sem nome nem telefone.",
+      "Mostra quantas conversas houve em cada dia, por número da empresa, com quem escreveu pela primeira vez e quem ficou sem resposta. Só números, sem nome nem telefone.",
     oQueToca: "Conversas diárias",
     risco: "seguro",
     pacotes: ["evoluir"],
