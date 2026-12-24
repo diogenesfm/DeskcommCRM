@@ -13,6 +13,7 @@
  * ⚠️ O client é o ADMIN (ramo do token): toda query filtra `organization_id`, e
  * ele vem da linha do token, nunca do corpo.
  */
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -131,7 +132,7 @@ async function comContato(supabase: SB, ctx: HandlerCtx, linhas: Linha[]): Promi
       display_name: string | null;
       phone_number: string | null;
     }>) {
-      contatos.set(c.id, { id: c.id, nome: c.name ?? c.display_name, telefone: c.phone_number });
+      contatos.set(c.id, { id: c.id, nome: nomeDoContato(c), telefone: c.phone_number });
     }
   }
   // Campo a campo: coluna nova no `select` não vaza sozinha para fora.
