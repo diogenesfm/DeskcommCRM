@@ -10,6 +10,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { lerCaixas, lerContexto } from "@/lib/conversas-diarias/calculo";
 import { autorizar, falhou } from "@/lib/conversas-diarias/rota";
+import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { diaValido, limitesDoDia } from "@/lib/operacao/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -47,17 +48,12 @@ export async function GET(req: NextRequest): Promise<Response> {
     const { data: pessoas, error: erroPessoas } = linhas.length
       ? await admin
           .from("contacts")
-          .select("id, display_name, phone_number")
+          .select("id, name, display_name, address_book_name, phone_number")
           .eq("organization_id", a.orgId)
           .in("id", linhas.map((l) => l.contact_id))
       : { data: [], error: null };
     if (erroPessoas) throw new Error(erroPessoas.message);
-    const nomes = new Map(
-      ((pessoas ?? []) as Array<{ id: string; display_name: string | null; phone_number: string | null }>).map((p) => [
-        p.id,
-        p.display_name || p.phone_number,
-      ]),
-    );
+    const nomes = new Map((pessoas ?? []).map((p) => [p.id as string, rotuloParaAEquipe(p, a.t)]));
     const nomeDaCaixa = (c: string | null) => caixas.find((x) => x.caixa === c)?.nome ?? null;
     return ok(
       linhas.map((l) => ({
