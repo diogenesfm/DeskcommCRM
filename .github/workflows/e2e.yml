@@ -1365,7 +1365,7 @@ jobs:
         pausa-de-reentrada.spec.ts
         funil-arquivado-volta-pela-tela.spec.ts
         numero-oficial-um-clique.spec.ts
-        inbox-selecionada-no-escuro.spec.ts
+        inbox-selecionada-no-escuro.spec.ts inbox-categoria-em-lote.spec.ts
         inbox-anuncio-de-origem.spec.ts
         campanha-com-modelo-aprovado.spec.ts
         followup-builder.spec.ts

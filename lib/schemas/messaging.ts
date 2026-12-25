@@ -349,6 +349,12 @@ export const bulkConversationActionSchema = z.discriminatedUnion("action", [
     to_user_id: z.string().uuid(),
     reason: z.string().trim().min(1).max(500).optional(),
   }),
+  z.object({
+    action: z.literal("categoria"),
+    ids: z.array(z.string().uuid()).min(1),
+    // A categoria do CONTATO de cada conversa (`POST [id]/categoria`).
+    categoria: z.enum(CATEGORIAS),
+  }),
 ]);
 
 export type BulkConversationActionInput = z.infer<typeof bulkConversationActionSchema>;

@@ -37,6 +37,7 @@ function mao() {
     onPausarIa: vi.fn(),
     onDevolverAoAutomatico: vi.fn(),
     onTransferir: vi.fn(),
+    onMudarCategoria: vi.fn(),
     onLimpar: vi.fn(),
   };
 }
@@ -107,6 +108,25 @@ describe("BarraDeAcoesEmLote", () => {
     await user.click(screen.getByRole("button", { name: "Mais ações" }));
     await user.click(screen.getByTestId("lote-devolver-ao-automatico"));
     expect(h.onDevolverAoAutomatico).toHaveBeenCalledTimes(1);
+  });
+
+  it("⭐ as quatro categorias estão no Mais ações e cada uma devolve a sua chave", async () => {
+    const user = userEvent.setup();
+    const h = mao();
+    render(<BarraDeAcoesEmLote quantidade={2} pendente={false} {...h} />);
+
+    for (const [chave, rotulo] of [
+      ["cliente", "Cliente"],
+      ["fornecedor", "Fornecedor"],
+      ["spam", "Spam"],
+      ["equipe", "Equipe e parceiros"],
+    ] as const) {
+      await user.click(screen.getByRole("button", { name: "Mais ações" }));
+      const item = screen.getByTestId(`lote-categoria-${chave}`);
+      expect(item).toHaveTextContent(rotulo);
+      await user.click(item);
+      expect(h.onMudarCategoria).toHaveBeenLastCalledWith(chave);
+    }
   });
 
   it("transferir em lote escolhe o destino e devolve (to_user_id, reason)", async () => {

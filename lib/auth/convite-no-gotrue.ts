@@ -44,6 +44,7 @@
  */
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { urlDoSupabaseNoServidor } from "@/lib/supabase/url-do-servidor";
@@ -85,7 +86,7 @@ export async function lerConfigPublicaDoGoTrue(): Promise<ConfigPublicaDoGoTrue 
 }
 
 export type ResultadoDaContaDeConvite =
-  | { ok: true; sessao_ativa: false }
+  | { ok: true; sessao_ativa: boolean; user_id?: string }
   | {
       ok: false;
       /**
@@ -96,6 +97,27 @@ export type ResultadoDaContaDeConvite =
       motivo: "conta_ja_existe" | "rate_limited" | "criacao_recusada" | "email_de_confirmacao_falhou";
       detalhe?: string;
     };
+
+/** Teto da varredura do diretório: `listUsers` não filtra por e-mail (ver `provision.ts`). */
+const PAGINAS_DO_DIRETORIO = 50;
+
+/**
+ * A conta deste e-mail que NUNCA foi usada (sem confirmação e sem entrada), ou
+ * `null`. Conta em uso não é assunto deste caminho: a senha dela não se toca.
+ */
+async function contaNuncaUsada(
+  admin: ReturnType<typeof createAdminClient>,
+  email: string,
+): Promise<string | null> {
+  const alvo = email.trim().toLowerCase();
+  for (let page = 1; page <= PAGINAS_DO_DIRETORIO; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || data.users.length === 0) return null;
+    const achada = data.users.find((u) => u.email?.toLowerCase() === alvo);
+    if (achada) return achada.email_confirmed_at || achada.last_sign_in_at ? null : achada.id;
+  }
+  return null;
+}
 
 /**
  * Cria a conta do convidado pela admin API e manda o e-mail de confirmação.
@@ -112,6 +134,13 @@ export type ResultadoDaContaDeConvite =
  * reenvio é explícito — pelo `POST /auth/v1/resend`, que é público, não tem
  * trava de cadastro e usa a mesma chave de sempre.
  *
+ * A exceção é `emailJaProvado`: o link que veio DENTRO do e-mail do convite
+ * (`entrega: "email"`, coberto pela assinatura) já é a prova de caixa postal.
+ * Aí a conta nasce confirmada e a pessoa entra na hora, sem segundo e-mail.
+ * Se já havia uma conta nunca confirmada neste endereço (alguém abriu o link
+ * copiado antes, talvez com senha própria), quem provou a caixa postal a assume:
+ * a senha passa a ser a dela.
+ *
  * Se o reenvio falhar, a conta recém-criada é APAGADA e o erro é devolvido:
  * sem isso a pessoa ficaria com conta sem e-mail e toda nova tentativa cairia
  * em "conta já existe" — a conta órfã que a issue inteira existe para não
@@ -123,16 +152,20 @@ export async function criarContaDeConvite(params: {
   inviteToken: string;
   fullName: string;
   emailRedirectTo: string;
+  /** O convite foi aberto pelo link do e-mail. Quem decide é a assinatura do token. */
+  emailJaProvado?: boolean;
 }): Promise<ResultadoDaContaDeConvite> {
   const admin = createAdminClient();
+  const user_metadata = { invite_token: params.inviteToken, full_name: params.fullName };
   const { data, error } = await admin.auth.admin.createUser({
     email: params.email,
     password: params.password,
-    email_confirm: false,
-    user_metadata: { invite_token: params.inviteToken, full_name: params.fullName },
+    email_confirm: params.emailJaProvado === true,
+    user_metadata,
   });
+  let userId = data?.user?.id ?? null;
 
-  if (error || !data?.user) {
+  if (error || !userId) {
     const detalhe = error?.message ?? "sem usuário devolvido";
     if (error?.status === 429) return { ok: false, motivo: "rate_limited" };
     // `email_exists` é o código do GoTrue atual; versões anteriores só diziam
@@ -140,8 +173,32 @@ export async function criarContaDeConvite(params: {
     // `lib/auth/provision.ts`).
     const jaExiste =
       error?.code === "email_exists" || /already (been )?registered|already exists/i.test(detalhe);
-    if (jaExiste) return { ok: false, motivo: "conta_ja_existe" };
-    return { ok: false, motivo: "criacao_recusada", detalhe };
+    if (!jaExiste) return { ok: false, motivo: "criacao_recusada", detalhe };
+    const antiga = params.emailJaProvado ? await contaNuncaUsada(admin, params.email) : null;
+    if (!antiga) return { ok: false, motivo: "conta_ja_existe" };
+    const { error: erroAoAssumir } = await admin.auth.admin.updateUserById(antiga, {
+      password: params.password,
+      email_confirm: true,
+      user_metadata,
+    });
+    if (erroAoAssumir) return { ok: false, motivo: "criacao_recusada", detalhe: erroAoAssumir.message };
+    invalidarUsuario(antiga);
+    userId = antiga;
+  }
+
+  if (params.emailJaProvado) {
+    const sessao = await createClient();
+    const { data: entrada, error: erroEntrada } = await sessao.auth.signInWithPassword({
+      email: params.email,
+      password: params.password,
+    });
+    // A conta existe e está pronta: se só a entrada falhou, a saída é a tela que
+    // manda entrar levando o convite. "Confirme seu e-mail" prometeria um e-mail
+    // que não foi enviado, e apagar a conta jogaria fora um cadastro bom.
+    if (erroEntrada || !entrada?.session) {
+      return { ok: false, motivo: "conta_ja_existe", detalhe: erroEntrada?.message ?? "sem sessão" };
+    }
+    return { ok: true, sessao_ativa: true, user_id: userId };
   }
 
   // Mesmo cliente anônimo de sempre: quem manda no `/resend` é a chave pública,
@@ -154,13 +211,13 @@ export async function criarContaDeConvite(params: {
   });
 
   if (erroResend) {
-    const { error: erroDelete } = await admin.auth.admin.deleteUser(data.user.id);
+    const { error: erroDelete } = await admin.auth.admin.deleteUser(userId);
     if (erroDelete) {
       // A conta ficou para trás. Não dá para desfazer em silêncio: é o único
       // caso em que este caminho pode deixar uma conta órfã, e quem investiga
       // precisa achar a linha na trilha.
       logger.error("convite: não deu para desfazer a conta após falha no e-mail de confirmação", {
-        user_id: data.user.id,
+        user_id: userId,
         detalhe: erroDelete.message,
       });
     }

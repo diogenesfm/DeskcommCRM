@@ -26,6 +26,13 @@ export interface InvitePayload {
   exp: number; // epoch seconds
   iat?: number;
   invited_by?: string;
+  /**
+   * `email` SÓ no link que vai dentro do e-mail do convite: quem o abre provou
+   * que lê aquela caixa, e a conta nasce confirmada. O link que aparece na tela
+   * de quem convidou nunca leva a marca, senão quem convida criaria a conta em
+   * nome de outra pessoa. A assinatura cobre o campo: não dá para acrescentar.
+   */
+  entrega?: "email";
 }
 
 function b64url(buf: Buffer): string {
@@ -71,6 +78,7 @@ export function verifyInviteToken(token: string): InvitePayload | null {
       exp: z.number().int().positive(),
       iat: z.number().int().positive().optional(),
       invited_by: z.string().uuid().optional(),
+      entrega: z.literal("email").optional(),
       interface_settings: interfaceSettingsSchema.optional(),
     })
     .safeParse(payload);

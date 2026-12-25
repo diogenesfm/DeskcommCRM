@@ -27,7 +27,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { waitForEmail, extractAuthConfirmLink, seguirLinkDeAcesso, uniqueEmail } from "./helpers/auth";
 
-import { signInviteToken } from "../../lib/auth/invite-token";
+import { signInviteToken, verifyInviteToken } from "../../lib/auth/invite-token";
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
 
 // ---- creds do seed base (.e2e-creds.json) + do convite (.e2e-invite.json) ----
@@ -651,6 +651,56 @@ test("convite novo: alternar cadastro/login, confirmar no Mailpit e entrar só n
     }
     expect((await svc.from("team_invites").delete().eq("organization_id", inv.org_id).eq("email", email)).error).toBeNull();
     if (usuarioId) expect((await svc.auth.admin.deleteUser(usuarioId)).error).toBeNull();
+    await ctx.close();
+    await adminCtx.close();
+  }
+});
+
+// O e-mail do convite sai com a marca `entrega`, que a API nunca devolve. Sem
+// servidor de e-mail neste ambiente, o teste assina o mesmo link que iria nele.
+test("convite aberto pelo e-mail: cria a senha e entra na equipe sem confirmar de novo", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const email = uniqueEmail("convite-pelo-email");
+  const senha = "SenhaForte!123";
+  const adminCtx = await browser.newContext();
+  adminCtx.on("page", esperarARevelacaoNasCargas);
+  const adminPage = await adminCtx.newPage();
+  const ctx = await browser.newContext();
+  ctx.on("page", esperarARevelacaoNasCargas);
+  const page = await ctx.newPage();
+  try {
+    await loginAdminTotp(adminPage);
+    const { acceptUrl, failed } = await issueInvite(adminPage, email, "agent");
+    expect(failed).toEqual([]);
+    const doLinkDaTela = verifyInviteToken(tokenOf(acceptUrl));
+    expect(doLinkDaTela).not.toBeNull();
+    expect(doLinkDaTela, "o link devolvido a quem convidou prova caixa postal").not.toHaveProperty("entrega");
+
+    const token = signInviteToken({ ...doLinkDaTela!, entrega: "email" });
+    await page.goto(`/team/accept-invite/${token}`);
+    await page.getByRole("link", { name: "Criar minha conta", exact: true }).click();
+    await expect(page.getByLabel("Email")).toHaveValue(email);
+    await page.getByLabel("Seu nome").fill("Pessoa do e-mail");
+    await page.getByLabel("Senha", { exact: true }).fill(senha);
+    await page.getByLabel("Confirmar senha").fill(senha);
+    await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+
+    // Direto para dentro: nem "Confirme seu e-mail", nem botão de aceite.
+    await page.waitForURL(/\/app\//);
+    fs.mkdirSync("evidence/convite-pelo-email", { recursive: true });
+    await expect(page.getByText("Selecione uma conversa", { exact: true })).toBeVisible();
+    await page.screenshot({ path: "evidence/convite-pelo-email/01-dentro.png" });
+
+    const { data } = await svc.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const usuario = data.users.find((u) => u.email === email);
+    expect(Boolean(usuario?.email_confirmed_at)).toBe(true);
+    const vinculos = await svc.from("user_organizations").select("organization_id,role").eq("user_id", usuario!.id).is("revoked_at", null);
+    expect(vinculos.data).toEqual([{ organization_id: inv.org_id, role: "agent" }]);
+  } finally {
+    await svc.from("team_invites").delete().eq("organization_id", inv.org_id).eq("email", email);
+    const { data } = await svc.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const criado = data.users.find((u) => u.email === email);
+    if (criado) await svc.auth.admin.deleteUser(criado.id);
     await ctx.close();
     await adminCtx.close();
   }
