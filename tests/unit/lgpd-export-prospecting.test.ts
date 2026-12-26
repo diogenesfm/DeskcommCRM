@@ -259,7 +259,7 @@ describe("LGPD: dados da prospecção no pedido de acesso", () => {
     const mensagem = (sequencia_id: string, organization_id: string, contact_id: string): Row => ({
       sequencia_id, organization_id, contact_id, ordem: 1, texto: `texto ${sequencia_id}`, status: "enviada", vence_em: "2026-12-26T00:00:00Z", enviada_em: null, enviada_por: "PRIVATE-USER",
     });
-    const donos = [["s-mine", ORG, CONTACT], ["s-other-contact", ORG, OTHER_CONTACT], ["s-other-tenant", OTHER_ORG, CONTACT]] as const;
+    const donos: [string, string, string][] = [["s-mine", ORG, CONTACT], ["s-other-contact", ORG, OTHER_CONTACT], ["s-other-tenant", OTHER_ORG, CONTACT]];
     rows.followup_sequencias = donos.map((d) => sequencia(...d));
     rows.followup_sequencia_mensagens = donos.map((d) => mensagem(...d));
     const { followup_sequencias } = await collectExportData(request);
