@@ -948,6 +948,16 @@ export interface ExportPayload {
    * Só alcança quem JÁ É contato: o participante sem ficha não tem titular.
    */
   group_messages_authored: MessageRow[];
+  /** Mensagens de follow-up preparadas PARA o titular (9652), redigidas na
+   *  anonimização. Opcional pelo mesmo motivo de `conversation_drafts`. */
+  followup_sequencias?: Array<{
+    id: string;
+    conversation_id: string;
+    status: string;
+    created_at: string;
+    encerrada_em: string | null;
+    mensagens: Array<{ ordem: number; texto: string; status: string; vence_em: string; enviada_em: string | null }>;
+  }>;
   /** Rascunhos escritos PARA o titular por outro sistema (0419), apagados na
    *  anonimização. Opcional como `reply_drafts`: o tipo é montado à mão nos testes de PDF. */
   conversation_drafts?: Array<{
@@ -2487,6 +2497,38 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   const case_chat_messages: CaseChatMessageRow[] = [];
   const passagens: PassagemDeAtendimentoRow[] = [];
   const avisos_de_caso: AvisoDeCasoEntregaRow[] = [];
+  // Follow-up preparado — contact_id direto nas duas tabelas da 9652.
+  let followup_sequencias: NonNullable<ExportPayload["followup_sequencias"]> = [];
+  if (contactId) {
+    const [sequencias, mensagens] = await Promise.all([
+      admin
+        .from("followup_sequencias")
+        .select("id, conversation_id, status, created_at, encerrada_em")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("created_at", { ascending: false })
+        .limit(500),
+      admin
+        .from("followup_sequencia_mensagens")
+        .select("sequencia_id, ordem, texto, status, vence_em, enviada_em")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("created_at", { ascending: false })
+        .order("ordem")
+        .limit(1000),
+    ]);
+    const erro = sequencias.error ?? mensagens.error;
+    if (erro) throw new Error(`followup_sequencias_load_failed: ${erro.message}`);
+    conferirTeto("followup_sequencias", sequencias.data ?? [], 500);
+    conferirTeto("followup_sequencias", mensagens.data ?? [], 1000);
+    followup_sequencias = (sequencias.data ?? []).map((s) => ({
+      ...s,
+      mensagens: (mensagens.data ?? [])
+        .filter((m) => m.sequencia_id === s.id)
+        .map(({ ordem, texto, status, vence_em, enviada_em }) => ({ ordem, texto, status, vence_em, enviada_em })),
+    }));
+  }
+
   const conversation_drafts: NonNullable<ExportPayload["conversation_drafts"]> = [];
   const conversation_notes: NonNullable<ExportPayload["conversation_notes"]> = [];
   if (contactId) {
@@ -2846,6 +2888,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     channel_session_groups,
     group_messages_authored,
     conversation_drafts,
+    followup_sequencias,
     conversation_notes,
     contact_field_proposals,
     lead_attachments,

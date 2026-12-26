@@ -24204,6 +24204,7 @@ export const DICIONARIO: Traducoes = {
   "Mensagem pulada.": { es: "Mensaje omitido." },
   "Pular esta": { es: "Omitir este" },
   "Follow-up preparado. Cada mensagem aparece aqui no dia certo.": { es: "Seguimiento preparado. Cada mensaje aparece aquí en el día correcto." },
+  "Preparar a sequência de follow-up": { es: "Preparar la secuencia de seguimiento" },
   "Preparar follow-up": { es: "Preparar seguimiento" },
   "próxima em": { es: "próximo el" },
   "pulada": { es: "omitido" },

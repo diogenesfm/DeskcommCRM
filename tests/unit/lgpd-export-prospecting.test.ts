@@ -252,6 +252,21 @@ describe("LGPD: dados da prospecção no pedido de acesso", () => {
     ).not.toMatch(/PRIVATE|other-contact|other-tenant/);
   });
 
+  it("entrega o follow-up preparado DO titular, com as mensagens dele, nunca de outro contato ou tenant", async () => {
+    const sequencia = (id: string, organization_id: string, contact_id: string): Row => ({
+      id, organization_id, contact_id, conversation_id: "conv-a", status: "cancelada", created_at: "2026-12-26T00:00:00Z", encerrada_em: null, criada_por: "PRIVATE-USER",
+    });
+    const mensagem = (sequencia_id: string, organization_id: string, contact_id: string): Row => ({
+      sequencia_id, organization_id, contact_id, ordem: 1, texto: `texto ${sequencia_id}`, status: "enviada", vence_em: "2026-12-26T00:00:00Z", enviada_em: null, enviada_por: "PRIVATE-USER",
+    });
+    const donos = [["s-mine", ORG, CONTACT], ["s-other-contact", ORG, OTHER_CONTACT], ["s-other-tenant", OTHER_ORG, CONTACT]] as const;
+    rows.followup_sequencias = donos.map((d) => sequencia(...d));
+    rows.followup_sequencia_mensagens = donos.map((d) => mensagem(...d));
+    const { followup_sequencias } = await collectExportData(request);
+    expect(followup_sequencias?.map((s) => [s.id, s.mensagens.map((m) => m.texto)])).toEqual([["s-mine", ["texto s-mine"]]]);
+    expect(JSON.stringify(followup_sequencias)).not.toMatch(/PRIVATE|other-contact|other-tenant/);
+  });
+
   it("sem titular mantém a seção vazia e não consulta registros pessoais", async () => {
     const payload = await collectExportData({ ...request, contactId: null });
     expect(payload.prospecting_candidates).toEqual([]);

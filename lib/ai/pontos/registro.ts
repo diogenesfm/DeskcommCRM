@@ -343,7 +343,7 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
   },
   {
     id: "followup_sequencia",
-    rotulo: "Escrever o follow-up",
+    rotulo: "Preparar a sequência de follow-up",
     oQueFaz:
       "Escreve de uma vez as mensagens de retomada de um cliente que parou de responder, com base no playbook e na conversa. Nada é enviado sozinho: cada mensagem espera uma pessoa ler, ajustar e enviar na tela Follow-up.",
     papel: "atender",

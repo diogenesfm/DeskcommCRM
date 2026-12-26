@@ -11864,5 +11864,6 @@
   "Quem precisa de retorno e as mensagens de follow-up de hoje; para o gestor, a situação de cada contato e a auditoria do atendimento.": "Kime dönüş yapılacağı ve bugünün takip mesajları; yönetici için her kişinin durumu ve hizmet denetimi.",
   "Escrever o follow-up": "Takibi yaz",
   "Escreve de uma vez as mensagens de retomada de um cliente que parou de responder, com base no playbook e na conversa. Nada é enviado sozinho: cada mensagem espera uma pessoa ler, ajustar e enviar na tela Follow-up.": "Yanıt vermeyi bırakan müşteriye yazılacak mesajları playbook ve konuşmaya göre tek seferde yazar. Hiçbir şey kendiliğinden gönderilmez: her mesaj, birinin Follow-up ekranında okuyup düzenleyip göndermesini bekler.",
-  "O botão Preparar follow-up avisa que não conseguiu preparar, e as mensagens de retomada não aparecem na lista.": "Takip hazırla düğmesi hazırlayamadığını bildirir ve mesajlar listede görünmez."
+  "O botão Preparar follow-up avisa que não conseguiu preparar, e as mensagens de retomada não aparecem na lista.": "Takip hazırla düğmesi hazırlayamadığını bildirir ve mesajlar listede görünmez.",
+  "Preparar a sequência de follow-up": "Takip dizisini hazırla"
 }
