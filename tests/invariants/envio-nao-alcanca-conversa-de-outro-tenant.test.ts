@@ -188,3 +188,42 @@ describe("a conversa da outra organização", () => {
     expect(await mensagensDa(CONVERSA_B)).toBe(0);
   });
 });
+
+describe("a conexão PRIVADA da própria organização (migrations 9640 e 9649)", () => {
+  /** O mesmo contexto, agora como integração: o token carrega `api_token_id`. */
+  const token = (): HandlerCtx => ({
+    ...ctxDoTokenDeA(),
+    actor: { type: "ai_agent", id: "tok-de-a", role: "agent", api_token_id: "tok-de-a" },
+  });
+  const liberar = (leem: boolean, enviam: boolean) =>
+    pool.query(
+      "update channel_sessions set is_private = true, integracoes_leem = $2, integracoes_enviam = $3 where id = $1",
+      [SESSAO_A, leem, enviam],
+    );
+
+  afterAll(() => pool.query("update channel_sessions set is_private = false where id = $1", [SESSAO_A]));
+
+  it("nasce fechada para o envio das integrações", async () => {
+    const { rows } = await pool.query("select integracoes_enviam from channel_sessions where id = $1", [SESSAO_B]);
+    expect(rows).toEqual([{ integracoes_enviam: false }]);
+  });
+
+  it.each([
+    [false, false, 404],
+    [false, true, 404],
+    [true, false, 403],
+  ])("ler=%s enviar=%s: recusa com %s e não grava nada", async (leem, enviam, status) => {
+    await liberar(leem, enviam);
+    const antes = await mensagensDa(CONVERSA_A);
+    await expect(sendMessageHandler(db, token(), texto(CONVERSA_A))).rejects.toMatchObject({ status });
+    expect(await mensagensDa(CONVERSA_A)).toBe(antes);
+  });
+
+  it("⭐ com as duas ligadas, a integração envia", async () => {
+    await liberar(true, true);
+    const antes = await mensagensDa(CONVERSA_A);
+    const msg = await sendMessageHandler(db, token(), texto(CONVERSA_A));
+    expect(msg.id).toBeTruthy();
+    expect(await mensagensDa(CONVERSA_A)).toBe(antes + 1);
+  });
+});

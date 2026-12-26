@@ -24085,8 +24085,17 @@ export const DICIONARIO: Traducoes = {
   "Integrações podem ler esta conexão": {
     es: "Las integraciones pueden leer esta conexión",
   },
-  "Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Integrações continuam sem poder enviar por aqui. Desligado, elas não veem nada desta conexão.": {
-    es: "Permite leer las conversaciones y los mensajes a quien usa un token de API de esta empresa, como el conector de Claude. Las integraciones siguen sin poder enviar por aquí. Apagado, no ven nada de esta conexión.",
+  "Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Desligado, elas não veem nada desta conexão.": {
+    es: "Permite leer las conversaciones y los mensajes a quien usa un token de API de esta empresa, como el conector de Claude. Apagado, no ven nada de esta conexión.",
+  },
+  "Integrações podem enviar por esta conexão": {
+    es: "Las integraciones pueden enviar por esta conexión",
+  },
+  "Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome.": {
+    es: "Quien usa un token de API de esta empresa con permiso de escritura, como el conector de Claude, pasa a enviar mensajes por este número, en su nombre.",
+  },
+  "Esta conexão é privada e não aceita envio de integrações. O administrador libera em Conexões, Quem acessa esta conexão.": {
+    es: "Esta conexión es privada y no acepta envíos de integraciones. El administrador lo permite en Conexiones, Quién accede a esta conexión.",
   },
   "Esta conversa está encerrada. Reabra para responder.": {
     es: "Esta conversación está cerrada. Reábrela para responder.",
