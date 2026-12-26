@@ -1414,7 +1414,9 @@ function InboxNoEscopo({
             />
             {buscaAberta && (
               <BuscaNaConversa
-                key={selectedConversation.id}
+                // Prefixo próprio: o cabeçalho, irmão dela, já usa o id puro. Com a mesma
+                // `key` nos dois, trocar de conversa deixava o cabeçalho antigo na tela.
+                key={`busca:${selectedConversation.id}`}
                 conversaId={selectedConversation.id}
                 nomeDoContato={nomeDaConversaAberta}
                 termo={busca.termo}
