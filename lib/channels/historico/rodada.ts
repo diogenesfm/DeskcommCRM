@@ -82,6 +82,7 @@ import {
   type WahaPayload,
 } from "@/lib/waha/ingest";
 import { previaDaMensagem } from "@/lib/messaging/previa-da-mensagem";
+import { ehTesteDoVigia } from "@/lib/waha/teste-do-vigia";
 import { MARGEM_PARA_CHAMADA_MS, TETO_DO_DOWNLOAD_MS } from "@/lib/channels/historico/prazo";
 import {
   candidatosDeExternalId,
@@ -615,6 +616,8 @@ export async function rodarUmaRodada(
             // Janela com fim: `ate` é exclusivo. A mensagem cortada não é gravada, mas
             // conta no offset (o `lidas` abaixo), senão a próxima página repetiria.
             else if (!dentroDoFim(p)) desta.ignoradas += 1;
+            // O teste do vigia também fica no celular e não é conversa de ninguém.
+            else if (!grupo && (await ehTesteDoVigia(admin, bodyOf(p), telefoneDoChat ?? identidadeDoChat(p).phone))) desta.ignoradas += 1;
             else validas.push(p);
           }
           if (grupo && validas.length > 0) {
