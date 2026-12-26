@@ -42,24 +42,20 @@ async function handle(req: NextRequest): Promise<Response> {
   for (const linha of data ?? []) {
     if (!ehOperante(statusDaOrgEmbutida((linha as unknown as { organizations: Parameters<typeof statusDaOrgEmbutida>[0] }).organizations))) continue;
     const cfg = linha as unknown as ConfigDoLembrete;
-    if (horaDeLembrar(cfg, { dia: dataLocal(agora, cfg.tz), ...horaEDiaLocal(agora, cfg.tz) })) {
-      try {
+    // Tudo de uma empresa dentro do mesmo `try`: um fuso inválido gravado nela não para as outras.
+    try {
+      if (horaDeLembrar(cfg, { dia: dataLocal(agora, cfg.tz), ...horaEDiaLocal(agora, cfg.tz) })) {
         const r = await lembrarRelatorios(admin, cfg, agora);
         resumo.lembrados += r.lembrados;
         resumo.falhas += r.falhas;
-      } catch (err) {
-        resumo.falhas++;
-        logger.error("[relatorios-da-equipe] lembrete falhou", { org: cfg.organization_id, erro: err instanceof Error ? err.message : String(err) });
+        continue;
       }
-      continue;
-    }
-    if (!horaDeChecar(cfg, agora)) continue;
-    try {
+      if (!horaDeChecar(cfg, agora)) continue;
       await checarRelatorios(admin, cfg, { pool: getSkillsPool(), llm: llmEdgeConfigFromEnv(env) }, agora);
       resumo.checadas++;
     } catch (err) {
       resumo.falhas++;
-      logger.error("[relatorios-da-equipe] checagem falhou", { org: cfg.organization_id, erro: err instanceof Error ? err.message : String(err) });
+      logger.error("[relatorios-da-equipe] rodada falhou", { org: cfg.organization_id, erro: err instanceof Error ? err.message : String(err) });
     }
   }
   return ok(resumo, { requestId });

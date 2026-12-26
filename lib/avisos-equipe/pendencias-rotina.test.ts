@@ -79,6 +79,7 @@ const banco = (): Banco => ({
     channel_sessions: [{ id: "canal", status: "WORKING", phone_number: "+5562920025001" }],
     equipe_avisos: [{ id: "ana", nome: "Ana", telefone: "+5562981890001", user_id: "u-ana", gestor: false, recebe_pendencias: true }],
     equipe_conexoes: [{ membro_id: "ana", channel_session_id: "canal" }],
+    user_organizations: [{ user_id: "u-ana" }],
   },
   esperas: [
     {
@@ -131,6 +132,14 @@ describe("avisarPendencias", () => {
     expect(await rodar(b)).toEqual({ enviados: 0, falhas: 1 });
     expect(b.tabelas.avisos_de_pendencia_envios).toEqual([]);
     expect(b.tabelas.avisos_de_pendencia_clientes ?? []).toEqual([]);
+  });
+
+  it("quem perdeu o acesso ao CRM não recebe, e a espera passa para o gestor", async () => {
+    const b = banco();
+    b.tabelas.user_organizations = [{ user_id: "u-gil" }];
+    b.tabelas.equipe_avisos!.push({ id: "gil", nome: "Gil", telefone: "+5562981890002", user_id: "u-gil", gestor: true, recebe_pendencias: true });
+    expect(await rodar(b)).toEqual({ enviados: 1, falhas: 0 });
+    expect(agendar.mock.calls.map((c) => (c[1] as { membro: { id: string } }).membro.id)).toEqual(["gil"]);
   });
 
   it("não avisa sem horário comercial, fora do expediente, com a conexão caída ou sem quem receba", async () => {

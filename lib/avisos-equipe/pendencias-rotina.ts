@@ -114,10 +114,16 @@ export async function avisarPendencias(
   // Conexão fora do ar já tem o próprio aviso na Central.
   if (!canal || !lerEstadoDoCanal(canal.status as string | null).utilizavel) return nada("conexao_fora_do_ar");
 
-  // Quem usa no celular o número que envia não tem como receber dele mesmo.
-  const membros = (await lerMembrosDosAvisos(admin, org)).map((m) =>
-    samePhone(m.telefone, (canal.phone_number as string | null) ?? "") ? { ...m, recebe_pendencias: false } : m,
-  );
+  const [equipe, vinculos] = await Promise.all([
+    lerMembrosDosAvisos(admin, org),
+    admin.from("user_organizations").select("user_id").eq("organization_id", org).is("revoked_at", null).limit(1000),
+  ]);
+  const comAcesso = new Set((ouErro(vinculos, "vinculos") as { user_id: string }[]).map((v) => v.user_id));
+  const membros = equipe
+    // Quem perdeu o acesso ao CRM não recebe mais nada, nem segura a espera: ela segue para a conexão ou o gestor.
+    .filter((m) => m.user_id === null || comAcesso.has(m.user_id))
+    // Quem usa no celular o número que envia não tem como receber dele mesmo.
+    .map((m) => (samePhone(m.telefone, (canal.phone_number as string | null) ?? "") ? { ...m, recebe_pendencias: false } : m));
   const recebem = membros.filter((m) => m.recebe_pendencias);
   if (!recebem.length) return nada("ninguem_recebe");
 

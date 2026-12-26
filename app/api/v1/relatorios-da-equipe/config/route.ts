@@ -15,6 +15,7 @@ import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fusoValido } from "@/lib/tempo/fusos";
 import { telefoneDaEquipe } from "@/lib/avisos-equipe/equipe";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ const configSchema = z.object({
   grupos: z.array(z.uuid()).max(10),
   horario: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   dias: z.array(z.number().int().min(1).max(7)).max(7),
-  tz: z.string().min(1).max(64).default("America/Sao_Paulo"),
+  tz: z.string().min(1).max(64).refine(fusoValido, "Fuso inválido.").default("America/Sao_Paulo"),
   telefone_do_resumo: z.string().trim().max(32).nullable().optional(),
   /** Hora do lembrete a quem ainda não mandou. `null` = sem lembrete; ausente = não muda. */
   lembrete_horario: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
