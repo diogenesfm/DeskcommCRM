@@ -109,12 +109,7 @@ describe("fn_esperas_abertas", () => {
       `insert into contacts (id, organization_id, name, source, ${nomes.join(",")}) values ($1,$2,'Cliente','whatsapp',${nomes.map((_, i) => `$${i + 3}`).join(",")})`,
       [ct, org, ...Object.values(campos)],
     );
-    const daConversa = { status: "open", ...extra };
-    const colunas = Object.keys(daConversa);
-    await query(
-      `insert into conversations (id, organization_id, contact_id, channel_session_id, ${colunas.join(",")}) values ($1,$2,$3,$4,${colunas.map((_, i) => `$${i + 5}`).join(",")})`,
-      [cv, org, ct, canal, ...Object.values(daConversa)],
-    );
+    await query("insert into conversations (id, organization_id, contact_id, channel_session_id, status) values ($1,$2,$3,$4,'open')", [cv, org, ct, canal]);
     for (const m of mensagens) {
       await query(
         `insert into messages (organization_id, conversation_id, contact_id, channel_session_id, direction, type, body, status, sent_via, sent_at)
@@ -123,6 +118,8 @@ describe("fn_esperas_abertas", () => {
       );
     }
     await query("update conversations set last_inbound_at = (select max(sent_at) from messages where conversation_id = $1 and direction = 'inbound') where id = $1", [cv]);
+    // Por último: a mensagem do cliente reabre a conversa encerrada.
+    for (const [coluna, valor] of Object.entries(extra)) await query(`update conversations set ${coluna} = $2 where id = $1`, [cv, valor]);
     return cv;
   }
 
@@ -160,16 +157,16 @@ describe("fn_esperas_abertas", () => {
 
   it("deixa de fora conversa encerrada, adiada, antiga, contato pessoal, parceiro e a própria equipe", async () => {
     const espera = [{ de: "cliente" as const, ha: 40 }];
-    const fora = [
-      await conversa(espera, {}, { status: "closed" }),
-      await conversa(espera, {}, { snooze_until: new Date(Date.now() + 3_600_000).toISOString() }),
-      await conversa([{ de: "cliente", ha: 60 * 30 }]),
-      await conversa(espera, { is_personal: true }),
-      await conversa(espera, { is_blocked: true }),
-      await conversa(espera, { phone_number: "+5562981896511" }),
-    ];
+    const fora = {
+      encerrada: await conversa(espera, {}, { status: "closed" }),
+      adiada: await conversa(espera, {}, { snooze_until: new Date(Date.now() + 3_600_000).toISOString() }),
+      antiga: await conversa([{ de: "cliente", ha: 60 * 30 }]),
+      pessoal: await conversa(espera, { is_personal: true }),
+      bloqueado: await conversa(espera, { is_blocked: true }),
+      equipe: await conversa(espera, { phone_number: "+5562981896511" }),
+    };
     const vistas = new Set((await abertas()).map((e) => e.conversation_id));
-    expect(fora.filter((id) => vistas.has(id))).toEqual([]);
+    expect(Object.entries(fora).filter(([, id]) => vistas.has(id)).map(([caso]) => caso)).toEqual([]);
     expect(await achar(await conversa(espera))).toBeDefined();
   });
 });
