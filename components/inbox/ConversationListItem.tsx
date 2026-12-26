@@ -42,6 +42,11 @@ interface Props {
   isSelected: boolean;
   onSelect: (id: string) => void;
   ocultarPrevia?: boolean;
+  /**
+   * "Esperando há mais tempo" na aba Todas: a linha diz há quanto tempo a pessoa
+   * espera, sem a posição — "1º" é o lugar na Fila, e isto não é a Fila.
+   */
+  mostrarEspera?: boolean;
   /** Posição 1-based na fila (G5-03). Presente só na visão Fila. */
   queuePosition?: number;
   /**
@@ -195,6 +200,7 @@ export function ConversationListItem({
   onSelect,
   ocultarPrevia = false,
   queuePosition,
+  mostrarEspera = false,
   mostrarCanal,
   mostrarAtendente,
   mostrarAutomatico = true,
@@ -216,7 +222,7 @@ export function ConversationListItem({
   const hiddenTags = tags.slice(LIMITE_DE_TAGS_NA_LISTA);
   const preview = ocultarPrevia ? "" : conversation.last_message_preview?.trim() || t("Sem mensagens");
   const truncated = preview.length > 60 ? `${preview.slice(0, 60)}…` : preview;
-  const naFila = queuePosition !== undefined;
+  const naFila = queuePosition !== undefined || mostrarEspera;
   /**
    * A HORA DO CANTO RESPONDE À MESMA PERGUNTA QUE ORDENA A LISTA.
    *
@@ -453,12 +459,14 @@ export function ConversationListItem({
       <div className="min-w-0 flex-1">
         {naFila && (
           <div className="mb-1 flex items-center gap-1.5">
-            <span
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium tabular-nums text-accent"
-              aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
-            >
-              {queuePosition}º
-            </span>
+            {queuePosition !== undefined && (
+              <span
+                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium tabular-nums text-accent"
+                aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
+              >
+                {queuePosition}º
+              </span>
+            )}
             <span className="text-[11px] text-text-muted">
               {waitingLabel(conversation, t, localeDaData)}
             </span>

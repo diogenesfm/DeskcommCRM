@@ -180,11 +180,11 @@ export const NODE_VISUALS: Record<NodeType, NodeVisual> = {
   },
   edit_lead_tag: {
     type: "edit_lead_tag",
-    paletteLabel: "Editar tag do lead",
+    paletteLabel: "Editar etiqueta do lead",
     icon: Tag,
     chipClassName: "bg-accent-soft text-accent",
     borderClassName: "border-l-accent-500",
-    defaultLabel: "Gravar tag no lead",
+    defaultLabel: "Gravar etiqueta no lead",
     defaultConfig: () => ({ tags: [] }),
   },
   end: {
@@ -295,7 +295,7 @@ export function describeNodeConfig(
     }
     case "edit_lead_tag": {
       const c = config as ConfigOf<"edit_lead_tag">;
-      return c.tags.length ? c.tags.join(", ") : t("sem tag escolhida");
+      return c.tags.length ? c.tags.join(", ") : t("sem etiqueta escolhida");
     }
     case "end": {
       const c = config as ConfigOf<"end">;

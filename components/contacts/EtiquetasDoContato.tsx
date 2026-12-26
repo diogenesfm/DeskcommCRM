@@ -369,7 +369,7 @@ export function EtiquetasDoContato({
           existe para evitar. */}
       {erroNoVocabulario ? (
         <p role="alert" className="text-xs text-destructive">
-          {t("Não foi possível carregar as tags.")}
+          {t("Não foi possível carregar as etiquetas.")}
         </p>
       ) : null}
 

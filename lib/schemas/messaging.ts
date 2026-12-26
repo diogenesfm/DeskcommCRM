@@ -296,7 +296,7 @@ export const patchConversationSchema = z
     tags: conversationTagsSchema.optional(),
   })
   .refine((d) => d.status !== undefined || d.tags !== undefined, {
-    message: "Informe status ou tags.",
+    message: "Informe status ou etiquetas.",
   });
 
 export type PatchConversationInput = z.infer<typeof patchConversationSchema>;
@@ -579,6 +579,16 @@ export const listConversationsQuerySchema = z.object({
   gestao: z.enum(["true"]).optional(),
   /** Só as favoritas de quem pede (`conversa_do_usuario`, menu do botão direito). */
   favoritas: z.enum(["true"]).optional(),
+  /** Só as que tiveram mensagem, recebida ou enviada, desde a 0h de Brasília. */
+  hoje: z.enum(["true"]).optional(),
+  /** Só as que não têm etiqueta nem na conversa nem no contato. */
+  sem_etiqueta: z.enum(["true"]).optional(),
+  /**
+   * "Esperando há mais tempo" fora da Fila (aba Todas): só quem aguarda resposta,
+   * com ou sem responsável, da espera mais antiga para a mais nova. Na Fila não
+   * muda nada: ela já tem esse corte e a ordem dela é `ordem_fila`.
+   */
+  esperando: z.enum(["true"]).optional(),
   /**
    * CATEGORIA DO CONTATO (docs/specs/categorias-de-contato.md): uma ou várias,
    * repetidas na URL (`?categoria=equipe&categoria=fornecedor`, a aba Parceiros).

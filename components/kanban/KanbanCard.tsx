@@ -261,7 +261,7 @@ export const KanbanCard = memo(function KanbanCard({
                   title={card.canonicalTag}
                   // role="img": um span nu não aceita aria-label (aria-prohibited-attr).
                   role="img"
-                  aria-label={`${t("Tag")}: ${card.canonicalTag}`}
+                  aria-label={`${t("Etiqueta")}: ${card.canonicalTag}`}
                 />
               )}
               {/* A foto do contato — só quando HÁ foto: sem ela, nada (o disco

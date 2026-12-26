@@ -473,7 +473,7 @@ export function EditContactDialog({
             </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ec-tags">{t("Tags")}</Label>
+            <Label htmlFor="ec-tags">{t("Etiquetas")}</Label>
             <EtiquetasDoContato
               inputId="ec-tags"
               value={tags}

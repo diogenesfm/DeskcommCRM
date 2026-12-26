@@ -128,14 +128,14 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("Tag")}
+          {t("Etiqueta")}
           <select
             value={recorte.tag}
             data-testid="painel-tag"
             onChange={(e) => setRecorte((r) => ({ ...r, tag: e.target.value }))}
             className={CLASSE_DO_SELETOR}
           >
-            <option value="">{t("Todas as tags")}</option>
+            <option value="">{t("Todas as etiquetas")}</option>
             {(opcoes?.opcoes.tags ?? []).map((tag) => (
               <option key={tag} value={tag}>
                 {tag}
@@ -298,13 +298,13 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
         <>
           <div className="grid gap-3 lg:grid-cols-3">
             <Ranking
-              titulo={t("Tags que mais vendem")}
+              titulo={t("Etiquetas que mais vendem")}
               testId="ranking-tags"
               linhas={painel.rankings.tags}
               rotulo={(chave) => chave}
               moeda={painel.moeda}
               aoClicar={(chave) => setRecorte((r) => ({ ...r, tag: chave }))}
-              tituloDoClique={t("Ver as vendas desta tag")}
+              tituloDoClique={t("Ver as vendas desta etiqueta")}
             />
             <Ranking
               titulo={t("Clientes que mais compram")}
@@ -342,7 +342,7 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                     <th className="py-1 pr-3 font-medium max-md:hidden">{t("Negócio")}</th>
                     <th className="py-1 pr-3 font-medium max-md:hidden">{t("Funil")}</th>
                     <th className="py-1 pr-3 font-medium">{t("Vendedor")}</th>
-                    <th className="py-1 pr-3 font-medium">{t("Tags")}</th>
+                    <th className="py-1 pr-3 font-medium">{t("Etiquetas")}</th>
                     <th className="py-1 text-right font-medium">{t("Valor")}</th>
                   </tr>
                 </thead>

@@ -50,7 +50,7 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
 }));
 
 const VALUE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
-const GATILHO = "Filtrar por tag";
+const GATILHO = "Filtrar por etiqueta";
 
 /**
  * ⚠️ O GATILHO DEIXOU DE SER UM `Select` (#1274) — e com ele mudou o PAPEL que a
@@ -63,7 +63,7 @@ const GATILHO = "Filtrar por tag";
  *
  * O que este arquivo continua vigando é o defeito, não o elemento: com o menu
  * ABERTO, uma oscilação do vocabulário não pode DESMONTAR o gatilho. Por isso
- * a busca é por NOME ACESSÍVEL (`Filtrar por tag`), que o botão continua tendo
+ * a busca é por NOME ACESSÍVEL (`Filtrar por etiqueta`), que o botão continua tendo
  * — o rótulo não mudou, e mudar o rótulo quebraria quem procura o controle
  * (e a tradução no dicionário).
  */

@@ -495,7 +495,7 @@ const NOME_DO_CAMPO: Record<string, string> = {
   owner_user_id: "o responsável",
   owner_agent_id: "o agente responsável",
   expected_close_date: "a data prevista de fechamento",
-  tags: "as tags",
+  tags: "as etiquetas",
   custom_fields: "os campos personalizados",
   lost_reason: "o motivo da perda",
   contact_id: "o contato",

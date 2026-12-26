@@ -577,7 +577,7 @@ export function ContactDetailClient({
                 </div>
               )}
               <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Tags")}</dt>
+                <dt className="text-xs uppercase text-muted-foreground">{t("Etiquetas")}</dt>
                 <dd className="mt-1 flex flex-wrap gap-1">
                   {contact.tags.length === 0
                     ? "—"

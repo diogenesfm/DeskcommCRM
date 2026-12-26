@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AcoesExtrasDaConversa } from "@/components/inbox/AcoesExtrasDaConversa";
+import { EtiquetasNoMenu } from "@/components/inbox/EtiquetasNoMenu";
 import { TextoDoBloqueio } from "@/components/inbox/TextoDoBloqueio";
 import { useBloqueioDoNumero } from "@/hooks/inbox/useBloqueioDoNumero";
 import {
@@ -42,7 +43,6 @@ import {
 import { useAuthOpcional } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useArchiveConversation } from "@/hooks/inbox/useCloseConversation";
-import { useConversationTagVocabulary, useUpdateConversationTags } from "@/hooks/inbox/useConversationTags";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { apiClient } from "@/lib/api/client";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -54,9 +54,9 @@ import {
   Bell,
   BellSlash,
   Broom,
-  Check,
   DotsThree,
   EnvelopeSimple,
+  ListChecks,
   PushPin,
   PushPinSlash,
   SignOut,
@@ -65,9 +65,6 @@ import {
   UserCircle,
   X,
 } from "@/lib/ui/icons";
-
-/** O limite do editor de etiquetas da conversa (`ConversationTagsEditor`). */
-const LIMITE_DE_ETIQUETAS = 20;
 
 type Confirmacao = "arquivar" | "limpar" | "sair-do-grupo" | "bloquear" | null;
 
@@ -83,6 +80,7 @@ export function MenuDaConversaNaLista({
   onFechar,
   onFecharConversa,
   onMaisAcoes,
+  onSelecionar,
 }: {
   conversation: ConversationWithContact;
   ponto: PontoDoMenu;
@@ -92,6 +90,8 @@ export function MenuDaConversaNaLista({
   onFechar: () => void;
   onFecharConversa?: () => void;
   onMaisAcoes?: (id: string) => void;
+  /** "Selecionar": liga a seleção em lote já com esta conversa marcada. */
+  onSelecionar?: (id: string) => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -123,8 +123,6 @@ export function MenuDaConversaNaLista({
 
   const arquivar = useArchiveConversation();
   const bloqueio = useBloqueioDoNumero(id);
-  const etiquetas = useUpdateConversationTags();
-  const vocabulario = useConversationTagVocabulary(auth?.activeOrg?.orgId ?? null);
 
   const naoLida = useMutation({
     mutationFn: () => apiClient.post(`/api/v1/conversations/${id}/mark-unread`, {}),
@@ -175,23 +173,7 @@ export function MenuDaConversaNaLista({
   const encerrada = conversation.status === "closed" || conversation.status === "resolved" || arquivada;
   const limpa = Boolean((conversation.metadata as Record<string, unknown> | null)?.crm_limpa_em);
   const grupoDoWhatsapp = Boolean(conversation.is_group) && saiDeGrupo(conversation.channel_sessions?.provider);
-  const tagsDaConversa = conversation.tags ?? [];
-  const opcoesDeEtiqueta = [...new Set([...tagsDaConversa, ...(vocabulario.data ?? [])])].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
   const contatoId = conversation.contacts?.id ?? null;
-
-  const alternarEtiqueta = (tag: string) => {
-    const tem = tagsDaConversa.includes(tag);
-    if (!tem && tagsDaConversa.length >= LIMITE_DE_ETIQUETAS) {
-      toast.error(t("A conversa já tem 20 etiquetas."));
-      return;
-    }
-    etiquetas.mutate({
-      conversation_id: id,
-      tags: tem ? tagsDaConversa.filter((x) => x !== tag) : [...tagsDaConversa, tag],
-    });
-  };
 
   return (
     <>
@@ -271,30 +253,22 @@ export function MenuDaConversaNaLista({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger data-testid="menu-lista-etiquetas">
               <Tag size={16} aria-hidden className="mr-2" />
-              {t("Adicionar à lista")}
+              {t("Etiquetas")}
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-              {opcoesDeEtiqueta.length === 0 && (
-                <DropdownMenuItem disabled>{t("Nenhuma etiqueta criada ainda.")}</DropdownMenuItem>
-              )}
-              {opcoesDeEtiqueta.map((tag) => (
-                <DropdownMenuItem
-                  key={tag}
-                  data-testid={`menu-lista-etiqueta-${tag}`}
-                  onSelect={(e) => {
-                    // Fica aberto: marcar várias etiquetas é um gesto só.
-                    e.preventDefault();
-                    alternarEtiqueta(tag);
-                  }}
-                >
-                  <span className="mr-2 inline-flex size-4 items-center justify-center">
-                    {tagsDaConversa.includes(tag) && <Check size={14} aria-hidden />}
-                  </span>
-                  {tag}
-                </DropdownMenuItem>
-              ))}
+            <DropdownMenuSubContent className="w-56">
+              <EtiquetasNoMenu
+                conversationId={id}
+                orgId={auth?.activeOrg?.orgId ?? null}
+                tags={conversation.tags ?? []}
+              />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          {onSelecionar && (
+            <DropdownMenuItem data-testid="menu-lista-selecionar" onSelect={() => onSelecionar(id)}>
+              <ListChecks size={16} aria-hidden className="mr-2" />
+              {t("Selecionar")}
+            </DropdownMenuItem>
+          )}
           {estaAberta && onFecharConversa && (
             <DropdownMenuItem data-testid="menu-lista-fechar" onSelect={() => onFecharConversa()}>
               <X size={16} aria-hidden className="mr-2" />

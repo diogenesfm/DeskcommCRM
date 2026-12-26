@@ -906,7 +906,7 @@ function conferirTags(
     errors.push({
       node_id: node.id,
       code: 'tag_ausente',
-      message: `A caixa "${node.label}" não tem tag para gravar — escreva ao menos uma tag.`,
+      message: `A caixa "${node.label}" não tem etiqueta para gravar — escreva ao menos uma etiqueta.`,
     });
   }
 }

@@ -235,3 +235,18 @@ export function aplicarMarcadores<C extends { or: (filtro: string) => C }>(
   if (lista.length === 1) return aplicarMarcador(consulta, lista[0]);
   return consulta.or(predicadoDeVariasEtiquetas(lista, modo));
 }
+
+/**
+ * "SEM ETIQUETA": nem a conversa nem o contato têm etiqueta — o inverso exato das
+ * DUAS caixas que `predicadoDoMarcador` consulta. Olhar só a conversa mostraria
+ * como "sem etiqueta" a linha que exibe a etiqueta do contato.
+ *
+ * `conversations.tags` nunca é nulo (`not null default '{}'`); o campo calculado do
+ * contato é, quando a conversa não tem contato.
+ */
+export function aplicarSemEtiqueta<Q>(consulta: Q): Q {
+  type Consulta = { eq(coluna: string, valor: string): Consulta; or(filtro: string): Consulta };
+  return (consulta as unknown as Consulta)
+    .eq("tags", "{}")
+    .or('tags_do_contato.eq."{}",tags_do_contato.is.null') as unknown as Q;
+}

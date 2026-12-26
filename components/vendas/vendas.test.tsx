@@ -60,7 +60,7 @@ describe("RegistrarVendaDialog", () => {
 
     fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "180,50" } });
     fireEvent.change(screen.getByLabelText("Data da venda"), { target: { value: "2026-11-18" } });
-    fireEvent.change(screen.getByLabelText("Tags (separe por vírgula)"), { target: { value: "Atacado, recompra" } });
+    fireEvent.change(screen.getByLabelText("Etiquetas (separe por vírgula)"), { target: { value: "Atacado, recompra" } });
     fireEvent.change(screen.getByLabelText("Observação (opcional)"), { target: { value: "Kit enxoval" } });
     expect(screen.getByTestId("previa-das-tags").textContent).toBe("atacadorecompra");
     fireEvent.click(screen.getByTestId("salvar-venda"));

@@ -142,6 +142,12 @@ export interface ConversationsFilters {
   gestao?: boolean;
   /** Só as favoritas de quem olha (menu do botão direito). */
   favoritas?: boolean;
+  /** Só as que tiveram mensagem desde a 0h de Brasília (o servidor calcula o começo do dia). */
+  hoje?: boolean;
+  /** Nem a conversa nem o contato têm etiqueta. */
+  sem_etiqueta?: boolean;
+  /** "Esperando há mais tempo" na aba Todas: só quem aguarda resposta, a espera mais antiga em cima. */
+  esperando?: boolean;
   /**
    * Categorias de contato (docs/specs/categorias-de-contato.md): as abas Spam e
    * Parceiros e o filtro Categoria. Ausente = régua padrão da rota.
@@ -236,6 +242,9 @@ export function useConversationsRealtime(
       if (filters.is_group !== undefined) qs.set("is_group", filters.is_group ? "true" : "false");
       if (filters.gestao) qs.set("gestao", "true");
       if (filters.favoritas) qs.set("favoritas", "true");
+      if (filters.hoje) qs.set("hoje", "true");
+      if (filters.sem_etiqueta) qs.set("sem_etiqueta", "true");
+      if (filters.esperando) qs.set("esperando", "true");
       for (const categoria of filters.categoria ?? []) qs.append("categoria", categoria);
       // A aba "Pessoal" (#4434). Só viaja quando LIGADA: ausente é o padrão de
       // sempre (pessoal fora da lista), e um `&pessoais=false` colado num link

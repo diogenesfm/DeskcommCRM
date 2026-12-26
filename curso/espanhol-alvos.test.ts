@@ -115,7 +115,7 @@ describe("alvos em espanhol das fotografias do curso", () => {
     ["^Propostas Configure", "Propostas", "Configure a validade padrão e condições para propostas comerciais."],
     ["^Propostas Rascunhe", "Propostas", "Rascunhe, revise e envie propostas comerciais — do orçamento ao aceite."],
     ["^Automações O freio", "Automações", "O freio único do passo em que a IA escolhe entre as opções de uma regra, para a empresa inteira."],
-    ["^Tags O vocabulário", "Tags", "O vocabulário de etiquetas da empresa: onde cada uma é usada e como renomear, juntar ou excluir."],
+    ["^Etiquetas O vocabulário", "Etiquetas", "O vocabulário de etiquetas da empresa: onde cada uma é usada e como renomear, juntar ou excluir."],
     ["^Conversões Devolver ao anúncio", "Conversões", "Devolver ao anúncio as vendas que ele trouxe, e marcar a origem de quem chega pelo site."],
   ])("encontra %s montado com título e descrição separados", (original, titulo, descricao) => {
     expect(padrao(original).test(`${t(titulo)} ${t(descricao)}`)).toBe(true);
@@ -139,7 +139,7 @@ describe("alvos em espanhol das fotografias do curso", () => {
     expect(padrao("^FisioMove Reabilitação.*Atenção.*LGPD").test(`FisioMove Reabilitação ${t("Atenção")} LGPD`)).toBe(true);
     expect(padrao("^NutriVida Consultório.*IA Budget").test(`NutriVida Consultório ${t("IA Budget")}`)).toBe(true);
     expect(padrao("^Rede Sorriso Pleno.*Atenção.*Overflow").test(`Rede Sorriso Pleno ${t("Atenção")} ${t("Overflow")}`)).toBe(true);
-    expect(padrao("^Tag: convenio").test(`${t("Tag")}: convenio`)).toBe(true);
+    expect(padrao("^Etiqueta: convenio").test(`${t("Etiqueta")}: convenio`)).toBe(true);
   });
 
   it.each([
@@ -171,7 +171,7 @@ describe("alvos em espanhol das fotografias do curso", () => {
     expect(catalogo["Papel de Ana Ribeiro"]).toBe(`${t("Papel de")} Ana Ribeiro`);
     expect(catalogo["Editar os dados de Odonto Sorriso Leve"])
       .toBe(t("Editar os dados de {nome}").replace("{nome}", "Odonto Sorriso Leve"));
-    expect(catalogo["Remover tag pos-cirurgia"]).toBe(`${t("Remover tag")} pos-cirurgia`);
+    expect(catalogo["Remover etiqueta pos-cirurgia"]).toBe(`${t("Remover etiqueta")} pos-cirurgia`);
     expect(catalogo["Suspender Odonto Sorriso Leve"])
       .toBe(t("Suspender {nome}").replace("{nome}", "Odonto Sorriso Leve"));
     for (const tecnico of ["funil-pacientes", "#7c41e9a2", "role:manager", "convenio", "whatsapp.session_disconnected", "^#[0-9a-f]{8}$", "^marcos\\.teixeira@clinicabemviver"]) {

@@ -171,7 +171,7 @@ describe("PainelDeVendas — recorte, rankings e lista", () => {
     responder(resposta());
     render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
 
-    fireEvent.click(screen.getByTitle("Ver as vendas desta tag"));
+    fireEvent.click(screen.getByTitle("Ver as vendas desta etiqueta"));
 
     expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ ...NOVEMBRO, pipelineId: "", tag: "atacado" });
   });

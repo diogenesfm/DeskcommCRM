@@ -115,6 +115,48 @@ describe("bloquear o número pelo menu", () => {
   });
 });
 
+describe("etiquetas e seleção pelo botão direito (docs/specs/caixa-de-entrada.md)", () => {
+  const abrirEtiquetas = async (tags: string[] = []) => {
+    montar({ tags } as Partial<ConversationWithContact>);
+    const gatilho = screen.getByTestId("menu-lista-etiquetas");
+    expect(gatilho).toHaveTextContent("Etiquetas");
+    fireEvent.click(gatilho);
+    return screen.findByTestId("menu-lista-etiqueta-busca");
+  };
+
+  it("marca duas etiquetas em sequência sem perder a primeira", async () => {
+    await abrirEtiquetas(["antiga"]);
+    fireEvent.click(screen.getByTestId("menu-lista-etiqueta-VIP"));
+    expect(estado.etiquetas.mock.lastCall![0].tags).toEqual(["antiga", "VIP"]);
+    expect(screen.getByTestId("menu-lista-etiqueta-VIP")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByTestId("menu-lista-etiqueta-antiga"));
+    expect(estado.etiquetas.mock.lastCall![0].tags).toEqual(["VIP"]);
+  });
+
+  it("a busca filtra; o que já existe não é recriado; o novo oferece Criar", async () => {
+    const campo = await abrirEtiquetas();
+    fireEvent.change(campo, { target: { value: "vip" } });
+    expect(screen.getByTestId("menu-lista-etiqueta-VIP")).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-lista-etiqueta-criar")).toBeNull();
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(estado.etiquetas.mock.lastCall![0].tags).toEqual(["VIP"]);
+
+    fireEvent.change(campo, { target: { value: "orçamento" } });
+    expect(screen.queryByTestId("menu-lista-etiqueta-VIP")).toBeNull();
+    fireEvent.click(screen.getByTestId("menu-lista-etiqueta-criar"));
+    expect(estado.etiquetas.mock.lastCall![0].tags).toEqual(["VIP", "orçamento"]);
+  });
+
+  it("Selecionar só existe para quem age em lote e leva a conversa", () => {
+    montar();
+    expect(screen.queryByTestId("menu-lista-selecionar")).toBeNull();
+    const onSelecionar = vi.fn();
+    montar({}, { onSelecionar });
+    fireEvent.click(screen.getByTestId("menu-lista-selecionar"));
+    expect(onSelecionar).toHaveBeenCalledWith(conversaDeExemplo.conversation.id);
+  });
+});
+
 describe("MenuDaConversaNaLista", () => {
   it("abre com as opções do WhatsApp e as do ⋯", () => {
     montar();

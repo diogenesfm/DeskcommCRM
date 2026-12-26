@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
 
 /**
- * O botão que abre as tags DO CONTATO dizia só "Tag" (#852, item 4), enquanto o
- * mesmo painel tem a seção "Tags da conversa" logo abaixo. Quem atende não sabia
+ * O botão que abre as tags DO CONTATO dizia só "Tag", hoje "Etiqueta" (#852, item 4), enquanto o
+ * mesmo painel tem a seção "Etiquetas da conversa" logo abaixo. Quem atende não sabia
  * em qual dos dois estava mexendo — relatado por quem usa. O rótulo é a única
  * coisa que distingue os dois lugares na tela.
  */
@@ -50,15 +50,15 @@ beforeEach(() => {
 });
 
 describe("painel do inbox — o botão de tags diz de quem é a tag", () => {
-  it("o botão se chama 'Tags do contato', e não só 'Tag'", async () => {
+  it("o botão se chama 'Etiquetas do contato', e não só 'Tag'", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <CRMSidePanel conversation={conversation} />
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole("button", { name: "Tags do contato" })).toBeTruthy();
-    // Guarda contra a volta do rótulo ambíguo: "Tag" exato, não o prefixo.
-    expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Etiquetas do contato" })).toBeTruthy();
+    // Guarda contra a volta do rótulo ambíguo: "Etiqueta" exato, não o prefixo.
+    expect(screen.queryByRole("button", { name: "Etiqueta" })).toBeNull();
   });
 });

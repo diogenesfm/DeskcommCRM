@@ -152,7 +152,7 @@ export function DescricaoDasEtiquetas({ tipo, config }: { tipo: string; config: 
     : [];
   const partes = [...tags];
   if (campos.length) partes.push(`Google Ads: ${campos.map((campo) => t(ROTULOS_DE_ETIQUETA_GOOGLE_ADS[campo])).join(", ")}`);
-  return <>{partes.length ? partes.join(", ") : t("Escreva pelo menos uma tag")}</>;
+  return <>{partes.length ? partes.join(", ") : t("Escreva pelo menos uma etiqueta")}</>;
 }
 
 function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string, unknown> }) {
@@ -243,7 +243,7 @@ function DescricaoDasCondicoes({ dados, evento }: { dados: Extract<DadosDaCaixa,
   ];
   const primeira = completas[0]!;
   const campo = campos.find((c) => c.value === primeira.field);
-  const op = t(campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op]);
+  const op = t(campo?.lista && primeira.op === "contains" ? "tem a etiqueta" : OP_LABELS[primeira.op as Op]);
   const valor =
     campo?.kind === "stage"
       ? (quadro?.data?.stages.find((s) => s.id === primeira.value)?.name ?? primeira.value)

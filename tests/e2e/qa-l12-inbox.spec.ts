@@ -249,13 +249,13 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await abreConversa(page, conversaId);
     await expect(page.getByText(`Cliente L12 ${SUFIXO}`).first()).toBeVisible({ timeout: 60_000 });
 
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    await page.getByRole("button", { name: "Etiquetas do contato", exact: true }).click();
     const rt = await respostaTags;
     const corpoTags = await rt.text();
     registra(`L12.G2.1 · GET /api/v1/contact-tags = ${rt.status()} · corpo = ${corpoTags.slice(0, 400)}`);
     expect(rt.status(), "a org tem contato SEM tag e contato COM tag").toBe(200);
 
-    const campo = page.getByLabel("Adicionar tag ao contato");
+    const campo = page.getByLabel("Adicionar etiqueta ao contato");
     await expect(campo).toBeVisible();
 
     const chips = await page.getByRole("button", { name: /^\+ / }).allInnerTexts();
@@ -282,7 +282,7 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     // #2789: para manager a sugestão abre o diálogo de cor; o PATCH sai no Adicionar.
     const dialogo = page.getByRole("dialog");
     await expect(dialogo).toBeVisible();
-    await dialogo.getByRole("button", { name: "Adicionar tag" }).click();
+    await dialogo.getByRole("button", { name: "Adicionar etiqueta" }).click();
     const r = await resposta;
     const { data: depois } = await admin.from("contacts").select("tags").eq("id", contatoId).single();
     registra(`#946 · PATCH = ${r.status()} · antes=${JSON.stringify(antes)} depois=${JSON.stringify(depois)}`);

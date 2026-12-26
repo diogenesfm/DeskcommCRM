@@ -6,7 +6,7 @@
  * A rota em lote (`app/api/v1/leads/bulk/route.ts`) exige `agent` para TODA
  * ação que não é `assign` — `assign` exige `manager`. Só o "Responsável…" e o
  * "Outro funil…" tinham gate na tela; o `viewer` via "Mover para…" (com as
- * etapas do funil), "Tag…", "Marcar como perdido…" e "Excluir", clicava, e
+ * etapas do funil), "Etiqueta…", "Marcar como perdido…" e "Excluir", clicava, e
  * recebia 403. É o controle decorativo que a #5024 já tinha resolvido para uma
  * opção só: parece que o sistema falhou, quando a permissão nunca existiu.
  *
@@ -72,7 +72,7 @@ function montar() {
 }
 
 /** As quatro ações de ESCRITA que a rota só aceita de `agent` para cima. */
-const ACOES_DE_ESCRITA = ["Mover para…", "Tag…", "Marcar como perdido…", "Excluir"] as const;
+const ACOES_DE_ESCRITA = ["Mover para…", "Etiqueta…", "Marcar como perdido…", "Excluir"] as const;
 
 beforeEach(() => {
   papelDaOrg.atual = "manager";
@@ -104,7 +104,7 @@ describe("BulkActionBar — quem só visualiza não vê ação de escrita (#5232
     // Sem os gatilhos, não há menu para abrir: a etapa e a etiqueta existentes
     // não chegam a ser oferecidas.
     expect(screen.queryByRole("button", { name: "Mover para…" })).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("nova tag")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("nova etiqueta")).not.toBeInTheDocument();
     expect(screen.queryByText("Novo")).not.toBeInTheDocument();
   });
 

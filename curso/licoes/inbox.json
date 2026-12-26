@@ -176,7 +176,7 @@
         {
           "id": "p5",
           "titulo": "A ficha do cliente",
-          "texto": "A coluna da direita é a ficha do cliente. No alto ficam o telefone e as etiquetas do cliente. Mais abaixo vêm as \"Tags da conversa\", que valem só para este atendimento, e as \"Demandas abertas\" (o que ele pediu e ainda não foi resolvido). Rolando a ficha para baixo aparecem os \"Leads recentes\" (os negócios dele no funil) e os \"Pedidos recentes\". Tudo sem você precisar sair da conversa. Os outros blocos, como \"Sobre a empresa\" e \"Tarefas desta demanda\", ficam para a lição sobre a ficha. Em telas largas de computador ela fica à vista (dá para escondê-la no botão \"Recolher\"); no celular, ela abre pelo botão \"Ficha\".",
+          "texto": "A coluna da direita é a ficha do cliente. No alto ficam o telefone e as etiquetas do cliente. Mais abaixo vêm as \"Etiquetas da conversa\", que valem só para este atendimento, e as \"Demandas abertas\" (o que ele pediu e ainda não foi resolvido). Rolando a ficha para baixo aparecem os \"Leads recentes\" (os negócios dele no funil) e os \"Pedidos recentes\". Tudo sem você precisar sair da conversa. Os outros blocos, como \"Sobre a empresa\" e \"Tarefas desta demanda\", ficam para a lição sobre a ficha. Em telas largas de computador ela fica à vista (dá para escondê-la no botão \"Recolher\"); no celular, ela abre pelo botão \"Ficha\".",
           "antes": [],
           "destaques": [
             {
@@ -674,14 +674,14 @@
           ],
           "clicar": {
             "role": "button",
-            "nome": "Filtrar por tag",
+            "nome": "Filtrar por etiqueta",
             "exato": true
           }
         },
         {
           "id": "p4",
           "titulo": "Filtrar por etiqueta",
-          "texto": "Clique no botão \"Todas as tags\", logo abaixo da busca, e marque uma ou mais etiquetas, como \"retorno\" ou \"convenio\", para ver só os clientes marcados com elas. O menu fica aberto enquanto você marca. Se a lista for longa, use o campo \"Buscar etiqueta\" no topo do menu.",
+          "texto": "Clique no botão \"Todas as etiquetas\", logo abaixo da busca, e marque uma ou mais etiquetas, como \"retorno\" ou \"convenio\", para ver só os clientes marcados com elas. O menu fica aberto enquanto você marca. Se a lista for longa, use o campo \"Buscar etiqueta\" no topo do menu.",
           "dica": "Com duas ou mais etiquetas marcadas, aparecem as opções \"Todas (E)\" (a conversa precisa ter todas) e \"Qualquer uma (OU)\" (basta ter uma).",
           "antes": [
             {
@@ -696,7 +696,7 @@
               "acao": "click",
               "alvo": {
                 "role": "button",
-                "nome": "Filtrar por tag",
+                "nome": "Filtrar por etiqueta",
                 "exato": true
               }
             },
@@ -752,7 +752,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Filtrar por tag",
+                "nome": "Filtrar por etiqueta",
                 "exato": true
               },
               "rotulo": "Filtro de etiqueta ligado",
@@ -817,7 +817,7 @@
         {
           "id": "p7",
           "titulo": "Limpar tudo",
-          "texto": "\"Limpar filtros\" desliga de uma vez a busca, Não lidos, Grupos, as etiquetas e os demais filtros. O botão de etiqueta volta a dizer \"Todas as tags\", a lista volta inteira e você continua na mesma aba.",
+          "texto": "\"Limpar filtros\" desliga de uma vez a busca, Não lidos, Grupos, as etiquetas e os demais filtros. O botão de etiqueta volta a dizer \"Todas as etiquetas\", a lista volta inteira e você continua na mesma aba.",
           "dica": "Os filtros se perdem quando você recarrega a página. Só a aba escolhida fica guardada.",
           "antes": [
             {
@@ -846,7 +846,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Filtrar por tag",
+                "nome": "Filtrar por etiqueta",
                 "exato": true
               },
               "rotulo": "Etiquetas desligadas",
@@ -2188,7 +2188,7 @@
         {
           "id": "p1",
           "titulo": "O que a ficha mostra",
-          "texto": "No alto da ficha ficam o nome, o telefone e as etiquetas do cliente. Logo abaixo há atalhos: \"Marcar compromisso\" abre a Agenda já com este cliente escolhido, \"Tags do contato\" abre o editor de etiquetas, \"Novo Lead\" abre um negócio novo para ele no funil e \"Ver contato\" leva à ficha completa do cliente. A mensagem com borda vermelha na conversa é só um envio que falhou neste exemplo; ela não tem a ver com a ficha.",
+          "texto": "No alto da ficha ficam o nome, o telefone e as etiquetas do cliente. Logo abaixo há atalhos: \"Marcar compromisso\" abre a Agenda já com este cliente escolhido, \"Etiquetas do contato\" abre o editor de etiquetas, \"Novo Lead\" abre um negócio novo para ele no funil e \"Ver contato\" leva à ficha completa do cliente. A mensagem com borda vermelha na conversa é só um envio que falhou neste exemplo; ela não tem a ver com a ficha.",
           "rota": "/app/inbox?filter=all&id=be100000-0000-4000-8000-000000000005",
           "antes": [],
           "destaques": [
@@ -2203,7 +2203,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Tags do contato"
+                "nome": "Etiquetas do contato"
               },
               "rotulo": "Etiquetas da pessoa",
               "tipo": "caixa"
@@ -2228,27 +2228,27 @@
           ],
           "clicar": {
             "role": "button",
-            "nome": "Tags do contato"
+            "nome": "Etiquetas do contato"
           }
         },
         {
           "id": "p2",
           "titulo": "Etiquetas da pessoa",
-          "texto": "As \"Tags do contato\" acompanham o cliente em todas as conversas dele. Digite uma etiqueta nova e aperte Enter para adicionar. O X ao lado de uma etiqueta (aqui, o de \"retorno\") remove essa etiqueta. O botãozinho de paleta logo depois de cada etiqueta troca a cor dela.",
-          "dica": "Com o campo vazio, aparecem logo abaixo, com um \"+\", as etiquetas já usadas na clínica. Ao digitar, ficam só as que combinam com o texto; aqui nenhuma aparece porque nenhuma combina com \"vip\". Clicar numa delas abre a janela \"Adicionar tag\" para escolher a cor e grava a etiqueta com a mesma grafia, para todo mundo escrever igual.",
+          "texto": "As \"Etiquetas do contato\" acompanham o cliente em todas as conversas dele. Digite uma etiqueta nova e aperte Enter para adicionar. O X ao lado de uma etiqueta (aqui, o de \"retorno\") remove essa etiqueta. O botãozinho de paleta logo depois de cada etiqueta troca a cor dela.",
+          "dica": "Com o campo vazio, aparecem logo abaixo, com um \"+\", as etiquetas já usadas na clínica. Ao digitar, ficam só as que combinam com o texto; aqui nenhuma aparece porque nenhuma combina com \"vip\". Clicar numa delas abre a janela \"Adicionar etiqueta\" para escolher a cor e grava a etiqueta com a mesma grafia, para todo mundo escrever igual.",
           "antes": [
             {
               "acao": "click",
               "alvo": {
                 "role": "button",
-                "nome": "Tags do contato"
+                "nome": "Etiquetas do contato"
               }
             },
             {
               "acao": "fill",
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag ao contato"
+                "nome": "Adicionar etiqueta ao contato"
               },
               "valor": "vip"
             }
@@ -2257,7 +2257,7 @@
             {
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag ao contato"
+                "nome": "Adicionar etiqueta ao contato"
               },
               "rotulo": "Nova etiqueta",
               "tipo": "seta"
@@ -2265,7 +2265,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Remover tag retorno",
+                "nome": "Remover etiqueta retorno",
                 "exato": true
               },
               "rotulo": "Tirar etiqueta",
@@ -2285,21 +2285,21 @@
         {
           "id": "p3",
           "titulo": "Etiquetas só deste atendimento",
-          "texto": "Repare que \"vip\" já entrou nas etiquetas da pessoa. Já as \"Tags da conversa\" marcam só este atendimento, como o assunto tratado agora. Elas não ficam gravadas no cliente. Digite e aperte Enter, igual às etiquetas da pessoa. Enquanto você não aperta Enter, continua aparecendo \"Sem tags.\".",
+          "texto": "Repare que \"vip\" já entrou nas etiquetas da pessoa. Já as \"Etiquetas da conversa\" marcam só este atendimento, como o assunto tratado agora. Elas não ficam gravadas no cliente. Digite e aperte Enter, igual às etiquetas da pessoa. Enquanto você não aperta Enter, continua aparecendo \"Sem etiquetas.\".",
           "antes": [
             {
               "acao": "press",
               "tecla": "Enter",
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag ao contato"
+                "nome": "Adicionar etiqueta ao contato"
               }
             },
             {
               "acao": "aguardar",
               "alvo": {
                 "role": "button",
-                "nome": "Remover tag vip",
+                "nome": "Remover etiqueta vip",
                 "exato": true
               }
             },
@@ -2307,7 +2307,7 @@
               "acao": "fill",
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag à conversa"
+                "nome": "Adicionar etiqueta à conversa"
               },
               "valor": "pos-cirurgia"
             }
@@ -2316,7 +2316,7 @@
             {
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag à conversa"
+                "nome": "Adicionar etiqueta à conversa"
               },
               "rotulo": "Etiqueta do atendimento",
               "tipo": "seta"
@@ -2333,14 +2333,14 @@
               "tecla": "Enter",
               "alvo": {
                 "role": "textbox",
-                "nome": "Adicionar tag à conversa"
+                "nome": "Adicionar etiqueta à conversa"
               }
             },
             {
               "acao": "aguardar",
               "alvo": {
                 "role": "button",
-                "nome": "Remover tag pos-cirurgia",
+                "nome": "Remover etiqueta pos-cirurgia",
                 "exato": true
               }
             }

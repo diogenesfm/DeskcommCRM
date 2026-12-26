@@ -133,7 +133,7 @@ function renderarCampo(props: Partial<Parameters<typeof EtiquetasDoContato>[0]> 
 
 const campo = () => screen.getByLabelText("Adicionar etiqueta");
 /** A confirmação da paleta — o rodapé do `DialogoDeNovaEtiqueta`. */
-const confirmarPaleta = () => screen.getByRole("button", { name: "Adicionar tag" });
+const confirmarPaleta = () => screen.getByRole("button", { name: "Adicionar etiqueta" });
 
 const CONTATO = {
   id: "ct-3235",
@@ -317,7 +317,7 @@ describe("EditContactDialog — a ficha entrega a paleta a quem pode mexer no vo
     await user.click(await screen.findByTestId("sugestao-vip"));
     // Sem paleta: o chip entra na ficha, que é o comportamento de antes.
     expect(await screen.findByRole("button", { name: "Remover etiqueta VIP" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Adicionar tag" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar etiqueta" })).toBeNull();
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 });

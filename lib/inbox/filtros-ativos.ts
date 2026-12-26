@@ -20,9 +20,11 @@ import type { ConversationsFilters } from "@/hooks/inbox/useConversationsRealtim
  */
 export function filtrosAuxiliaresAtivos(filters: ConversationsFilters): string[] {
   const ativos: string[] = [];
+  if (filters.hoje) ativos.push("Hoje");
   if (filters.unread) ativos.push("Não lidos");
   if (filters.search) ativos.push("Busca");
   if (filters.tag) ativos.push("Etiqueta");
+  if (filters.sem_etiqueta) ativos.push("Sem etiqueta");
   if (filters.channel_session_id) ativos.push("Canal");
   if (filters.is_group) ativos.push("Grupos");
   // O atendente escolhido pelo gerente. `me` e `unassigned` são a ABA (Minhas e
@@ -30,5 +32,8 @@ export function filtrosAuxiliaresAtivos(filters: ConversationsFilters): string[]
   if (filters.assigned_to && filters.assigned_to !== "me" && filters.assigned_to !== "unassigned") {
     ativos.push("Atendente");
   }
+  // A ordem de Todas que também CORTA a lista (só quem aguarda resposta): vazia,
+  // ela não quer dizer caixa vazia.
+  if (filters.esperando) ativos.push("Esperando há mais tempo");
   return ativos;
 }

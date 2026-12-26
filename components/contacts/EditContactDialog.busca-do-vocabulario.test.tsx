@@ -247,6 +247,6 @@ describe("a ficha pergunta ao vocabulário curado, como o Inbox (issue #3144)", 
       <EditContactDialog contact={CONTATO} open onOpenChange={vi.fn()} vocabulario={null} />,
     );
 
-    expect(await screen.findByText("Não foi possível carregar as tags.")).toBeTruthy();
+    expect(await screen.findByText("Não foi possível carregar as etiquetas.")).toBeTruthy();
   });
 });

@@ -190,6 +190,8 @@ export function soltarFocoEscondido(lista: HTMLElement | null): void {
 
 /** Onde o aparelho lembra a ordem escolhida para a Fila (`recentes` | `espera`). */
 export const CHAVE_DA_ORDEM_DA_FILA = "inbox:ordem-da-fila";
+/** A mesma escolha para a aba Todas, em chave própria: lá o padrão é "Mais recentes". */
+export const CHAVE_DA_ORDEM_DE_TODAS = "inbox:ordem-de-todas";
 
 /**
  * O QUE CADA ABA SIGNIFICA. Exportada porque é a definição em si — o defeito
@@ -416,12 +418,6 @@ function InboxNoEscopo({
     [tab, searchParams, router, pathname],
   );
 
-  // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
-  // limpá-la junto a tiraria do lugar sem ela ter pedido.
-  const limparFiltrosAuxiliares = useCallback(() => {
-    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false, onlyFavoritas: false });
-  }, [tab, setFilterValue]);
-
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? idNaUrl);
   const ultimoIdNaUrl = useRef(idNaUrl);
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
@@ -523,9 +519,11 @@ function InboxNoEscopo({
   // num efeito (nunca no `useState`), para o primeiro paint do servidor e do
   // navegador baterem.
   const [ordemDaFila, setOrdemDaFila] = useState<"recentes" | "espera">("espera");
+  const [ordemDeTodas, setOrdemDeTodas] = useState<"recentes" | "espera">("recentes");
   useEffect(() => {
     try {
       if (window.localStorage.getItem(CHAVE_DA_ORDEM_DA_FILA) === "recentes") setOrdemDaFila("recentes");
+      if (window.localStorage.getItem(CHAVE_DA_ORDEM_DE_TODAS) === "espera") setOrdemDeTodas("espera");
     } catch {
       // armazenamento bloqueado: fica o padrão
     }
@@ -538,6 +536,28 @@ function InboxNoEscopo({
       // armazenamento bloqueado: vale só nesta visita
     }
   }, []);
+  const escolherOrdemDeTodas = useCallback((ordem: "recentes" | "espera") => {
+    setOrdemDeTodas(ordem);
+    try {
+      window.localStorage.setItem(CHAVE_DA_ORDEM_DE_TODAS, ordem);
+    } catch {
+      // armazenamento bloqueado: vale só nesta visita
+    }
+  }, []);
+  // A faixa "Ordem:" é a mesma nas duas abas; muda de quem é a escolha.
+  const ordemDaAba =
+    tab === "unassigned"
+      ? { rotulo: t("Ordem da fila"), testid: "ordem-da-fila", atual: ordemDaFila, escolher: escolherOrdemDaFila }
+      : tab === "all"
+        ? { rotulo: t("Ordem da lista"), testid: "ordem-de-todas", atual: ordemDeTodas, escolher: escolherOrdemDeTodas }
+        : null;
+  // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
+  // limpá-la junto a tiraria do lugar sem ela ter pedido. A espera em Todas corta a
+  // lista, então conta como auxiliar e volta para "Mais recentes".
+  const limparFiltrosAuxiliares = useCallback(() => {
+    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false, onlyFavoritas: false });
+    if (tab === "all") escolherOrdemDeTodas("recentes");
+  }, [tab, setFilterValue, escolherOrdemDeTodas]);
   const composerRef = useRef<ComposerHandle | null>(null);
   const respostaComFoco = useRef<string | null>(null);
   // Só a Inbox desta identidade pode manter rascunhos separados por conversa.
@@ -571,10 +591,16 @@ function InboxNoEscopo({
       is_group: filterValue.onlyGroups || undefined,
       gestao: filterValue.onlyGestao || undefined,
       favoritas: filterValue.onlyFavoritas || undefined,
+      hoje: filterValue.onlyHoje || undefined,
+      sem_etiqueta: filterValue.semEtiqueta || undefined,
       ...(filterValue.tab === "unassigned" ? { ordem_fila: ordemDaFila } : {}),
+      ...(filterValue.tab === "all" && ordemDeTodas === "espera" ? { esperando: true } : {}),
     }),
     [
       ordemDaFila,
+      ordemDeTodas,
+      filterValue.onlyHoje,
+      filterValue.semEtiqueta,
       filterValue.tab,
       automaticoDaOrg,
       filterValue.assigned_to,
@@ -829,7 +855,7 @@ function InboxNoEscopo({
           // manter marcadas as conversas recusadas (de outra organização,
           // inexistentes) deixaria a barra no lugar mensageando um lote que
           // não existe mais.
-          onSuccess: () => selecao.limpar(),
+          onSuccess: () => selecao.sair(),
         },
       );
     },
@@ -1217,7 +1243,21 @@ function InboxNoEscopo({
           onChange={setFilterValue}
           filas={filasDaOrganizacao?.data ?? []}
           abasIniciais={abasDaInbox}
+          onSelecionar={podeAgirEmLote ? () => selecao.entrar() : undefined}
         />
+        {podeAgirEmLote && selecao.ativa && (
+          <div
+            className="flex items-center justify-between gap-2 border-b border-border bg-surface-elevated px-3 py-1.5"
+            data-testid="modo-de-selecao"
+          >
+            <span role="status" className="text-xs text-text-muted">
+              {t("Toque nas conversas para selecionar")}
+            </span>
+            <Button size="sm" variant="ghost" onClick={selecao.sair} data-testid="concluir-selecao">
+              {t("Concluir")}
+            </Button>
+          </div>
+        )}
         {podeAgirEmLote && (
           <BarraDeAcoesEmLote
             quantidade={selecao.quantidade}
@@ -1238,12 +1278,12 @@ function InboxNoEscopo({
             onLimpar={selecao.limpar}
           />
         )}
-        {filterValue.tab === "unassigned" && (
+        {ordemDaAba && (
           <div
             className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-xs"
             role="group"
-            aria-label={t("Ordem da fila")}
-            data-testid="ordem-da-fila"
+            aria-label={ordemDaAba.rotulo}
+            data-testid={ordemDaAba.testid}
           >
             <span className="mr-1 text-text-muted">{t("Ordem:")}</span>
             {(
@@ -1255,15 +1295,15 @@ function InboxNoEscopo({
               <button
                 key={valor}
                 type="button"
-                aria-pressed={ordemDaFila === valor}
-                data-testid={`ordem-da-fila-${valor}`}
-                onClick={() => escolherOrdemDaFila(valor)}
+                aria-pressed={ordemDaAba.atual === valor}
+                data-testid={`${ordemDaAba.testid}-${valor}`}
+                onClick={() => ordemDaAba.escolher(valor)}
                 className={cn(
                   // Mesma altura de toque dos chips "Não lidos"/"Grupos" (32 px);
                   // o rótulo não quebra — quem quebra é a faixa, entre os botões.
                   "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  ordemDaFila === valor
+                  ordemDaAba.atual === valor
                     ? "bg-accent-soft font-medium text-accent"
                     : "text-text-muted hover:bg-surface-elevated hover:text-text",
                 )}
@@ -1287,9 +1327,10 @@ function InboxNoEscopo({
             onMaisAcoes={abrirMaisAcoes}
             onLimparFiltros={limparFiltrosAuxiliares}
             selecionados={selecao.selecionados}
-            onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
+            onIniciarSelecao={podeAgirEmLote ? selecao.entrar : undefined}
+            onAlternarSelecao={podeAgirEmLote && selecao.ativa ? selecao.alternar : undefined}
             onSelecionarTodosVisiveis={
-              podeAgirEmLote
+              podeAgirEmLote && selecao.ativa
                 ? () =>
                     selecao.selecionarTodos(
                       (dadosDaLista?.pages.flatMap((p) => p.data) ?? []).map((c) => c.id).filter(podeAgir),
