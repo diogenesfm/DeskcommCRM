@@ -179,6 +179,8 @@ test.describe("Inbox — filtros, etiquetas e seleção", () => {
     await linha(antiga).click({ button: "right" });
     await page.getByTestId("menu-lista-selecionar").click();
     await expect(caixa).toHaveAttribute("aria-checked", "true");
+    // Em 1280×720 as faixas já espremeram a lista até sumir: ela tem altura mínima.
+    expect((await linha(antiga).locator("xpath=ancestor::*[contains(@class,'min-h-72')]").boundingBox())!.height).toBeGreaterThanOrEqual(288);
     await linha(antiga).click();
     await expect(caixa).toHaveAttribute("aria-checked", "false");
     await page.screenshot({ path: path.join(EVIDENCIA, "02-selecao.png"), animations: "disabled" });

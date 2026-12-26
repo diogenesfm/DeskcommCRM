@@ -1231,7 +1231,9 @@ function InboxNoEscopo({
       <div
         ref={listaRef}
         className={cn(
-          "h-full min-h-0 flex-col border-r border-border md:flex",
+          // Rola a coluna quando a tela é baixa: as faixas de cima não podem
+          // tomar o lugar da lista, que tem altura mínima garantida abaixo.
+          "h-full min-h-0 flex-col overflow-y-auto border-r border-border md:flex",
           colunas.lista,
         )}
       >
@@ -1278,7 +1280,7 @@ function InboxNoEscopo({
             onLimpar={selecao.limpar}
           />
         )}
-        {ordemDaAba && (
+        {ordemDaAba && !selecao.ativa && (
           <div
             className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-xs"
             role="group"
@@ -1314,7 +1316,7 @@ function InboxNoEscopo({
             ))}
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-72 flex-1 overflow-hidden">
           <ConversationList
             listQuery={listQ}
             filters={filters}

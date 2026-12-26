@@ -765,7 +765,8 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             )}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* `px-2`/`gap-1.5`: os cinco cabem em duas linhas na coluna mais estreita (272 px). */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             aria-pressed={value.onlyHoje ?? false}
@@ -773,7 +774,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             data-testid="filtro-hoje"
             title={t("Só as conversas com mensagem recebida ou enviada hoje")}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyHoje
                 ? "border-accent bg-accent text-accent-foreground"
@@ -788,7 +789,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyUnread
                 ? "border-accent bg-accent text-accent-foreground"
@@ -806,7 +807,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             aria-pressed={value.onlyGroups ?? false}
             onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGroups
                 ? "border-accent bg-accent text-accent-foreground"
@@ -822,7 +823,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             onClick={() => onChange({ ...value, onlyGestao: !value.onlyGestao })}
             data-testid="filtro-grupos-de-gestao"
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGestao
                 ? "border-accent bg-accent text-accent-foreground"
@@ -839,7 +840,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             data-testid="filtro-favoritas"
             title={t("Só as conversas que você marcou como favoritas")}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyFavoritas
                 ? "border-accent bg-accent text-accent-foreground"
