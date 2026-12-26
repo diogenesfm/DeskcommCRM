@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessageBubble } from "./MessageBubble";
 import { separarReacoes } from "@/lib/inbox/reacoes-no-fio";
-import { termoSemAcento } from "@/lib/inbox/termo-de-busca";
+import { valeBuscarMensagens } from "@/lib/inbox/busca-em-mensagens";
+import { casaTodasAsPalavras, palavrasDaBusca } from "@/lib/inbox/termo-de-busca";
 import { NoteCard } from "./NoteCard";
 import { PassagemCard } from "./PassagemCard";
 import { useThreadAutoScroll } from "@/hooks/inbox/useThreadAutoScroll";
@@ -55,6 +56,8 @@ interface Props {
   contatoId?: string | null;
   /** Contato bloqueado (opt-out) ou pessoal: a rota recusa a reação, então o menu não a oferece. */
   contatoRecusaEnvio?: boolean;
+  /** Levar a esta mensagem, mesmo que ainda não tenha carregado. `vez` muda a cada pedido, inclusive repetido. */
+  irPara?: { id: string; vez: number } | null;
   /** O fio mora numa página que rola: acompanhar o fim não pode arrastar a página. */
   soNaCaixa?: boolean;
 }
@@ -107,6 +110,11 @@ function dayLabel(d: Date, t: (texto: string) => string = (texto) => texto, loca
  */
 const DESTAQUE_DA_CITADA_MS = 2400;
 const PAGINAS_ATE_A_CITADA = 10;
+/**
+ * O resultado da busca EXISTE (o servidor acabou de achá-lo), então vale ir mais
+ * longe: a maior conversa medida tem 2.172 mensagens, cerca de 23 páginas.
+ */
+const PAGINAS_ATE_O_RESULTADO = 60;
 
 export function ChatThread({
   conversationId,
@@ -120,6 +128,7 @@ export function ChatThread({
   contatoId,
   contatoRecusaEnvio = false,
   searchTerm = "",
+  irPara = null,
   soNaCaixa = false,
 }: Props) {
   const localeDaData = useLocaleDeData();
@@ -155,28 +164,29 @@ export function ChatThread({
   );
 
   /**
-   * BUSCA NO QUE JÁ ESTÁ NA TELA (#1793). Não vai ao servidor: filtra as
-   * páginas carregadas, e o rótulo diz isso para ninguém ler "zero" como "não
-   * existe na conversa". Apagada e oculta ficam de fora — o texto delas não
+   * A MARCA DA BUSCA no que já está na tela (#1793). Quem procura no histórico
+   * inteiro, conta e mostra a prévia é `BuscaNaConversa`; aqui só se acende a
+   * bolha, com a mesma regra dela: todas as palavras, em qualquer ordem. Apagada e oculta ficam de fora — o texto delas não
    * aparece na bolha, e marcar uma bolha sem o termo visível seria mentir.
    *
    * Os DOIS lados passam por `termoSemAcento` (`lib/inbox/termo-de-busca`), a
    * régua de acento do repo (#4411): `toLocaleLowerCase` dobra CAIXA e não
    * ACENTO, então `orcamento` não achava "Pode mandar o orçamento?".
    */
-  const termo = termoSemAcento(searchTerm.trim());
+  const termo = searchTerm.trim();
   const resultados = useMemo(
     () =>
       new Set(
-        messages
-          .filter(
-            (m) =>
-              termo &&
-              !m.revoked_at &&
-              !m.metadata?.crm_hidden_at &&
-              termoSemAcento(m.body ?? "").includes(termo),
-          )
-          .map((m) => m.id),
+        valeBuscarMensagens(termo)
+          ? messages
+              .filter(
+                (m) =>
+                  !m.revoked_at &&
+                  !m.metadata?.crm_hidden_at &&
+                  casaTodasAsPalavras(palavrasDaBusca(termo), [m.body]),
+              )
+              .map((m) => m.id)
+          : [],
       ),
     [messages, termo],
   );
@@ -264,24 +274,55 @@ export function ChatThread({
     return scrollerRef.current?.querySelector<HTMLElement>(`[data-message-id="${id}"]`) ?? null;
   }
 
-  async function irParaCitada(id: string) {
+  // Vale só o ÚLTIMO salto pedido. Pedir outro, trocar de conversa, mudar ou
+  // fechar a busca e sair da tela cancelam o que ainda estiver carregando.
+  const saltoVigente = useRef(0);
+  const saltoFeito = useRef(0);
+  const [procurandoMensagem, setProcurandoMensagem] = useState(false);
+  const saltoPedido = irPara?.vez ?? null;
+  useEffect(
+    () => () => {
+      saltoVigente.current += 1;
+      saltoFeito.current = 0;
+      setProcurandoMensagem(false);
+    },
+    [conversationId, saltoPedido],
+  );
+
+  async function irParaMensagem(id: string, tetoDePaginas: number, daBusca = false) {
+    saltoVigente.current += 1;
+    const salto = saltoVigente.current;
+    const cancelado = () => saltoVigente.current !== salto;
+    setProcurandoMensagem(daBusca);
     let alvo = elementoDaMensagem(id);
     let paginas = 0;
     let temMais = q.hasNextPage;
-    while (!alvo && temMais && paginas < PAGINAS_ATE_A_CITADA) {
+    while (!alvo && temMais && paginas < tetoDePaginas) {
       scroll.beforeLoadOlder();
       const proxima = await q.fetchNextPage();
+      if (cancelado()) return;
       paginas += 1;
-      temMais = proxima?.hasNextPage ?? false;
+      // A leitura falhou (o hook já avisou): insistir repetiria o erro página a página.
+      const falhou = proxima?.isError === true;
+      temMais = !falhou && (proxima?.hasNextPage ?? false);
+      if (falhou) {
+        if (daBusca) encerrarSemAchar();
+        return;
+      }
+      // Página que não traz a mensagem não precisa esperar a tela: vai à próxima.
+      if (proxima?.data && !proxima.data.pages.some((p) => p.data.some((m) => m.id === id))) continue;
       // A página nova só vira DOM depois do commit do React: procurar no mesmo
       // instante acharia o fio antigo. Espera curta, com teto, em vez de
       // adivinhar um número de frames.
       for (let espera = 0; espera < 20 && !alvo; espera += 1) {
         await new Promise((resolver) => setTimeout(resolver, 20));
+        if (cancelado()) return;
         alvo = elementoDaMensagem(id);
       }
     }
+    setProcurandoMensagem(false);
     if (!alvo) {
+      if (daBusca) encerrarSemAchar();
       toast.info(t("A mensagem original não está mais na conversa."));
       return;
     }
@@ -294,13 +335,31 @@ export function ChatThread({
     );
   }
 
+  /** O salto da busca não chegou: sem isto a conversa recém-aberta ficaria parada no meio. */
+  function encerrarSemAchar() {
+    setProcurandoMensagem(false);
+    scroll.scrollToEnd("auto");
+  }
+
+  const irParaCitada = (id: string) => irParaMensagem(id, PAGINAS_ATE_A_CITADA);
+
+  // Um pedido de salto por `vez`: o fio espera a primeira página e só então procura.
+  const fioPronto = !!conversationId && !q.isLoading && !q.isError && items.length > 0;
+  useEffect(() => {
+    if (!irPara || !fioPronto || saltoFeito.current === irPara.vez) return;
+    saltoFeito.current = irPara.vez;
+    void irParaMensagem(irPara.id, PAGINAS_ATE_O_RESULTADO, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- o salto é por pedido (`vez`), não por render
+  }, [irPara?.vez, fioPronto]);
+
   // Só o TERMO leva à ocorrência. Depender do conjunto de resultados faria cada
   // mensagem nova do tempo real arrancar quem lê de volta à primeira ocorrência.
   useEffect(() => {
-    if (termo)
+    if (termo && !irPara)
       scrollerRef.current
         ?.querySelector('[data-search-match="true"]')
         ?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- com um salto pedido, quem rola é ele
   }, [termo, scrollerRef]);
 
   /**
@@ -387,9 +446,9 @@ export function ChatThread({
 
   return (
     <div {...sinalDoCanal} className="relative flex h-full min-h-0 min-w-0 flex-col">
-      {termo && (
+      {procurandoMensagem && (
         <div className="px-4 py-1 text-xs text-muted-foreground" role="status">
-          {t("Resultados nas mensagens carregadas")}: {resultados.size}
+          {t("Procurando a mensagem na conversa…")}
         </div>
       )}
       <div ref={scrollerRef} role="region" aria-label={t("Mensagens da conversa")} tabIndex={0}

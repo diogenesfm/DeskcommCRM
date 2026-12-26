@@ -1,7 +1,7 @@
 "use client";
 import { deveMostrarAtendente } from "@/lib/inbox/mostrar-atendente";
 import { ehAFila } from "@/lib/inbox/comando-da-conversa";
-import { useEffect, useMemo, useCallback, useState } from "react";
+import { useEffect, useMemo, useCallback, useState, type ReactNode } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,8 @@ interface Props {
   onFecharConversa?: () => void;
   /** "Mais ações…": abre a conversa e o menu ⋯ dela. */
   onMaisAcoes?: (id: string) => void;
+  /** As mensagens encontradas pela busca, abaixo das conversas (docs/specs/busca-em-mensagens.md). */
+  mensagensEncontradas?: ReactNode;
 }
 
 export function ConversationList({
@@ -83,6 +85,7 @@ export function ConversationList({
   podeAbrirMenu = false,
   onFecharConversa,
   onMaisAcoes,
+  mensagensEncontradas,
 }: Props) {
   const [menu, setMenu] = useState<({ id: string } & PontoDoMenu) | null>(null);
   const pedirMenu = useCallback((id: string, x: number, y: number) => setMenu({ id, x, y }), []);
@@ -206,6 +209,7 @@ export function ConversationList({
         {[1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="h-16 w-full" />
         ))}
+        {mensagensEncontradas}
       </div>
     );
   }
@@ -232,6 +236,7 @@ export function ConversationList({
   // para desfazer. Sem linha na tela, o que se sabe é que a leitura falhou.
   if (q.isError && items.length === 0) {
     return (
+      <>
       <div className="space-y-2 p-4 text-center text-sm text-muted-foreground" role="alert">
         <p className="text-foreground">{textoDaFalhaDaLista(q.error, t)}</p>
         {/* A frase que impede a leitura de "perdi os dados" — o banco continua
@@ -246,6 +251,8 @@ export function ConversationList({
           {t("Tentar novamente")}
         </Button>
       </div>
+      {mensagensEncontradas}
+      </>
     );
   }
 
@@ -400,6 +407,7 @@ export function ConversationList({
             </Button>
           </div>
         )}
+        {mensagensEncontradas}
       </div>
     </div>
   );

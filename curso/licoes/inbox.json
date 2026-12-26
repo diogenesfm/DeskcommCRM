@@ -1130,8 +1130,8 @@
         {
           "id": "p7",
           "titulo": "Buscar dentro da conversa",
-          "texto": "A lupa no topo abre uma busca dentro da conversa. As mensagens que têm a palavra ganham um contorno, e um contador mostra quantas foram encontradas. A busca só olha as mensagens que já estão carregadas na tela, e as notas internas ficam de fora.",
-          "dica": "A tecla Esc fecha a busca. Em conversas longas, aparece no topo do histórico o botão \"Carregar mais antigas\": clique nele antes, para a busca alcançar mensagens mais antigas.",
+          "texto": "A lupa no topo abre uma busca dentro da conversa. Ela procura no histórico inteiro, de qualquer data, e mostra a lista das mensagens que têm a palavra: clique em uma para ir até ela. As setas passam de um resultado para outro. As notas internas ficam de fora.",
+          "dica": "A tecla Esc fecha a busca. Para procurar em todas as conversas de uma vez, use a busca da lista: abaixo dos contatos aparecem as mensagens encontradas.",
           "antes": [
             {
               "acao": "click",
@@ -1153,7 +1153,7 @@
               "acao": "fill",
               "alvo": {
                 "role": "searchbox",
-                "nome": "Buscar nas mensagens carregadas",
+                "nome": "Buscar em toda a conversa",
                 "exato": true
               },
               "valor": "laudo"
@@ -1163,7 +1163,7 @@
             {
               "alvo": {
                 "role": "searchbox",
-                "nome": "Buscar nas mensagens carregadas",
+                "nome": "Buscar em toda a conversa",
                 "exato": true
               },
               "rotulo": "Palavra procurada",
@@ -1171,12 +1171,11 @@
             },
             {
               "alvo": {
-                "texto": "Resultados nas mensagens carregadas",
-                "dentro": {
-                  "testid": "chat-thread"
-                }
+                "role": "region",
+                "nome": "Mensagens encontradas",
+                "exato": true
               },
-              "rotulo": "Quantas foram achadas",
+              "rotulo": "Mensagens achadas, de qualquer data",
               "tipo": "caixa"
             },
             {

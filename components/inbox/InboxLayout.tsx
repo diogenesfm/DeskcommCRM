@@ -27,6 +27,8 @@ import {
 import { useConversation, isNotFound } from "@/hooks/inbox/useConversation";
 import { useParticipantesDaConversa } from "@/hooks/inbox/useParticipantesDaConversa";
 import { filtrarListaProtegida, useRecuperacaoDaConversa } from "@/hooks/inbox/useRecuperacaoDaConversa";
+import { BuscaNaConversa } from "./BuscaNaConversa";
+import { MensagensEncontradas } from "./MensagensEncontradas";
 import { ConversationList } from "./ConversationList";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
@@ -49,7 +51,7 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, ClockCountdown, ClockCounterClockwise, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, ClockCountdown, ClockCounterClockwise, IdentificationCard } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -470,7 +472,9 @@ function InboxNoEscopo({
    * Guardar o id junto fecha a busca em qualquer troca — clique, atalho j/k,
    * voltar do navegador — sem que cada caminho precise lembrar de limpá-la.
    */
-  const [busca, setBusca] = useState<{ conversaId: string; termo: string } | null>(null);
+  const [busca, setBusca] = useState<{ conversaId: string; termo: string; mensagemId: string | null; vez: number } | null>(null);
+  // Cresce sempre, inclusive entre conversas: é o que faz um salto repetido valer de novo.
+  const vezDoSalto = useRef(0);
   const buscaAberta = busca !== null && busca.conversaId === selectedId;
   const botaoBuscaRef = useRef<HTMLButtonElement | null>(null);
   const fecharBusca = useCallback(() => {
@@ -706,6 +710,8 @@ function InboxNoEscopo({
     setSelectedId(proxima);
     setRespondendo(null);
     setEncaminhando(null);
+    // Voltar depois a esta conversa abre no fim, não no resultado antigo.
+    setBusca((b) => (b && b.conversaId !== proxima ? null : b));
   }, [selectedId, acessoEncerrado]);
   /**
    * O envio falhou com a pessoa já em outra conversa: o texto volta para a
@@ -861,6 +867,17 @@ function InboxNoEscopo({
       trocarSelecao(id);
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao]);
+  // Abrir um resultado da busca da lista: a conversa abre com a MESMA busca
+  // ligada, já na mensagem, e as setas seguem para as outras ocorrências dela.
+  const termoDaLista = filterValue.search;
+  const abrirMensagemEncontrada = useCallback(
+    (conversaId: string, mensagemId: string) => {
+      vezDoSalto.current += 1;
+      setBusca({ conversaId, termo: termoDaLista, mensagemId, vez: vezDoSalto.current });
+      handleSelect(conversaId);
+    },
+    [handleSelect, termoDaLista],
+  );
   const nomeDaConversaAberta = selectedConversation
     ? (nomeDoContato(selectedConversation.contacts) ?? selectedConversation.contacts?.phone_number ?? t("Conversa"))
     : "";
@@ -1280,6 +1297,9 @@ function InboxNoEscopo({
                 : undefined
             }
             podeMarcarExemplo={podeMarcarExemplo}
+            mensagensEncontradas={
+              <MensagensEncontradas termo={filterValue.search} onAbrir={abrirMensagemEncontrada} />
+            }
           />
         </div>
       </div>
@@ -1385,7 +1405,7 @@ function InboxNoEscopo({
               onBuscar={() =>
                 buscaAberta
                   ? fecharBusca()
-                  : setBusca({ conversaId: selectedConversation.id, termo: "" })
+                  : setBusca({ conversaId: selectedConversation.id, termo: "", mensagemId: null, vez: 0 })
               }
               buscaAberta={buscaAberta}
               botaoBuscaRef={botaoBuscaRef}
@@ -1393,30 +1413,22 @@ function InboxNoEscopo({
               fichaAberta={fichaAberta}
             />
             {buscaAberta && (
-              <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
-                <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" aria-hidden />
-                <input
-                  type="search"
-                  autoFocus
-                  className="min-w-0 flex-1 bg-transparent py-1 text-base outline-hidden placeholder:text-muted-foreground md:text-sm"
-                  aria-label={t("Buscar nas mensagens carregadas")}
-                  placeholder={t("Buscar nas mensagens carregadas")}
-                  value={busca.termo}
-                  onChange={(e) => setBusca({ conversaId: busca.conversaId, termo: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") fecharBusca();
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-11 shrink-0 px-0 lg:w-8"
-                  aria-label={t("Fechar busca")}
-                  onClick={fecharBusca}
-                >
-                  <X size={16} aria-hidden />
-                </Button>
-              </div>
+              <BuscaNaConversa
+                // Prefixo próprio: o cabeçalho, irmão dela, já usa o id puro. Com a mesma
+                // `key` nos dois, trocar de conversa deixava o cabeçalho antigo na tela.
+                key={`busca:${selectedConversation.id}`}
+                conversaId={selectedConversation.id}
+                nomeDoContato={nomeDaConversaAberta}
+                termo={busca.termo}
+                mensagemAtual={busca.mensagemId}
+                onTermo={(termo) => setBusca((b) => b && { ...b, termo, mensagemId: null })}
+                onIr={(mensagemId) => {
+                  vezDoSalto.current += 1;
+                  const vez = vezDoSalto.current;
+                  setBusca((b) => b && { ...b, mensagemId, vez });
+                }}
+                onFechar={fecharBusca}
+              />
             )}
             <div className="min-h-0 flex-1 overflow-hidden">
               <ChatThread
@@ -1425,6 +1437,7 @@ function InboxNoEscopo({
                 onRestaurarAncora={recuperacao.soltarAncora}
                 onFalhaDaLeitura={registrarFalha}
                 searchTerm={buscaAberta ? busca.termo : ""}
+                irPara={buscaAberta && busca.mensagemId ? { id: busca.mensagemId, vez: busca.vez } : null}
                 provider={selectedConversation.channel_sessions?.provider ?? null}
                 onResponder={setRespondendo}
                 onEncaminhar={setEncaminhando}
