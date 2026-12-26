@@ -95,7 +95,7 @@ export function retentionCopy(
     case "contato_bloqueado":
       return make(
         "compliance",
-        t("O contato pediu para não receber mensagens (opt-out). Nada será enviado a ele."),
+        t("O contato está bloqueado para mensagens. Nada será enviado a ele."),
       );
     case "atendimento_com_humano":
       // #3310: este código é o `force_human` SOZINHO — a conversa foi passada

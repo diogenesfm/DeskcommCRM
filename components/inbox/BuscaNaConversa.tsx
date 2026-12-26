@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { useBuscaEmMensagens } from "@/hooks/inbox/useBuscaEmMensagens";
-import { CaretDown, CaretUp, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { useMensagensFavoritas } from "@/hooks/inbox/useMensagensFavoritas";
+import { ROTULO_DO_TIPO } from "@/lib/messaging/previa-da-mensagem";
+import { CaretDown, CaretUp, MagnifyingGlass, Star, X } from "@/lib/ui/icons";
 
 import { LinhaDaMensagemEncontrada } from "./MensagensEncontradas";
 
@@ -35,6 +37,9 @@ export function BuscaNaConversa({
   const busca = useBuscaEmMensagens(termo, conversaId);
   // Quem chegou por um resultado da lista já está na mensagem: a prévia nasce recolhida.
   const [previaAberta, setPreviaAberta] = useState(mensagemAtual === null);
+  const [verFavoritas, setVerFavoritas] = useState(false);
+  const favoritas = useMensagensFavoritas(conversaId);
+  const favoritasRef = useRef<HTMLButtonElement | null>(null);
   const setaRef = useRef<HTMLButtonElement | null>(null);
   const itens = busca.resultado?.itens ?? [];
   const posicao = itens.findIndex((m) => m.id === mensagemAtual);
@@ -68,6 +73,7 @@ export function BuscaNaConversa({
           value={termo}
           onChange={(e) => {
             setPreviaAberta(true);
+            setVerFavoritas(false);
             onTermo(e.target.value);
           }}
           onKeyDown={(e) => {
@@ -93,11 +99,44 @@ export function BuscaNaConversa({
           disabled={itens.length === 0} onClick={() => andar(-1)}>
           <CaretDown size={16} aria-hidden />
         </Button>
+        <Button ref={favoritasRef} variant="ghost" size="sm" className="w-11 shrink-0 px-0 lg:w-8"
+          aria-label={t("Mensagens favoritas")} title={t("Mensagens favoritas")}
+          aria-pressed={verFavoritas} onClick={() => setVerFavoritas((v) => !v)}>
+          <Star size={16} weight={verFavoritas ? "fill" : "regular"} aria-hidden />
+        </Button>
         <Button variant="ghost" size="sm" className="w-11 shrink-0 px-0 lg:w-8"
           aria-label={t("Fechar busca")} onClick={onFechar}>
           <X size={16} aria-hidden />
         </Button>
       </div>
+      {verFavoritas && (
+        <div role="region" aria-label={t("Mensagens favoritas")} className="max-h-60 overflow-y-auto border-t border-border">
+          {favoritas.itens.map((m) => (
+            <LinhaDaMensagemEncontrada
+              key={m.id}
+              mensagem={{ ...m, body: m.body.trim() || t(ROTULO_DO_TIPO[m.type] ?? "Mensagem") }}
+              termo=""
+              atual={m.id === mensagemAtual}
+              titulo={m.direction === "outbound" ? t("Equipe") : nomeDoContato}
+              onAbrir={() => {
+                setVerFavoritas(false);
+                setPreviaAberta(false);
+                onIr(m.id);
+                favoritasRef.current?.focus();
+              }}
+            />
+          ))}
+          {favoritas.itens.length === 0 && (
+            <p role="status" className="px-4 py-2 text-xs text-muted-foreground">
+              {favoritas.falhou
+                ? t("Não consegui ler as favoritas.")
+                : favoritas.carregando
+                  ? t("Carregando…")
+                  : t("Nenhuma mensagem favorita nesta conversa. Marque pelo menu da mensagem.")}
+            </p>
+          )}
+        </div>
+      )}
       {busca.falhou && (
         <p role="alert" className="px-4 pb-2 text-xs text-muted-foreground">
           {t("Não consegui buscar nas mensagens.")}{" "}
@@ -106,10 +145,10 @@ export function BuscaNaConversa({
           </button>
         </p>
       )}
-      {previaAberta && busca.resultado && itens.length === 0 && (
+      {!verFavoritas && previaAberta && busca.resultado && itens.length === 0 && (
         <p className="px-4 pb-2 text-xs text-muted-foreground">{t("Nenhuma mensagem com esse texto.")}</p>
       )}
-      {previaAberta && itens.length > 0 && (
+      {!verFavoritas && previaAberta && itens.length > 0 && (
         <div role="region" aria-label={t("Mensagens encontradas")} className="max-h-60 overflow-y-auto border-t border-border">
           {itens.map((m) => (
             <LinhaDaMensagemEncontrada

@@ -103,7 +103,7 @@ export async function POST(req: Request): Promise<Response> {
   // `app/api/v1/messages/_handler.ts`: ele toca no bolso da pessoa. Mesmo 403
   // `forbidden` de lá, para que a tela trate os dois do mesmo jeito.
   if (contact.is_blocked) {
-    return fail("forbidden", "Contato bloqueou o atendimento.", 403, { requestId });
+    return fail("forbidden", "Contato bloqueado para mensagens.", 403, { requestId });
   }
   // Contato pessoal (spec 21): nada sai para ele, nem ligação — a mesma recusa
   // que o envio de mensagem dá.

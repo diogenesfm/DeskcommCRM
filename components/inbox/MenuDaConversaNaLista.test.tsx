@@ -81,6 +81,40 @@ beforeEach(() => {
   estado.etiquetas.mockReset();
 });
 
+const contato = (extra: Record<string, unknown>) =>
+  ({ contacts: { id: "c1", is_blocked: false, blocked_reason: null, tags: [], ...extra } }) as unknown as Partial<ConversationWithContact>;
+
+describe("bloquear o número pelo menu", () => {
+  it("bloquear só grava depois da confirmação", async () => {
+    montar(contato({}));
+    fireEvent.click(screen.getByTestId("acao-bloquear-numero"));
+    expect(estado.post).not.toHaveBeenCalled();
+    expect(await screen.findByText("Bloquear este número no CRM?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bloquear número" }));
+    await waitFor(() =>
+      expect(estado.post).toHaveBeenCalledWith(expect.stringMatching(/\/bloqueio$/), { bloqueado: true }),
+    );
+  });
+
+  it("bloqueado pela equipe: desbloqueia direto e não mostra as categorias", async () => {
+    montar(contato({ is_blocked: true, blocked_reason: "manual" }));
+    expect(screen.queryByTestId("acao-bloquear-numero")).toBeNull();
+    expect(screen.queryByText("Categoria do contato")).toBeNull();
+    fireEvent.click(screen.getByTestId("acao-desbloquear-numero"));
+    await waitFor(() =>
+      expect(estado.post).toHaveBeenCalledWith(expect.stringMatching(/\/bloqueio$/), { bloqueado: false }),
+    );
+  });
+
+  it("quem pediu PARAR e grupo não têm nenhum dos dois", () => {
+    montar(contato({ is_blocked: true, blocked_reason: "stop_keyword" }));
+    expect(screen.queryByTestId("acao-bloquear-numero")).toBeNull();
+    expect(screen.queryByTestId("acao-desbloquear-numero")).toBeNull();
+    montar(grupoQueSai);
+    expect(screen.queryByTestId("acao-bloquear-numero")).toBeNull();
+  });
+});
+
 describe("MenuDaConversaNaLista", () => {
   it("abre com as opções do WhatsApp e as do ⋯", () => {
     montar();

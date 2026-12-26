@@ -181,7 +181,7 @@ describe("POST /api/v1/messages/{id}/retry", () => {
 
   it("ApiError do handler devolve o estado lido, pela trava, e repassa o erro", async () => {
     state.linha = { ...state.linha, external_id: "id-do-canal-velho" };
-    state.handler.mockRejectedValueOnce(new ApiError(403, "forbidden", undefined, "r", "Contato bloqueou o atendimento."));
+    state.handler.mockRejectedValueOnce(new ApiError(403, "forbidden", undefined, "r", "Contato bloqueado para mensagens."));
     const res = await POST(req(), ctx());
     expect(res.status).toBe(403);
     const [, volta] = updates();

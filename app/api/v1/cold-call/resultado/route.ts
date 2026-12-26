@@ -104,7 +104,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       .maybeSingle();
     if (erroContato) return fail("internal_error", erroContato.message, 500, { requestId });
     const motivo = motivoParaNaoLigar(contato);
-    if (motivo === "bloqueado") return fail("forbidden", t("Contato bloqueou o atendimento."), 403, { requestId });
+    if (motivo === "bloqueado") return fail("forbidden", t("Contato bloqueado para mensagens."), 403, { requestId });
     if (motivo === "pessoal") return fail("forbidden", t("Contato marcado como pessoal."), 403, { requestId });
     if (motivo === "anonimizado") {
       return fail("contact_anonymized", t("Contato anonimizado não pode ser chamado."), 422, { requestId });

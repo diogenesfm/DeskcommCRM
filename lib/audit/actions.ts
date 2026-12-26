@@ -1868,6 +1868,8 @@ export const AUDIT_ACTIONS = [
   "conversation.unmuted",
   "conversation.favorited",
   "conversation.unfavorited",
+  "message.favorited",
+  "message.unfavorited",
   "conversation.cleared",
   "conversation.clear_undone",
   "conversation.left_group",

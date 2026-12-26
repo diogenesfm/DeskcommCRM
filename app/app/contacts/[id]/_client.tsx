@@ -273,11 +273,9 @@ export function ContactDetailClient({
                 Só ADMIN, como a regra nomeia: desfazer um pedido de descadastro
                 não é editar cadastro, é reabrir um canal que o cliente fechou —
                 e quem clica responde pela decisão. */}
-            {/* Confirmação antes do clique: nenhum caminho do produto bloqueia
-                de novo à mão (o único escritor de is_blocked=true é o STOP do
-                próprio cliente, em lib/channels/pos-entrada.ts), então um clique
-                errado ao lado do "Editar" reabriria um canal que só o cliente
-                consegue fechar outra vez. */}
+            {/* Confirmação antes do clique: o PARAR do cliente ninguém refaz à mão
+                com o mesmo valor, então um clique errado ao lado do "Editar"
+                reabriria um canal que só o cliente fecha outra vez. */}
             {contact.is_blocked && isAdmin && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -290,7 +288,9 @@ export function ContactDetailClient({
                   <AlertDialogHeader>
                     <AlertDialogTitle>{t("Desbloquear este contato?")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {t("Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.")}
+                      {contact.blocked_reason === "manual"
+                        ? t("A equipe bloqueou este número. Desbloquear volta a permitir mensagens, e a ação fica registrada na auditoria em seu nome.")
+                        : t("Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.")}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

@@ -6486,6 +6486,7 @@ export type Database = {
           birthdate: string | null;
           birthday_md: number | null;
           blocked_at: string | null;
+          blocked_from_type: string | null;
           blocked_reason: string | null;
           carteira_definida_em: string | null;
           carteira_origem: string | null;
@@ -6551,6 +6552,7 @@ export type Database = {
           birthdate?: string | null;
           birthday_md?: never;
           blocked_at?: string | null;
+          blocked_from_type?: string | null;
           blocked_reason?: string | null;
           carteira_definida_em?: string | null;
           carteira_origem?: string | null;
@@ -6615,6 +6617,7 @@ export type Database = {
           birthdate?: string | null;
           birthday_md?: never;
           blocked_at?: string | null;
+          blocked_from_type?: string | null;
           blocked_reason?: string | null;
           carteira_definida_em?: string | null;
           carteira_origem?: string | null;

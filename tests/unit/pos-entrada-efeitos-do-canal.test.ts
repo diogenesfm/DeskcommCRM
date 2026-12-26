@@ -94,6 +94,8 @@ let filtrosDoRef: Record<string, unknown> = {};
 /** Os negócios ABERTOS do contato, como a leitura de `crm_leads` os devolve. */
 let leadsAbertos: Array<{ id: string }> = [];
 let leadsErro: { message: string } | null = null;
+/** O bloqueio do contato, como as leituras de `contacts` o devolvem. */
+let bloqueio: { is_blocked: boolean; blocked_reason: string | null } | null = null;
 /** Os `.eq()` da leitura de `crm_leads` — provam organização, contato e "só os abertos". */
 let filtrosDeLeads: Array<[string, unknown]> = [];
 /** As DEMANDAS ABERTAS do contato, como a leitura de `demandas` as devolve (#3288). */
@@ -200,6 +202,9 @@ const admin = {
             if (tabela === "contacts" && _colunas === "is_personal") {
               return { data: { is_personal: caminhoWaha === "pessoal" }, error: null };
             }
+            if (tabela === "contacts" && _colunas === "is_blocked, blocked_reason") {
+              return { data: bloqueio, error: null };
+            }
             if (tabela !== "messages") return { data: null, count: null, error: null };
             sequencia.push("select:messages");
             return {
@@ -284,6 +289,7 @@ beforeEach(() => {
   filtrosDoRef = {};
   leadsAbertos = [];
   leadsErro = null;
+  bloqueio = null;
   filtrosDeLeads = [];
   demandasAbertas = [];
   demandasErro = null;
@@ -296,6 +302,21 @@ beforeEach(() => {
   garantirLeadDaConversa.mockResolvedValue({ criado: true, leadId: "lead-1" } as never);
   vi.mocked(acelerarFollowupDoInbound).mockReset();
   vi.mocked(drenarEventosDoInbound).mockReset();
+});
+
+describe("número bloqueado pela equipe", () => {
+  it("não nasce negócio nem acorda a IA", async () => {
+    bloqueio = { is_blocked: true, blocked_reason: "manual" };
+    await rodar();
+    expect(garantirLeadDaConversa).not.toHaveBeenCalled();
+    expect(sequencia).not.toContain("rpc:ai_agent.dispatch_requested");
+  });
+
+  it("o PARAR continua sendo gravado", async () => {
+    bloqueio = { is_blocked: true, blocked_reason: "manual" };
+    await rodar({ texto: "PARAR" });
+    expect(ultimoUpdate).toMatchObject({ is_blocked: true, blocked_reason: "stop_keyword" });
+  });
 });
 
 describe("a ordem dos três efeitos", () => {

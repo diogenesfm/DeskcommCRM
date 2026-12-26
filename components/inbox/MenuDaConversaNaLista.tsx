@@ -17,6 +17,8 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AcoesExtrasDaConversa } from "@/components/inbox/AcoesExtrasDaConversa";
+import { TextoDoBloqueio } from "@/components/inbox/TextoDoBloqueio";
+import { useBloqueioDoNumero } from "@/hooks/inbox/useBloqueioDoNumero";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,7 +69,7 @@ import {
 /** O limite do editor de etiquetas da conversa (`ConversationTagsEditor`). */
 const LIMITE_DE_ETIQUETAS = 20;
 
-type Confirmacao = "arquivar" | "limpar" | "sair-do-grupo" | null;
+type Confirmacao = "arquivar" | "limpar" | "sair-do-grupo" | "bloquear" | null;
 
 export interface PontoDoMenu {
   x: number;
@@ -120,6 +122,7 @@ export function MenuDaConversaNaLista({
   };
 
   const arquivar = useArchiveConversation();
+  const bloqueio = useBloqueioDoNumero(id);
   const etiquetas = useUpdateConversationTags();
   const vocabulario = useConversationTagVocabulary(auth?.activeOrg?.orgId ?? null);
 
@@ -339,7 +342,12 @@ export function MenuDaConversaNaLista({
               </Link>
             </DropdownMenuItem>
           )}
-          <AcoesExtrasDaConversa conversation={conversation} podeMarcarGestao={gerente} semNaoLidaEFixar />
+          <AcoesExtrasDaConversa
+            conversation={conversation}
+            podeMarcarGestao={gerente}
+            semNaoLidaEFixar
+            onPedirBloqueio={() => pedirConfirmacao("bloquear")}
+          />
           {onMaisAcoes && (
             <>
               <DropdownMenuSeparator />
@@ -370,6 +378,7 @@ export function MenuDaConversaNaLista({
               )}
             </AlertDialogHeader>
           )}
+          {confirmacao === "bloquear" && <TextoDoBloqueio />}
           {confirmacao === "limpar" && (
             <AlertDialogHeader>
               <AlertDialogTitle>{t("Limpar esta conversa?")}</AlertDialogTitle>
@@ -401,6 +410,8 @@ export function MenuDaConversaNaLista({
                   limpar.mutate(false);
                 } else if (confirmacao === "sair-do-grupo") {
                   sairDoGrupo.mutate();
+                } else if (confirmacao === "bloquear") {
+                  bloqueio.mutate(true);
                 }
               }}
             >
@@ -408,7 +419,9 @@ export function MenuDaConversaNaLista({
                 ? t("Arquivar")
                 : confirmacao === "limpar"
                   ? t("Limpar conversa")
-                  : t("Sair do grupo")}
+                  : confirmacao === "bloquear"
+                    ? t("Bloquear número")
+                    : t("Sair do grupo")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -47,6 +47,9 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({ role: "agent" }),
   useUser: () => ({ id: "u-1" }),
 }));
+vi.mock("@/hooks/inbox/useMensagensFavoritas", () => ({
+  useMensagensFavoritas: () => ({ itens: [], alternar: vi.fn() }),
+}));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 vi.mock("@/components/inbox/NoteCard", () => ({ NoteCard: () => null }));
 vi.mock("@/components/inbox/PassagemCard", () => ({ PassagemCard: () => null }));

@@ -96,7 +96,7 @@ const SELECT_COLS = `
   automatico_da_conversa,
   usable_for_rag,
   fixada_em, grupo_de_gestao, categoria_do_contato, respondida_pelo_celular_em,
-  contacts:contact_id (id, display_name, name, address_book_name, phone_number, is_anonymized, tags, is_blocked, is_personal, personal_owner_user_id, contact_type, avatar_storage_path, force_human),
+  contacts:contact_id (id, display_name, name, address_book_name, phone_number, is_anonymized, tags, is_blocked, blocked_reason, is_personal, personal_owner_user_id, contact_type, avatar_storage_path, force_human),
   channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform, cor, logo_caminho)
 `;
 
