@@ -326,6 +326,7 @@
       "GET /api/v1/conversations",
       "GET /api/v1/conversations/[id]",
       "GET /api/v1/conversations/[id]/assinatura-temporaria",
+      "GET /api/v1/conversations/[id]/mensagens-favoritas",
       "GET /api/v1/conversations/[id]/messages",
       "GET /api/v1/conversations/[id]/notes",
       "GET /api/v1/conversations/[id]/notes/[id]/media",
@@ -339,6 +340,7 @@
       "GET /api/v1/conversations/counts",
       "PATCH /api/v1/conversations/[id]",
       "POST /api/v1/conversations/[id]/assinatura-temporaria",
+      "POST /api/v1/conversations/[id]/bloqueio",
       "POST /api/v1/conversations/[id]/categoria",
       "POST /api/v1/conversations/[id]/close",
       "POST /api/v1/conversations/[id]/drafts",
@@ -1220,6 +1222,16 @@
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
           "hash": "95ec8276fb0a7b85"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/conversations/[id]/bloqueio": {
+      "corpo": [
+        {
+          "nome": "corpoSchema",
+          "origem": "local",
+          "hash": "5ae95e0cafc751f2"
         }
       ],
       "resposta": []

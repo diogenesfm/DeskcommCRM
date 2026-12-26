@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, Copy, DownloadSimple, FileText, PencilSimple, Robot, Star, Sticker, Trash, WarningOctagon } from "@/lib/ui/icons";
 import { toast } from "sonner";
+import { copyToClipboard } from "@/lib/clipboard";
 import { apiClient } from "@/lib/api/client";
 import { mediaDownloadSrc } from "@/components/inbox/media/media-utils";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
@@ -314,12 +315,8 @@ export function MessageBubble({
     abrirMenu(true);
   };
   const copiarTexto = async () => {
-    try {
-      await navigator.clipboard.writeText(message.body ?? "");
-      toast.success(t("Texto copiado."));
-    } catch {
-      toast.error(t("Não consegui copiar."));
-    }
+    if (await copyToClipboard(message.body ?? "")) toast.success(t("Texto copiado."));
+    else toast.error(t("Não consegui copiar."));
   };
   const isFailed = message.status === "failed";
   const hasMedia = Boolean(message.media_url || message.media_storage_path);
