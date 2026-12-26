@@ -1,13 +1,13 @@
 {
   "id": "tags",
-  "titulo": "Tags",
+  "titulo": "Etiquetas",
   "tela": "/app/settings/tags",
   "resumo": "Onde você arruma as etiquetas da empresa: vê onde cada uma é usada, dá cor, corrige o nome, junta as repetidas e tira as que não servem mais.",
   "licoes": [
     {
       "id": "conhecendo-a-tela",
-      "titulo": "Conhecendo a tela de Tags",
-      "objetivo": "Achar a tela de Tags e entender o que cada número da lista diz sobre uma etiqueta.",
+      "titulo": "Conhecendo a tela de Etiquetas",
+      "objetivo": "Achar a tela de Etiquetas e entender o que cada número da lista diz sobre uma etiqueta.",
       "papel": "admin",
       "busca": [
         "tags",
@@ -22,7 +22,7 @@
         {
           "id": "p1",
           "titulo": "Onde fica",
-          "texto": "Clique em \"Configurações\", no rodapé do menu lateral, para abrir a lista de todas as configurações. \"Tags\" fica no grupo \"Sua empresa\". Clique no cartão para abrir a tela.",
+          "texto": "Clique em \"Configurações\", no rodapé do menu lateral, para abrir a lista de todas as configurações. \"Etiquetas\" fica no grupo \"Sua empresa\". Clique no cartão para abrir a tela.",
           "dica": "Só gerente e administrador abrem esta tela. Um atendente que tentar entrar recebe a página de acesso negado.",
           "rota": "/app/settings",
           "antes": [],
@@ -30,16 +30,16 @@
             {
               "alvo": {
                 "role": "link",
-                "nome": "^Tags O vocabulário",
+                "nome": "^Etiquetas O vocabulário",
                 "regex": true
               },
-              "rotulo": "Abrir Tags",
+              "rotulo": "Abrir Etiquetas",
               "tipo": "caixa"
             }
           ],
           "clicar": {
             "role": "link",
-            "nome": "^Tags O vocabulário",
+            "nome": "^Etiquetas O vocabulário",
             "regex": true
           }
         },

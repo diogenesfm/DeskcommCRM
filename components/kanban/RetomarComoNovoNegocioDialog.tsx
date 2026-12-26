@@ -72,7 +72,7 @@ export function RetomarComoNovoNegocioDialog({
           <DialogTitle>{t("Retomar como novo negócio")}</DialogTitle>
           <DialogDescription>
             {t(
-              "Este funil não reabre negócios encerrados. Retomar cria um negócio novo com o mesmo contato, copiando campos e tags, e guarda a ligação com este — o negócio original fica intacto, com o motivo dele.",
+              "Este funil não reabre negócios encerrados. Retomar cria um negócio novo com o mesmo contato, copiando campos e etiquetas, e guarda a ligação com este — o negócio original fica intacto, com o motivo dele.",
             )}
           </DialogDescription>
         </DialogHeader>

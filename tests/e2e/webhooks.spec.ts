@@ -3,7 +3,7 @@
  *
  * Cenário (manager do seed E2E): cria uma fonte de captação, dispara o lead de
  * teste embutido na UI, cria uma automação (gatilho "contato novo (webhook)" →
- * ação "Adicionar tag"), liga a automação, dispara um lead real via POST direto
+ * ação "Adicionar etiqueta"), liga a automação, dispara um lead real via POST direto
  * na URL da fonte, drena o event_log, confere a execução na aba Atividade e o
  * lead + tag no Kanban. Fecha conferindo que o AGENT não vê a seção nem
  * consegue acessar a rota.
@@ -185,7 +185,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
         .click();
 
       await ruleSheet.getByRole("combobox").filter({ hasText: "Adicionar ação" }).click();
-      await page.getByRole("option", { name: "Adicionar tag" }).click();
+      await page.getByRole("option", { name: "Adicionar etiqueta" }).click();
       await page.getByPlaceholder("boas-vindas, novo-lead").fill(TAG);
 
       await Promise.all([

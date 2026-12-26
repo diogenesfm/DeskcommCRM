@@ -122,7 +122,7 @@ async function responderLista(
     comando: url.searchParams.get("comando") ?? undefined,
     // O `tag` era o único param que o schema aceitava, o hook serializava e o
     // handler implementava — e que esta linha não lia. A cadeia rompia AQUI, no
-    // meio: `InboxFilters` mostra o select "Filtrar por tag" sempre que a org tem
+    // meio: `InboxFilters` mostra o select "Filtrar por etiqueta" sempre que a org tem
     // vocabulário, o browser manda `?tag=vip`, e a lista voltava inteira, sem erro.
     // Achado por @jmpo, no cabeçalho do teste que ele escreveu no PR #199.
     //
@@ -148,6 +148,9 @@ async function responderLista(
     fixadas: url.searchParams.get("fixadas") ?? undefined,
     gestao: url.searchParams.get("gestao") ?? undefined,
     favoritas: url.searchParams.get("favoritas") ?? undefined,
+    hoje: url.searchParams.get("hoje") ?? undefined,
+    sem_etiqueta: url.searchParams.get("sem_etiqueta") ?? undefined,
+    esperando: url.searchParams.get("esperando") ?? undefined,
     // Categorias de contato: a aba Parceiros pede duas (`getAll`, como `tag`).
     categoria: url.searchParams.getAll("categoria"),
     search: url.searchParams.get("search") ?? undefined,

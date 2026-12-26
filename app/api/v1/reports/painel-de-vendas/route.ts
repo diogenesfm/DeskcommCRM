@@ -59,7 +59,7 @@ const querySchema = z.object({
   // O recorte — o MESMO de `/api/v1/reports/comercial`, com a mesma régua:
   // funil inexistente ou de outra organização não é erro, é recorte vazio.
   pipeline_id: z.uuid({ message: "Funil inválido." }).optional(),
-  tag: z.string().trim().min(1, { message: "Tag inválida." }).max(100, { message: "Tag inválida." }).optional(),
+  tag: z.string().trim().min(1, { message: "Etiqueta inválida." }).max(100, { message: "Etiqueta inválida." }).optional(),
 });
 
 export async function GET(req: NextRequest): Promise<Response> {

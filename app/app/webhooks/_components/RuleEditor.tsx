@@ -115,14 +115,14 @@ export interface CuratedField {
    * O campo guarda uma LISTA (tags). Em lista, `contains` é pertinência — a tag
    * inteira, sem diferenciar caixa (decisão do dono, #956) —, e chamar isso de
    * "contém" na tela promete o que o motor não faz: quem lê "contém Google"
-   * espera pegar `Google Ads`. O rótulo vira "tem a tag" só nesses campos.
+   * espera pegar `Google Ads`. O rótulo vira "tem a etiqueta" só nesses campos.
    */
   lista?: true;
 }
 
 const LEAD_FIELDS: CuratedField[] = [
   { value: "lead.title", label: "Nome do lead", op: "eq" },
-  { value: "lead.tags", label: "Tags do lead", op: "contains", lista: true },
+  { value: "lead.tags", label: "Etiquetas do lead", op: "contains", lista: true },
   // utm_* entram pelo webhook em source_metadata (decisão da rota inbound),
   // não em custom_fields — o path aqui tem que apontar pra onde o dado mora.
   { value: "lead.source_metadata.utm_source", label: "Origem (utm_source)", op: "eq" },
@@ -146,15 +146,15 @@ const STAGE_FIELD: CuratedField = {
 };
 const MESSAGE_FIELDS: CuratedField[] = [
   { value: "event.body_preview", label: "Texto da mensagem", op: "contains" },
-  { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
+  { value: "contact.tags", label: "Etiquetas do contato", op: "contains", lista: true },
 ];
 const CONTACT_FIELDS: CuratedField[] = [
-  { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
+  { value: "contact.tags", label: "Etiquetas do contato", op: "contains", lista: true },
   { value: "contact.name", label: "Nome do contato", op: "contains" },
 ];
 const TAG_ADDED_FIELD: CuratedField = {
   value: "event.added_tags",
-  label: "Tag adicionada",
+  label: "Etiqueta adicionada",
   op: "contains",
   lista: true,
 };
@@ -167,7 +167,7 @@ const TAG_ADDED_FIELD: CuratedField = {
  */
 const AGENDAMENTO_FIELDS: CuratedField[] = [
   { value: "event.event_type_name", label: "Tipo de atendimento", op: "contains" },
-  { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
+  { value: "contact.tags", label: "Etiquetas do contato", op: "contains", lista: true },
 ];
 
 // A etapa de destino lista as etapas de todos os funis, agrupadas
@@ -190,7 +190,7 @@ export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
   // Meta compara com o mesmo texto aqui.
   "message.failed": [
     { value: "event.erro.codigo", label: "Código do erro", op: "eq" },
-    { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
+    { value: "contact.tags", label: "Etiquetas do contato", op: "contains", lista: true },
   ],
   "lead.tag_added": [...LEAD_FIELDS, TAG_ADDED_FIELD],
   "contact.tag_added": [TAG_ADDED_FIELD],
@@ -1060,7 +1060,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                                 rótulo diz o que o motor faz. No modo avançado
                                 (path digitado à mão) não há campo curado, então
                                 o rótulo genérico continua. */}
-                            {t(curated?.lista && op === "contains" ? "tem a tag" : OP_LABELS[op])}
+                            {t(curated?.lista && op === "contains" ? "tem a etiqueta" : OP_LABELS[op])}
                           </SelectItem>
                         ))}
                       </SelectContent>

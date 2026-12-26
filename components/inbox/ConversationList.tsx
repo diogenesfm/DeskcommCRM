@@ -44,11 +44,14 @@ interface Props {
   /**
    * Seleção múltipla (#2484, F1). Quando `onAlternarSelecao` vem, cada linha
    * ganha a caixa de marcação e a lista oferece o "selecionar todas" — sem
-   * ela, a lista é exatamente a que era.
+   * ela, a lista é exatamente a que era. Com ela, tocar na linha MARCA em vez de
+   * abrir: é o modo de seleção, que só liga quando a pessoa pede.
    */
   selecionados?: Set<string>;
   onAlternarSelecao?: (id: string) => void;
   onSelecionarTodosVisiveis?: () => void;
+  /** "Selecionar" do menu do botão direito: liga a seleção com a conversa já marcada. */
+  onIniciarSelecao?: (id: string) => void;
   /**
    * Quem a rota `usable-for-rag` aceita (atendente para cima, ou admin de
    * plataforma fora do suporte). Sem isto a linha mostra o selo e não o
@@ -80,6 +83,7 @@ export function ConversationList({
   selecionados,
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
+  onIniciarSelecao,
   podeMarcarExemplo = false,
   podeAgirNaLinha,
   podeAbrirMenu = false,
@@ -87,8 +91,7 @@ export function ConversationList({
   onMaisAcoes,
   mensagensEncontradas,
 }: Props) {
-  const [menu, setMenu] = useState<({ id: string } & PontoDoMenu) | null>(null);
-  const pedirMenu = useCallback((id: string, x: number, y: number) => setMenu({ id, x, y }), []);
+  const [menu, setMenu] = useState<({ conversa: ConversationWithContact } & PontoDoMenu) | null>(null);
   const t = useT();
   /**
    * As conversas com menção pendente (#2372).
@@ -139,16 +142,27 @@ export function ConversationList({
   //
   // CONVERSAS FIXADAS (melhorias de dez/2026) sobem para o topo do que já veio,
   // na ordem em que foram fixadas (a mais recente em cima). Na Fila não: lá a
-  // ordem É a posição de espera, e mexer nela desnumeraria a fila.
+  // ordem É a posição de espera, e mexer nela desnumeraria a fila. Em "Esperando há
+  // mais tempo" também não: a fixada recente passaria na frente de quem espera.
   const items = useMemo(() => {
     const todas = (q.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[];
-    if (isQueue) return todas;
+    if (isQueue || filters.esperando) return todas;
     const fixadas = todas
       .filter((c) => c.fixada_em)
       .sort((a, b) => (b.fixada_em ?? "").localeCompare(a.fixada_em ?? ""));
     if (fixadas.length === 0) return todas;
     return [...fixadas, ...todas.filter((c) => !c.fixada_em)];
-  }, [q.data, isQueue]);
+  }, [q.data, isQueue, filters.esperando]);
+
+  // O menu guarda a conversa: etiquetar com "Sem etiqueta" ligado a tira da lista, e
+  // o menu sumiria no meio do gesto (e voltaria sozinho ao desligar o filtro).
+  const pedirMenu = useCallback(
+    (id: string, x: number, y: number) => {
+      const conversa = items.find((c) => c.id === id);
+      if (conversa) setMenu({ conversa, x, y });
+    },
+    [items],
+  );
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
   // (not render-time call) — invoking onVisibleChange during render triggers
@@ -352,12 +366,13 @@ export function ConversationList({
         )}
         {items.map((c, i) => {
           const podeAgir = podeAgirNaLinha?.(c.id) ?? true;
+          const alternarSelecao = podeAgir ? onAlternarSelecao : undefined;
           return <ConversationListItem
             key={c.id}
             conversation={c}
             ocultarPrevia={!podeAgir}
             isSelected={c.id === selectedId}
-            onSelect={abrirConversa}
+            onSelect={alternarSelecao ?? abrirConversa}
             mencionado={mencionadas.has(c.id)}
             // Na ordem "Mais recentes" o índice não é a posição na fila: o
             // número "1º" diria que quem acabou de chegar é o próximo a ser atendido.
@@ -367,23 +382,24 @@ export function ConversationList({
             mostrarAutomatico={mostrarAutomatico}
             automaticoDaOrg={automaticoDaOrg.data}
             selecionado={selecionados?.has(c.id)}
-            onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
+            mostrarEspera={filters.esperando}
+            onAlternarSelecao={alternarSelecao}
             onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
             onPedirMenu={podeAgir && podeAbrirMenu ? pedirMenu : undefined}
           />;
         })}
         {menu &&
           (() => {
-            const alvo = items.find((c) => c.id === menu.id);
-            if (!alvo) return null;
+            const alvo = items.find((c) => c.id === menu.conversa.id) ?? menu.conversa;
             return (
               <MenuDaConversaNaLista
-                key={`${menu.id}:${menu.x}:${menu.y}`}
+                key={`${alvo.id}:${menu.x}:${menu.y}`}
                 conversation={alvo}
                 ponto={{ x: menu.x, y: menu.y }}
-                estaAberta={menu.id === selectedId}
+                estaAberta={alvo.id === selectedId}
                 onFechar={() => setMenu(null)}
                 onFecharConversa={onFecharConversa}
+                onSelecionar={onAlternarSelecao ? undefined : onIniciarSelecao}
                 onMaisAcoes={
                   onMaisAcoes
                     ? (id) => {

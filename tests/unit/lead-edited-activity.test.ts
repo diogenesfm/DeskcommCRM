@@ -22,7 +22,7 @@ describe("a edição humana na timeline", () => {
     expect(listaLegivel(["value_cents"])).toBe("o valor");
     expect(listaLegivel(["title", "value_cents"])).toBe("o título e o valor");
     expect(listaLegivel(["title", "tags", "owner_user_id"])).toBe(
-      "o título, as tags e o responsável",
+      "o título, as etiquetas e o responsável",
     );
   });
 

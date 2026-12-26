@@ -597,7 +597,7 @@ export function NewLeadDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="tagsRaw">{t("Tags (separadas por vírgula)")}</Label>
+            <Label htmlFor="tagsRaw">{t("Etiquetas (separadas por vírgula)")}</Label>
             <Input
               id="tagsRaw"
               placeholder="vip, recompra"

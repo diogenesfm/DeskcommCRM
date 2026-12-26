@@ -350,7 +350,7 @@
         {
           "id": "p1",
           "titulo": "A aba Por etiqueta",
-          "texto": "A aba \"Por etiqueta\" mostra quais assuntos mais ocuparam o atendimento. Ela conta as etiquetas postas nas conversas (as \"Tags da conversa\" da Inbox), nas conversas que começaram no período. Uma conversa com duas etiquetas conta nas duas linhas. Por isso, no alto, o total aparece em \"etiquetagens\", e não em conversas.",
+          "texto": "A aba \"Por etiqueta\" mostra quais assuntos mais ocuparam o atendimento. Ela conta as etiquetas postas nas conversas (as \"Etiquetas da conversa\" da Inbox), nas conversas que começaram no período. Uma conversa com duas etiquetas conta nas duas linhas. Por isso, no alto, o total aparece em \"etiquetagens\", e não em conversas.",
           "dica": "Esta aba tem o seu próprio botão de período, com as mesmas opções de 7, 30 e 90 dias.",
           "rota": "/app/activities",
           "antes": [
@@ -428,7 +428,7 @@
         {
           "id": "p3",
           "titulo": "Ir direto às conversas do assunto",
-          "texto": "Clique no nome de uma etiqueta para abrir a Inbox já filtrada por ela, na aba \"Todas\". No filtro de etiquetas aparece a etiqueta escolhida. Atenção: a Inbox mostra as conversas com aquela etiqueta de qualquer data, e também as conversas de clientes que têm a etiqueta na ficha do cliente. Por isso podem aparecer mais conversas do que o número da tabela: aqui, \"convenio\" tinha 2 na tabela e a Inbox mostra 4. Na lista, a etiqueta que aparece embaixo do nome é a da ficha do cliente. A etiqueta posta só na conversa não aparece ali: abra a conversa para vê-la em \"Tags da conversa\".",
+          "texto": "Clique no nome de uma etiqueta para abrir a Inbox já filtrada por ela, na aba \"Todas\". No filtro de etiquetas aparece a etiqueta escolhida. Atenção: a Inbox mostra as conversas com aquela etiqueta de qualquer data, e também as conversas de clientes que têm a etiqueta na ficha do cliente. Por isso podem aparecer mais conversas do que o número da tabela: aqui, \"convenio\" tinha 2 na tabela e a Inbox mostra 4. Na lista, a etiqueta que aparece embaixo do nome é a da ficha do cliente. A etiqueta posta só na conversa não aparece ali: abra a conversa para vê-la em \"Etiquetas da conversa\".",
           "antes": [
             {
               "acao": "click",
@@ -442,7 +442,7 @@
               "acao": "aguardar",
               "alvo": {
                 "role": "button",
-                "nome": "Filtrar por tag",
+                "nome": "Filtrar por etiqueta",
                 "exato": true
               }
             },
@@ -455,7 +455,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Filtrar por tag",
+                "nome": "Filtrar por etiqueta",
                 "exato": true
               },
               "rotulo": "Filtrado por convenio",

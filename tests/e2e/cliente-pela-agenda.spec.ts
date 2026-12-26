@@ -114,13 +114,13 @@ function linhaDoContato(page: Page) {
 }
 
 /**
- * A célula "Tags" da linha do contato, achada pelo CABEÇALHO e não por posição
+ * A célula "Etiquetas" da linha do contato, achada pelo CABEÇALHO e não por posição
  * fixa: uma coluna nova antes dela não pode fazer a asserção olhar outra célula
  * e passar vazia.
  */
 async function celulaDeTags(page: Page) {
   const cabecalhos = (await page.getByRole("columnheader").allInnerTexts()).map((c) => c.trim());
-  const indice = cabecalhos.indexOf("Tags");
+  const indice = cabecalhos.indexOf("Etiquetas");
   expect(indice, `a lista de Contatos perdeu a coluna Tags: ${JSON.stringify(cabecalhos)}`).toBeGreaterThan(-1);
   return linhaDoContato(page).getByRole("cell").nth(indice);
 }
@@ -226,12 +226,12 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   // ── 4 · ligada: selo, filtro, ficha e funil ─────────────────────────────
   await page.goto("/app/contacts");
   await expect(linhaDoContato(page).getByText("Cliente", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: /^Tag:/ }).click();
+  await page.getByRole("button", { name: /^Etiqueta:/ }).click();
   // Checkbox (#1274): marca e NÃO fecha o menu; fecha-se para o gatilho sair
   // do aria-hidden que o Radix põe no resto da página.
   await page.getByRole("menuitemcheckbox", { name: "cliente", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Tag: cliente" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Etiqueta: cliente" })).toBeVisible();
   await expect(linhaDoContato(page)).toBeVisible({ timeout: 30_000 });
   await evidencia(page, info, "5-contatos-filtro-cliente");
 

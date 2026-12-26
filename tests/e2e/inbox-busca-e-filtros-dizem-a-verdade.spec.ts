@@ -219,9 +219,9 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
         organization_id: org, user_id: usuario.id, role: "admin", accepted_at: new Date().toISOString(),
       });
       expect(vinculo.error).toBeNull();
-      // Após excluir o escolhido, ainda ficam dois números. Com apenas um,
-      // o seletor some por contrato quando a pessoa limpa o filtro removido.
-      for (const reserva of [0, 1, 2]) {
+      // Após excluir o escolhido, ainda ficam quatro números: com 2 ou 3 a troca
+      // é por botões, e com um só ela some quando a pessoa limpa o filtro.
+      for (const reserva of [0, 1, 2, 3, 4]) {
         const nome = `Número ${letra}${reserva ? ` reserva ${reserva}` : ""} ${sufixo}`;
         const id = await inserir("channel_sessions", {
           organization_id: org, display_name: nome, waha_session_name: `filtros-${randomUUID()}`,

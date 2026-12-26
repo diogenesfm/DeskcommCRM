@@ -15,7 +15,7 @@
  *  · Inbox: marca uma conversa pelo editor da CONVERSA e outra pelo do
  *    CONTATO; o seletor oferece os dois (a união dos vocabulários) e cada
  *    marcador filtra até a conversa certa, sem trazer a outra nem a neutra.
- *  · Funil: marca o contato em "Tags do contato" e a conversa em "Tags da
+ *  · Funil: marca o contato em "Etiquetas do contato" e a conversa em "Tags da
  *    conversa", no Inbox; no quadro, os DOIS marcadores aparecem no seletor e
  *    cada um filtra até o card (a conversa entrou no filtro por decisão do
  *    dono, doc 40, 19/09 — este caso dizia o contrário até então). Controle
@@ -209,15 +209,15 @@ test.describe("filtro por marcador, pela tela", () => {
     await page.getByRole("tab", { name: /^Todas/ }).click();
 
     // 1. Caixa da CONVERSA, pelo editor da conversa.
-    await marcar(page, "Adicionar tag à conversa", `/conversations/${a.conversa}`, tagDaConversa);
+    await marcar(page, "Adicionar etiqueta à conversa", `/conversations/${a.conversa}`, tagDaConversa);
 
     // 2. Caixa do CONTATO, noutra conversa — sem recarregar.
     await irPelaLista(page, nomeContato, b.conversa);
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
-    await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
+    await page.getByRole("button", { name: "Etiquetas do contato", exact: true }).click();
+    await marcar(page, "Adicionar etiqueta ao contato", "/contacts/", tagDoContato);
 
     // 3. O seletor oferece a UNIÃO dos dois vocabulários.
-    const seletor = page.getByRole("button", { name: "Filtrar por tag" });
+    const seletor = page.getByRole("button", { name: "Filtrar por etiqueta" });
     await seletor.click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
       timeout: 30_000,
@@ -380,15 +380,15 @@ test.describe("filtro por marcador, pela tela", () => {
     await page.getByRole("tab", { name: /^Todas/ }).click();
 
     // 1. Caixa da CONVERSA, pelo editor da conversa.
-    await marcar(page, "Adicionar tag à conversa", `/conversations/${a.conversa}`, tagDaConversa);
+    await marcar(page, "Adicionar etiqueta à conversa", `/conversations/${a.conversa}`, tagDaConversa);
 
     // 2. Caixa do CONTATO, noutra conversa — sem recarregar.
     await irPelaLista(page, nomeContato, b.conversa);
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
-    await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
+    await page.getByRole("button", { name: "Etiquetas do contato", exact: true }).click();
+    await marcar(page, "Adicionar etiqueta ao contato", "/contacts/", tagDoContato);
 
     // 3. O seletor oferece a UNIÃO dos dois vocabulários.
-    const seletor = page.getByRole("button", { name: "Filtrar por tag" });
+    const seletor = page.getByRole("button", { name: "Filtrar por etiqueta" });
     await seletor.click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
       timeout: 30_000,
@@ -502,18 +502,18 @@ test.describe("filtro por marcador, pela tela", () => {
       });
     }
 
-    // Marca pelo Inbox: a PESSOA em "Tags do contato", e a CONVERSA à parte.
+    // Marca pelo Inbox: a PESSOA em "Etiquetas do contato", e a CONVERSA à parte.
     await login(page, c.users.manager!.email, c.password);
     await abreConversa(page, alvo.conversa);
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
-    await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
-    await marcar(page, "Adicionar tag à conversa", `/conversations/${alvo.conversa}`, soNaConversa);
+    await page.getByRole("button", { name: "Etiquetas do contato", exact: true }).click();
+    await marcar(page, "Adicionar etiqueta ao contato", "/contacts/", tagDoContato);
+    await marcar(page, "Adicionar etiqueta à conversa", `/conversations/${alvo.conversa}`, soNaConversa);
 
     // O quadro, com os dois cards.
     await abreQuadro(page, funil, cardMarcado);
     await expect(page.getByRole("group", { name: `Negócio: ${cardNeutro}` })).toBeVisible();
 
-    await page.getByRole("button", { name: "Tag: todas" }).click();
+    await page.getByRole("button", { name: "Etiqueta: todas" }).click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true })).toBeVisible({
       timeout: 30_000,
     });
@@ -550,7 +550,7 @@ test.describe("filtro por marcador, pela tela", () => {
         if (!String(erro).includes("Route is already handled")) throw erro;
       });
     });
-    await page.getByRole("button", { name: `Tag: ${tagDoContato}`, exact: true }).click();
+    await page.getByRole("button", { name: `Etiqueta: ${tagDoContato}`, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: soNaConversa, exact: true }).click();
     await page.keyboard.press("Escape");
@@ -563,7 +563,7 @@ test.describe("filtro por marcador, pela tela", () => {
     // o RSC respondido, então nenhuma rota atrasada fica em voo depois daqui.
     await expect(page).toHaveURL(new RegExp(`\\?tag=${soNaConversa}$`), { timeout: 30_000 });
     await page.unroute(rscDoFunil);
-    await expect(page.getByRole("button", { name: `Tag: ${soNaConversa}`, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Etiqueta: ${soNaConversa}`, exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: `Negócio: ${cardMarcado}` })).toBeVisible();
     await expect(page.getByRole("group", { name: `Negócio: ${cardNeutro}` })).toHaveCount(0);
     await captura(page, "filtro-tela-06-quadro-filtrado-pela-conversa");

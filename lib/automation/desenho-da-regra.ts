@@ -223,7 +223,7 @@ export const PROBLEMA_DO_CAMPO: Record<string, string> = {
   template: "Escreva a mensagem.",
   agent_id: "Escolha o agente que escreve.",
   instruction: "Diga o que a IA deve fazer com os dados.",
-  tags: "Escreva de 1 a 10 tags, cada uma com até 60 caracteres.",
+  tags: "Escreva de 1 a 10 etiquetas, cada uma com até 60 caracteres.",
   user_id: "Escolha o atendente.",
   fila: "Monte a fila do rodízio com pelo menos uma pessoa, sem repetir ninguém.",
   modo: MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR,

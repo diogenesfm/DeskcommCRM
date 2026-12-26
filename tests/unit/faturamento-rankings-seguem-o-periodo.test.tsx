@@ -103,7 +103,7 @@ describe("faturamento — os rankings de negócios ganhos seguem o período da t
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText("Tags que mais vendem")).toBeTruthy();
+    expect(await screen.findByText("Etiquetas que mais vendem")).toBeTruthy();
     expect(screen.getByText("Clientes que mais compram")).toBeTruthy();
     // A tag aparece no ranking (botão que filtra) e também no seletor de tag do recorte.
     expect(screen.getByRole("button", { name: "plano" })).toBeTruthy();

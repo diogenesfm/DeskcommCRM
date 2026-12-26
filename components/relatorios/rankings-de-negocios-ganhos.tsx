@@ -122,7 +122,7 @@ export function RankingsDeNegociosGanhos({
               painel de vendas, acima estão os cartões dos MESMOS negócios —
               a frase do Faturamento ali diria o contrário do que a tela mostra. */}
           {controlado
-            ? t("As vendas do período, por tag, cliente e funil, com o mesmo recorte dos cartões.")
+            ? t("As vendas do período, por etiqueta, cliente e funil, com o mesmo recorte dos cartões.")
             : t(
                 "Estes blocos somam os negócios marcados como ganhos no período — não as comandas dos números acima.",
               )}
@@ -188,14 +188,14 @@ export function RankingsDeNegociosGanhos({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Tag")}
+            {t("Etiqueta")}
             <select
               value={tag}
               data-testid="recorte-tag"
               onChange={(e) => setTag(e.target.value)}
               className={CLASSE_DO_SELETOR}
             >
-              <option value="">{t("Todas as tags")}</option>
+              <option value="">{t("Todas as etiquetas")}</option>
               {relatorio.opcoes.tags.map((opcao) => (
                 <option key={opcao} value={opcao}>
                   {opcao}
@@ -222,25 +222,25 @@ export function RankingsDeNegociosGanhos({
 
       {relatorio.negocios_ganhos === 0 ? (
         <p className="text-sm text-text-muted" data-testid="recorte-vazio">
-          {t("Nenhum negócio ganho neste recorte. Troque o funil ou a tag.")}
+          {t("Nenhum negócio ganho neste recorte. Troque o funil ou a etiqueta.")}
         </p>
       ) : (
         <>
           <div className="grid gap-6 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">{t("Tags que mais vendem")}</CardTitle>
+                <CardTitle className="text-base">{t("Etiquetas que mais vendem")}</CardTitle>
               </CardHeader>
               <CardContent>
                 {relatorio.tags.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    {t("Nenhum negócio ganho no período tem tag.")}
+                    {t("Nenhum negócio ganho no período tem etiqueta.")}
                   </p>
                 ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{t("Tag")}</TableHead>
+                        <TableHead>{t("Etiqueta")}</TableHead>
                         <TableHead className="text-right">{t("Negócios")}</TableHead>
                         <TableHead className="text-right">{t("Valor")}</TableHead>
                       </TableRow>
@@ -251,7 +251,7 @@ export function RankingsDeNegociosGanhos({
                           <TableCell className={CELULA_DE_NOME}>
                             <button
                               type="button"
-                              title={t("Ver as vendas desta tag")}
+                              title={t("Ver as vendas desta etiqueta")}
                               onClick={() => setTag(linha.tag)}
                               className="block max-w-full truncate text-left underline-offset-2 hover:underline"
                             >
@@ -357,7 +357,7 @@ export function RankingsDeNegociosGanhos({
                     <TableHead>{t("Cliente")}</TableHead>
                     <TableHead>{t("Negócio")}</TableHead>
                     <TableHead>{t("Funil")}</TableHead>
-                    <TableHead>{t("Tags")}</TableHead>
+                    <TableHead>{t("Etiquetas")}</TableHead>
                     <TableHead className="text-right">{t("Valor")}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -428,7 +428,7 @@ function avisosDoRelatorio(
       `${relatorio.excluidos.sem_data_de_ganho} ${t("negócio(s) ganho(s) sem data de fechamento não entram em nenhum recorte de período.")}`,
     );
     if (relatorio.filtro.tag !== null) {
-      avisos.push(t("Essa contagem respeita o funil escolhido, mas não a tag."));
+      avisos.push(t("Essa contagem respeita o funil escolhido, mas não a etiqueta."));
     }
   }
   if (relatorio.negocios_sem_contato > 0) {

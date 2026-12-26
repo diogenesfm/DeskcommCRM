@@ -312,7 +312,7 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
                 nunca o perfil do contato (`lib/types/leads.ts`). Ele grava na
                 hora, como no Inbox; por isso este formulário não carrega mais
                 o campo de texto livre que substituía a lista inteira. */}
-            <p className="text-sm font-medium">{t("Tags do negócio")}</p>
+            <p className="text-sm font-medium">{t("Etiquetas do negócio")}</p>
             <ContactTagsEditor
               entityType="lead"
               entityId={lead.id}

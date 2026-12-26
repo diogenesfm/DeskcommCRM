@@ -5,7 +5,7 @@
  *
  * A cadeia do filtro por tag existia inteira e rompia num ponto só, no meio:
  *
- *   `components/inbox/InboxFilters.tsx`       mostra o select "Filtrar por tag"
+ *   `components/inbox/InboxFilters.tsx`       mostra o select "Filtrar por etiqueta"
  *   `hooks/inbox/useConversationsRealtime.ts` faz `qs.set("tag", filters.tag)`
  *   `app/api/v1/conversations/route.ts`       lia 6 params — e `tag` NÃO era um deles
  *   `app/api/v1/conversations/_handler.ts`    `if (q.tag) query.contains("tags", [q.tag])`

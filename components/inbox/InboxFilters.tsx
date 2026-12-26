@@ -2,6 +2,7 @@
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  CalendarBlank,
   CaretDown,
   CaretLeft,
   CaretRight,
@@ -155,6 +156,10 @@ export interface InboxFiltersValue {
   onlyGestao?: boolean;
   /** Só as favoritas de quem olha (menu do botão direito): manda `favoritas=true`. */
   onlyFavoritas?: boolean;
+  /** Só as que tiveram mensagem hoje (desde a 0h de Brasília): manda `hoje=true`. */
+  onlyHoje?: boolean;
+  /** Só as que não têm etiqueta (nem na conversa, nem no contato): manda `sem_etiqueta=true`. */
+  semEtiqueta?: boolean;
   /**
    * Só as conversas deste atendente (id do usuário). Filtro de GERENTE para cima;
    * ausente = todas. A aba Minhas já é "as minhas", então ali ele não vale.
@@ -256,9 +261,11 @@ interface Props {
   abasIniciais?: AbaDaPessoa[];
   /** O botão de começar conversa, ao lado da busca. Vem pronto do `InboxLayout`. */
   acao?: ReactNode;
+  /** Liga a seleção em lote. Ausente = quem olha não age em lote, e o item não existe. */
+  onSelecionar?: () => void;
 }
 
-export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasIniciais, acao }: Props) {
+export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasIniciais, acao, onSelecionar }: Props) {
   const t = useT();
   const [abasDaPessoa, setAbasDaPessoa] = useState<AbaDaPessoa[]>(() => abasIniciais ?? abasPadrao());
   const [organizandoAbas, setOrganizandoAbas] = useState(false);
@@ -372,6 +379,8 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     tagMode: value.tagMode,
     channel_session_id: value.channel_session_id,
     sector_id: value.sector_id,
+    hoje: value.onlyHoje,
+    sem_etiqueta: value.semEtiqueta,
   });
 
   /**
@@ -460,6 +469,8 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     tagMode: value.tagMode,
     channel_session_id: value.channel_session_id,
     sector_id: value.sector_id,
+    hoje: value.onlyHoje,
+    sem_etiqueta: value.semEtiqueta,
   });
   const naoLidasFor: Partial<Record<InboxTab, number>> = {
     unassigned: value.onlyUnread ? (naoLidas?.fila ?? naoLidas?.unassigned) : countFor.unassigned,
@@ -503,6 +514,11 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     !channels.some((c) => c.id === value.channel_session_id);
   // Alternador só aparece com 2+ números — com um só não há o que alternar.
   const showChannelSwitch = (channels?.length ?? 0) >= 2 || filtroForaDaLista;
+  // Com 2 ou 3 números, botões: trocar de número é um toque. Com 4 ou mais eles
+  // ocupariam a coluna inteira, e com o filtro num número removido só a lista tem
+  // como mostrar que há filtro ("Número removido").
+  const numerosEmBotoes =
+    showChannelSwitch && !filtroForaDaLista && channels != null && channels.length <= 3 ? channels : null;
   /**
    * O SELETOR NÃO PODE SUMIR DEBAIXO DO MENU ABERTO — NEM COM O FILTRO
    * APLICADO (#1336).
@@ -581,7 +597,10 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
   const etiquetasForaDoVocabulario = etiquetas.filter((tag) => !vocabularioDoSeletor.includes(tag));
   const [menuDeEtiquetaAberto, setMenuDeEtiquetaAberto] = useState(false);
   const mostrarSeletorDeTag =
-    estadoDoVocabulario !== "vazio" || etiquetas.length > 0 || menuDeEtiquetaAberto;
+    estadoDoVocabulario !== "vazio" ||
+    etiquetas.length > 0 ||
+    value.semEtiqueta === true ||
+    menuDeEtiquetaAberto;
   // O menu não fecha a cada clique: quem escolhe duas etiquetas não pode ter de
   // reabrir o menu entre a primeira e a segunda, e o `DropdownMenuCheckboxItem`
   // é o item que NÃO fecha (o `Select` de hoje fecha). A regra é do componente,
@@ -618,6 +637,8 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     onChange({
       ...value,
       tag: proximas.length === 0 ? undefined : proximas,
+      // Etiqueta escolhida e "Sem etiqueta" se contradizem: uma desliga a outra.
+      semEtiqueta: undefined,
       // O `modo` só faz sentido com DUAS: ao voltar para uma etiqueta só, ele
       // sai, porque `?tag=vip&modo=ou` é um link que não significa nada e
       // polui a URL (e a chave de cache do react-query) à toa.
@@ -712,13 +733,63 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
         {/* Os filtros rápidos têm linha própria: dividindo a da busca, sobravam
             menos de 100px para digitar numa coluna de 272px. Botão pressionável
             em vez de Switch, com ícone e rótulo. */}
-        <div className="flex flex-wrap items-center gap-2">
+        {numerosEmBotoes && (
+          <div
+            role="group"
+            aria-label={t("Filtrar por número de WhatsApp")}
+            data-testid="numeros-em-botoes"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {[{ id: undefined, rotulo: t("Todos") }, ...numerosEmBotoes.map((c) => ({ id: c.id, rotulo: channelLabel(c) }))].map(
+              ({ id, rotulo }) => {
+                const escolhido = value.channel_session_id === id;
+                return (
+                  <button
+                    key={id ?? "todos"}
+                    type="button"
+                    aria-pressed={escolhido}
+                    title={rotulo}
+                    onClick={() => onChange({ ...value, channel_session_id: id })}
+                    className={cn(
+                      "inline-flex h-8 min-w-0 max-w-full items-center rounded-full border px-3 text-xs font-medium transition-colors",
+                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                      escolhido
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+                    )}
+                  >
+                    <span className="truncate">{rotulo}</span>
+                  </button>
+                );
+              },
+            )}
+          </div>
+        )}
+        {/* `px-2`/`gap-1.5`: os cinco cabem em duas linhas na coluna mais estreita (272 px). */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={value.onlyHoje ?? false}
+            onClick={() => onChange({ ...value, onlyHoje: !value.onlyHoje })}
+            data-testid="filtro-hoje"
+            title={t("Só as conversas com mensagem recebida ou enviada hoje")}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              value.onlyHoje
+                ? "border-accent bg-accent text-accent-foreground"
+                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+            )}
+          >
+            <CalendarBlank size={14} weight={value.onlyHoje ? "fill" : "regular"} aria-hidden />
+            {t("Hoje")}
+          </button>
           <button
             type="button"
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyUnread
                 ? "border-accent bg-accent text-accent-foreground"
@@ -736,7 +807,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             aria-pressed={value.onlyGroups ?? false}
             onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGroups
                 ? "border-accent bg-accent text-accent-foreground"
@@ -752,7 +823,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             onClick={() => onChange({ ...value, onlyGestao: !value.onlyGestao })}
             data-testid="filtro-grupos-de-gestao"
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGestao
                 ? "border-accent bg-accent text-accent-foreground"
@@ -769,7 +840,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             data-testid="filtro-favoritas"
             title={t("Só as conversas que você marcou como favoritas")}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyFavoritas
                 ? "border-accent bg-accent text-accent-foreground"
@@ -781,9 +852,9 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           </button>
         </div>
 
-        {(showChannelSwitch || mostrarSeletorDeTag || mostrarSeletorDeAtendente) && (
+        {((showChannelSwitch && !numerosEmBotoes) || mostrarSeletorDeTag || mostrarSeletorDeAtendente) && (
           <div className="flex gap-2">
-            {showChannelSwitch && (
+            {showChannelSwitch && !numerosEmBotoes && (
               <Select
                 value={value.channel_session_id ?? "all"}
                 onValueChange={(v) =>
@@ -835,7 +906,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   `DropdownMenuCheckboxItem` marca e NÃO fecha, que é a
                   diferença entre um filtro de duas etiquetas e um formulário.
 
-                  O gatilho continua com `aria-label="Filtrar por tag"` e a MESMA
+                  O gatilho continua com `aria-label="Filtrar por etiqueta"` e a MESMA
                   aparência de cápsula, porque quem procura este controle no
                   Inbox (e o teste `inbox-filtro-de-tag-nao-desmonta`, que
                   vigia a desmontagem) não pode ver o filtro mudar de figura.
@@ -846,9 +917,9 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                     className={cn(
                       "h-8 min-w-0 flex-1 truncate rounded-full border border-transparent bg-surface-elevated px-3 text-left text-xs shadow-none",
                       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                      etiquetas.length > 0 && "border-accent bg-accent-soft text-accent",
+                      (etiquetas.length > 0 || value.semEtiqueta) && "border-accent bg-accent-soft text-accent",
                     )}
-                    aria-label={t("Filtrar por tag")}
+                    aria-label={t("Filtrar por etiqueta")}
                   >
                     {etiquetas.length > 0 ? (
                       <span className="inline-flex items-center gap-1">
@@ -865,14 +936,14 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                     ) : (
                       <span className="flex min-w-0 items-center gap-1.5">
                         <Tag size={14} className="shrink-0" aria-hidden />
-                        <span className="min-w-0 truncate">{t("Todas as tags")}</span>
+                        <span className="min-w-0 truncate">{value.semEtiqueta ? t("Sem etiqueta") : t("Todas as etiquetas")}</span>
                         <CaretDown size={12} className="ml-auto shrink-0 opacity-50" aria-hidden />
                       </span>
                     )}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-64">
-                  <DropdownMenuLabel>{t("Todas as tags")}</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("Todas as etiquetas")}</DropdownMenuLabel>
                   {/* ESTADO (a): enquanto o vocabulário não chegou, o menu diz
                       que está carregando em vez de parecer uma lista vazia.
                       `status`, e não `alert`: não é erro, é espera. */}
@@ -885,7 +956,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                     A BUSCA (#2498): filtra o vocabulário que já está aqui dentro,
                     sem tocar em `value` — ver o comentário junto de
                     `opcoesVisiveis`. Ela fica ACIMA dos itens de propósito: o
-                    "Todas as tags" (que limpa o filtro) e o E/OU continuam
+                    "Todas as etiquetas" (que limpa o filtro) e o E/OU continuam
                     alcançáveis mesmo com a lista toda filtrada, que é quando mais
                     se precisa deles.
                   */}
@@ -909,10 +980,27 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                     </div>
                   )}
                   <DropdownMenuItem
-                    onClick={() => onChange({ ...value, tag: undefined, tagMode: undefined })}
+                    onClick={() =>
+                      onChange({ ...value, tag: undefined, tagMode: undefined, semEtiqueta: undefined })
+                    }
                   >
-                    {t("Todas as tags")}
+                    {t("Todas as etiquetas")}
                   </DropdownMenuItem>
+                  <DropdownMenuCheckboxItem
+                    checked={value.semEtiqueta === true}
+                    data-testid="filtro-sem-etiqueta"
+                    onCheckedChange={(marcado) =>
+                      onChange({
+                        ...value,
+                        tag: undefined,
+                        tagMode: undefined,
+                        semEtiqueta: marcado ? true : undefined,
+                      })
+                    }
+                    onSelect={(e) => e.preventDefault()}
+                  >
+                    {t("Sem etiqueta")}
+                  </DropdownMenuCheckboxItem>
                   {/*
                     O E/OU só aparece havendo DUAS etiquetas. Com uma só o parâmetro
                     não muda o resultado, e um botão que não muda nada é um
@@ -1201,6 +1289,15 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
                 </>
+              )}
+              {onSelecionar && (
+                <DropdownMenuItem
+                  className="text-xs"
+                  data-testid="menu-das-abas-selecionar"
+                  onSelect={onSelecionar}
+                >
+                  {t("Selecionar conversas")}
+                </DropdownMenuItem>
               )}
               <DropdownMenuItem className="text-xs" onSelect={() => setOrganizandoAbas(true)}>
                 {t("Personalizar abas…")}

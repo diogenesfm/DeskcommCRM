@@ -22,7 +22,8 @@ import type { Conversation } from "@/lib/types/messaging";
 import { normalizarTermoDeBusca, termoSemAcento, termoSeguroParaOr } from "@/lib/inbox/termo-de-busca";
 import { ORDEM_DA_ESPERA, ehAFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
 import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
-import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
+import { aplicarMarcadores, aplicarSemEtiqueta } from "@/lib/inbox/marcador-da-conversa";
+import { soComMensagemDeHoje } from "@/lib/inbox/mensagem-de-hoje";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
 import {
   atorDeServico,
@@ -246,21 +247,25 @@ export async function listConversationsHandler(
   // lista continuaria populada, só que ordenada por atividade recente, e quem
   // espera desde ontem afundaria embaixo de quem escreveu agora.
   const isQueue = ehAFila(q);
+  // "Esperando há mais tempo" na aba Todas: a mesma régua de espera da Fila, mas
+  // com ou sem responsável.
+  const esperaForaDaFila = !isQueue && q.esperando === "true";
+  const porEspera = isQueue || esperaForaDaFila;
   // A régua da Fila não se escreve aqui: vem de `ORDEM_DA_ESPERA`, a mesma que
   // numera a posição da linha na tela e o número que o cliente ouve. Enquanto
   // cada lugar tinha a sua cópia, trocar uma só fazia a lista ordenar por uma
   // pergunta e a posição responder outra — sem sintoma nenhum, porque as duas
   // telas continuam populadas e plausíveis.
-  const sortCol = isQueue ? ORDEM_DA_ESPERA.coluna : "last_message_at";
+  const sortCol = porEspera ? ORDEM_DA_ESPERA.coluna : "last_message_at";
   // `ordem_fila=recentes`: a MESMA coluna de espera, ao contrário — quem chegou
   // agora em cima. O cursor acompanha pelo `asc` (gt/lt), sem régua nova.
   const filaPelasRecentes = isQueue && q.ordem_fila === "recentes";
-  const ordem = isQueue
+  const ordem = porEspera
     ? filaPelasRecentes
       ? ({ ascending: false, nullsFirst: false } as const)
       : ORDEM_DA_ESPERA.opcoes
     : ({ ascending: false, nullsFirst: false } as const);
-  const asc = isQueue && !filaPelasRecentes;
+  const asc = porEspera && !filaPelasRecentes;
 
   let query = supabase
     .from("conversations")
@@ -328,11 +333,13 @@ export async function listConversationsHandler(
   // pelo celular fora do CRM, não está esperando ninguém (migration 9636). Vale
   // para as duas portas da Fila (`comando` e o legado `assigned_to=unassigned`),
   // pela mesma régua do contador e da posição (`soQuemAguardaResposta`).
-  if (isQueue) query = soQuemAguardaResposta(query, { grupos: q.is_group === "true" });
+  if (porEspera) query = soQuemAguardaResposta(query, { grupos: q.is_group === "true" });
   // Depois do `status` de propósito: pedir um status terminal E `exclude_finished`
   // é contradição, e a resposta certa para uma contradição é lista vazia — não
   // um dos dois lados escolhido em silêncio.
-  if (q.exclude_finished) {
+  // Fechar não apaga `awaiting_since`: sem o corte, a espera fora da Fila começaria
+  // por atendimento já encerrado, que não espera ninguém.
+  if (q.exclude_finished || esperaForaDaFila) {
     query = query.not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`);
   }
   if (q.closed_since) query = query.gte("service_closed_at", q.closed_since);
@@ -408,6 +415,8 @@ export async function listConversationsHandler(
   // aqui com a lista inteira faria o TypeScript aceitar e o filtro casar o
   // ARRAY como se fosse um marcador só — lista vazia, sem erro.
   if (q.tag) query = aplicarMarcadores(query, q.tag, q.modo);
+  if (q.sem_etiqueta === "true") query = aplicarSemEtiqueta(query);
+  if (q.hoje === "true") query = soComMensagemDeHoje(query);
 
   // No BANCO, e não em memória: filtrar depois de paginar devolveria páginas curtas —
   // e, quando a página inteira estivesse lida, uma lista vazia que a tela apresentava

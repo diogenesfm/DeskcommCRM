@@ -226,6 +226,8 @@ test.describe("Inbox — a conversa selecionada é legível no tema escuro", () 
 
     // ABERTA E MARCADA NO LOTE: o wrapper da linha pinta o `accent-soft`; se o
     // botão também pintasse, a camada translúcida somava (prévia a 3,2:1).
+    await page.getByTestId("menu-das-abas").click();
+    await page.getByTestId("menu-das-abas-selecionar").click();
     const caixa = page.getByTestId(`selecao-em-lote-${conversaId}`);
     await caixa.click();
     await expect(caixa).toHaveAttribute("aria-checked", "true");

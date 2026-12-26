@@ -141,10 +141,10 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
   const marcadoresEscolhidos = marcadoresDoFiltro(filters.tag);
   const tagLabel =
     marcadoresEscolhidos.length === 0
-      ? t("Tag: todas")
+      ? t("Etiqueta: todas")
       : marcadoresEscolhidos.length === 1
-        ? `${t("Tag")}: ${marcadoresEscolhidos[0]}`
-        : `${t("Tag")}: ${marcadoresEscolhidos[0]} +${marcadoresEscolhidos.length - 1}`;
+        ? `${t("Etiqueta")}: ${marcadoresEscolhidos[0]}`
+        : `${t("Etiqueta")}: ${marcadoresEscolhidos[0]} +${marcadoresEscolhidos.length - 1}`;
   const alternaEtiqueta = (tag: string) => {
     const escolhida = marcadoresEscolhidos.includes(tag);
     const proximas = escolhida

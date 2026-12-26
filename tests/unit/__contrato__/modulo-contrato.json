@@ -1221,7 +1221,7 @@
         {
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
-          "hash": "95ec8276fb0a7b85"
+          "hash": "b525f7afa30577b5"
         }
       ],
       "resposta": []
@@ -1836,7 +1836,7 @@
         {
           "nome": "querySchema",
           "origem": "local",
-          "hash": "6794a296ab4a1e35"
+          "hash": "e82c63cfdd0994a4"
         }
       ],
       "resposta": []
@@ -1856,7 +1856,7 @@
         {
           "nome": "querySchema",
           "origem": "local",
-          "hash": "7ab3a0cdc9f09a29"
+          "hash": "513603afe9b2e3ea"
         }
       ],
       "resposta": []

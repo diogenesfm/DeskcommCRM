@@ -349,7 +349,7 @@ export function PainelDasCondicoes({
           {linhas.map((linha, i) => {
             // O mesmo rótulo do formulário e do cartão — nunca a chave técnica do campo.
             const curado = campos.find((c) => c.value === linha.field);
-            const operador = t(curado?.lista && linha.op === "contains" ? "tem a tag" : OP_LABELS[linha.op]);
+            const operador = t(curado?.lista && linha.op === "contains" ? "tem a etiqueta" : OP_LABELS[linha.op]);
             // Condição do contato: o jsonb guarda `sim|7|Manutenção`, e o que a
             // pessoa lê é `Sim · 7 dias · Manutenção`.
             const valor =
@@ -450,7 +450,7 @@ export function PainelDasCondicoes({
                     .filter((op) => operadorCabeNoCampo(op, linha.field))
                     .map((op) => (
                       <SelectItem key={op} value={op}>
-                        {t(curado?.lista && op === "contains" ? "tem a tag" : OP_LABELS[op])}
+                        {t(curado?.lista && op === "contains" ? "tem a etiqueta" : OP_LABELS[op])}
                       </SelectItem>
                     ))}
                 </SelectContent>

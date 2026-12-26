@@ -226,7 +226,7 @@ function NovaCadenciaDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="tag-nova">{t("Segmento (tag)")}</Label>
+            <Label htmlFor="tag-nova">{t("Segmento (etiqueta)")}</Label>
             <Input
               id="tag-nova"
               value={tag}
@@ -235,7 +235,7 @@ function NovaCadenciaDialog({
             />
             {tagFormatada && (
               <p className="text-xs text-text-muted">
-                {t("Tag:")}{" "}
+                {t("Etiqueta:")}{" "}
                 <span className="rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-accent">{tagFormatada}</span>
               </p>
             )}
