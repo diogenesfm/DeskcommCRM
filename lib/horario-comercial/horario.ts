@@ -90,6 +90,17 @@ export class RelogioComercial {
     return this.expediente(dataIsoNoFuso(new Date(instante), this.fuso));
   }
 
+  /** O próprio instante, se cair no expediente; senão, a abertura seguinte. */
+  noExpediente(instante: number): number {
+    let cursor = Date.parse(`${dataIsoNoFuso(new Date(instante), this.fuso)}T12:00:00Z`);
+    for (let i = 0; i < MAXIMO_DE_DIAS; i++) {
+      const e = this.expediente(new Date(cursor).toISOString().slice(0, 10));
+      if (e && instante < e.fecha) return Math.max(instante, e.abre);
+      cursor += MS_POR_DIA;
+    }
+    return instante;
+  }
+
   /** Segundos de expediente entre os dois instantes. */
   segundosAbertos(inicio: number, fim: number): number {
     if (fim <= inicio) return 0;

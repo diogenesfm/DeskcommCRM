@@ -12,19 +12,21 @@ import { instanteDe } from "@/lib/agenda/fuso";
 import { agendarParaAEquipe } from "@/lib/avisos-equipe/enviar-a-equipe";
 import {
   ALCANCE_DA_ABERTURA_MS,
+  JANELA_DA_ABERTURA_MS,
   chaveDaEspera,
   decidirAvisos,
   type AvisoDecidido,
   type EnvioFeito,
   type EsperaAberta,
   type FalaCurta,
-  type MembroDosAvisos,
   type OpcoesDosAvisos,
 } from "@/lib/avisos-equipe/pendencias";
+import { lerMembrosDosAvisos } from "@/lib/avisos-equipe/membros";
 import { dataLocal, horaEDiaLocal } from "@/lib/avisos-equipe/relatorio-do-dia";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { samePhone } from "@/lib/channels/phone-variants";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { followupsPorMembro } from "@/lib/followup-de-anuncios/sequencia-banco";
 import { lerHorarioComercial, RelogioComercial } from "@/lib/horario-comercial/horario";
 import { logger } from "@/lib/logger";
 
@@ -62,25 +64,6 @@ interface LinhaDaEspera {
 function ouErro<T>(r: { data: T | null; error: { message: string } | null }, oque: string): T {
   if (r.error || r.data === null) throw new Error(`${oque}: ${r.error?.message ?? "sem dados"}`);
   return r.data;
-}
-
-/** A equipe que participa dos avisos, com as conexões de cada pessoa. */
-export async function lerMembrosDosAvisos(admin: SupabaseClient, org: string): Promise<MembroDosAvisos[]> {
-  const [membros, conexoes] = await Promise.all([
-    admin
-      .from("equipe_avisos")
-      .select("id, nome, telefone, user_id, gestor, recebe_pendencias")
-      .eq("organization_id", org)
-      .eq("ativo", true)
-      .is("arquivado_em", null)
-      .order("nome"),
-    admin.from("equipe_conexoes").select("membro_id, channel_session_id").eq("organization_id", org),
-  ]);
-  const ligacoes = ouErro(conexoes, "conexoes") as { membro_id: string; channel_session_id: string }[];
-  return (ouErro(membros, "equipe") as Omit<MembroDosAvisos, "conexoes">[]).map((m) => ({
-    ...m,
-    conexoes: ligacoes.filter((l) => l.membro_id === m.id).map((l) => l.channel_session_id),
-  }));
 }
 
 export async function avisarPendencias(
@@ -193,6 +176,9 @@ export async function avisarPendencias(
     tarefasAtrasadas.set(t.assigned_to, (tarefasAtrasadas.get(t.assigned_to) ?? 0) + 1);
   }
 
+  const naAbertura = cfg.abertura && agora.getTime() - expediente.abre < JANELA_DA_ABERTURA_MS;
+  const followupsDeHoje = naAbertura ? await followupsPorMembro(admin, org, membros, parede.instanteDe("23:59")) : undefined;
+
   const avisos = decidirAvisos({
     agora: agora.getTime(),
     parede,
@@ -208,6 +194,7 @@ export async function avisarPendencias(
     })),
     jaAvisadas,
     tarefasAtrasadas,
+    followupsDeHoje,
     linkBase,
   });
 

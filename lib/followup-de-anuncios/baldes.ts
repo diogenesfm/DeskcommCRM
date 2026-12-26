@@ -6,7 +6,7 @@
  */
 import { SITUACOES_FINAIS, type Situacao } from "./vocabulario";
 
-export const BALDES = ["responder_agora", "retornar_hoje", "retomar"] as const;
+export const BALDES = ["responder_agora", "enviar_hoje", "retornar_hoje", "retomar"] as const;
 export type Balde = (typeof BALDES)[number];
 
 export interface DatasDaConversa {
@@ -33,7 +33,8 @@ export function clienteFalouPorUltimo(c: DatasDaConversa): boolean {
 
 /**
  * O grupo do follow-up, ou `null` quando a conversa não precisa de ação agora
- * (a equipe acabou de responder e o cliente ainda tem tempo).
+ * (a equipe acabou de responder e o cliente ainda tem tempo). O grupo
+ * `enviar_hoje` não sai daqui: é o da sequência preparada (`carregar.ts`).
  *
  * `inicioDoDia`/`fimDoDia` são o dia de hoje no fuso da empresa.
  */

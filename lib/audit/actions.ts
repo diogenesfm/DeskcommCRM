@@ -1840,6 +1840,12 @@ export const AUDIT_ACTIONS = [
   // A auditoria: semana, quantas conversas e quantas sugestões.
   "followup.situacao_marcada",
   "followup.config_updated",
+  // Follow-up com sequência: a conversa e a quantidade ou a ordem da mensagem, nunca o texto.
+  "followup.sequencia_preparada",
+  "followup.sequencia_cancelada",
+  "followup.mensagem_enviada",
+  "followup.mensagem_pulada",
+  "followup.sequencias_rodada",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
   // Playbook de vendas (migration 9637): versão e tamanho, nunca o texto. A

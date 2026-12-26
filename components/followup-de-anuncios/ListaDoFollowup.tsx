@@ -1,7 +1,8 @@
 "use client";
 /**
- * Aba Follow-up: quem precisa de retorno, em três grupos. Nada é enviado
- * sozinho: o cartão abre a conversa no atendimento e copia a sugestão.
+ * Aba Follow-up: quem precisa de retorno, em grupos. Nada é enviado sozinho: o
+ * cartão abre a conversa, copia a sugestão ou envia a mensagem que a pessoa leu.
+ * O gestor filtra por pessoa; o atendente vê só os dele.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -14,7 +15,8 @@ import type { Balde } from "@/lib/followup-de-anuncios/baldes";
 import type { CartaoDoFollowup } from "@/lib/followup-de-anuncios/carregar";
 import { ROTULO_DO_CANAL, type FiltroDeCanal } from "@/lib/followup-de-anuncios/vocabulario";
 import { api, dataHora, haQuanto, type ListaDaApi } from "./api";
-import { SeletorDeSituacao } from "./SeletorDeSituacao";
+import { BotaoPreparar, MensagemDeHoje, Programados } from "./FollowupPreparado";
+import { CLASSE_DO_SELECT, SeletorDeSituacao } from "./SeletorDeSituacao";
 
 const CLASSE_DO_CANAL: Record<string, string> = {
   google: "bg-info-bg text-info-fg",
@@ -27,13 +29,13 @@ export function EtiquetaDoCanal({ canal }: { canal: keyof typeof ROTULO_DO_CANAL
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${CLASSE_DO_CANAL[canal]}`}>{ROTULO_DO_CANAL[canal]}</span>;
 }
 
-function Cartao({ c, aoMudar }: { c: CartaoDoFollowup; aoMudar: () => void }) {
+function Cartao({ c, gestor, aoMudar }: { c: CartaoDoFollowup; gestor: boolean; aoMudar: () => void }) {
   const t = useT();
   const idioma = useTagDeIdioma();
   const espera =
     c.balde === "responder_agora"
       ? `${t("Esperando a equipe desde")} ${dataHora(c.desde, idioma)}`
-      : c.balde === "retomar"
+      : c.balde === "retomar" || c.balde === "enviar_hoje"
         ? `${t("Cliente sem responder")} ${haQuanto(c.desde)}`
         : `${t("Retorno marcado para")} ${dataHora(c.desde, idioma)}`;
   const copiar = async () => {
@@ -56,7 +58,7 @@ function Cartao({ c, aoMudar }: { c: CartaoDoFollowup; aoMudar: () => void }) {
           </span>
           <EtiquetaDoCanal canal={c.canal} />
         </div>
-        {c.atendente ? <span className="text-xs text-text-muted">{c.atendente}</span> : null}
+        {gestor ? <span className="text-xs text-text-muted">{c.donos.map((d) => d.nome).join(", ")}</span> : null}
       </div>
       <div className="flex min-w-0 flex-col gap-1 text-sm">
         {c.ultima_do_cliente ? (
@@ -75,7 +77,9 @@ function Cartao({ c, aoMudar }: { c: CartaoDoFollowup; aoMudar: () => void }) {
             <br />“{c.ultima_da_equipe.texto}”
           </p>
         ) : null}
-        {c.balde !== "responder_agora" ? (
+        {c.sequencia ? (
+          <MensagemDeHoje key={c.sequencia.mensagem.id} sequencia={c.sequencia} aoMudar={aoMudar} />
+        ) : c.balde !== "responder_agora" ? (
           <p className="rounded-md bg-muted px-2 py-1 text-xs">
             <span className="font-medium">{t("Sugestão")}:</span> {c.sugestao}
           </p>
@@ -85,12 +89,15 @@ function Cartao({ c, aoMudar }: { c: CartaoDoFollowup; aoMudar: () => void }) {
         <Button asChild size="sm">
           <Link href={`/app/inbox/${c.conversation_id}`}>{t("Abrir conversa")}</Link>
         </Button>
-        {c.balde !== "responder_agora" ? (
-          <Button size="sm" variant="outline" onClick={() => void copiar()}>
-            {t("Copiar sugestão")}
-          </Button>
+        {c.balde !== "responder_agora" && !c.sequencia ? (
+          <>
+            <BotaoPreparar conversationId={c.conversation_id} aoMudar={aoMudar} />
+            <Button size="sm" variant="outline" onClick={() => void copiar()}>
+              {t("Copiar sugestão")}
+            </Button>
+          </>
         ) : null}
-        <SeletorDeSituacao contactId={c.contact_id} situacao={c.situacao} aoMudar={aoMudar} />
+        {gestor ? <SeletorDeSituacao contactId={c.contact_id} situacao={c.situacao} aoMudar={aoMudar} /> : null}
       </div>
     </li>
   );
@@ -102,6 +109,12 @@ const GRUPOS: { balde: Balde; titulo: string; explicacao: string; cor: string }[
     titulo: "Responder agora",
     explicacao: "O cliente escreveu por último e está esperando a equipe.",
     cor: "border-l-error",
+  },
+  {
+    balde: "enviar_hoje",
+    titulo: "Enviar hoje",
+    explicacao: "Mensagens de follow-up preparadas que vencem hoje. Leia, ajuste e envie.",
+    cor: "border-l-info",
   },
   {
     balde: "retornar_hoje",
@@ -117,20 +130,21 @@ const GRUPOS: { balde: Balde; titulo: string; explicacao: string; cor: string }[
   },
 ];
 
-export function ListaDoFollowup({ canal }: { canal: FiltroDeCanal }) {
+export function ListaDoFollowup({ canal, gestor }: { canal: FiltroDeCanal; gestor: boolean }) {
   const t = useT();
   const idioma = useTagDeIdioma();
   const [lista, setLista] = useState<ListaDaApi | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [responsavel, setResponsavel] = useState("");
 
   const carregar = useCallback(async () => {
     try {
       setErro(null);
-      setLista(await api.lista(canal));
+      setLista(await api.lista(canal, responsavel || undefined));
     } catch (e) {
       setErro(e instanceof Error ? e.message : t("Não foi possível concluir agora."));
     }
-  }, [canal, t]);
+  }, [canal, responsavel, t]);
 
   useEffect(() => {
     void carregar();
@@ -141,7 +155,21 @@ export function ListaDoFollowup({ canal }: { canal: FiltroDeCanal }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      {gestor ? (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          {t("Responsável")}
+          <select className={CLASSE_DO_SELECT} value={responsavel} onChange={(e) => setResponsavel(e.target.value)}>
+            <option value="">{t("Todos")}</option>
+            {lista.por_pessoa.map((p) => (
+              <option key={p.chave} value={p.chave}>
+                {p.chave === "ninguem" ? t("Sem responsável") : p.nome} ({p.total})
+              </option>
+            ))}
+            {responsavel && !lista.por_pessoa.some((p) => p.chave === responsavel) ? <option value={responsavel}>{t("Pessoa escolhida")} (0)</option> : null}
+          </select>
+        </label>
+      ) : null}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {GRUPOS.map((g) => (
           <a key={g.balde} href={`#grupo-${g.balde}`} className={`rounded-lg border border-border border-l-4 ${g.cor} p-4`}>
             <div className="text-2xl font-semibold">{lista.contagem[g.balde]}</div>
@@ -162,7 +190,7 @@ export function ListaDoFollowup({ canal }: { canal: FiltroDeCanal }) {
             {cartoes.length ? (
               <ul className="flex flex-col gap-2">
                 {cartoes.map((c) => (
-                  <Cartao key={c.conversation_id} c={c} aoMudar={() => void carregar()} />
+                  <Cartao key={c.conversation_id} c={c} gestor={gestor} aoMudar={() => void carregar()} />
                 ))}
               </ul>
             ) : (
@@ -171,6 +199,12 @@ export function ListaDoFollowup({ canal }: { canal: FiltroDeCanal }) {
           </section>
         );
       })}
+      <Programados lista={lista.programados} aoMudar={() => void carregar()} />
+      {!gestor ? (
+        <p className="text-xs text-text-muted">
+          {t("Aqui aparecem as conversas em que você é o responsável e as das conexões por que você responde. Faltou alguma? Peça ao administrador para ligar você à conexão em Avisos à equipe › Pendências.")}
+        </p>
+      ) : null}
       <p className="text-xs text-text-muted">
         {t("Lista atualizada em")} {dataHora(lista.atualizada_em, idioma)}.{" "}
         <button type="button" className="underline" onClick={() => void carregar()}>

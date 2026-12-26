@@ -32,6 +32,10 @@ const CONFIG: ConfigDaApi = {
   auditoria_origens: "todos",
   ultima_auditoria: "2026-12-21",
   tz: "America/Sao_Paulo",
+  sequencia_horas: [24, 48],
+  sequencia_textos: ["Oi, {nome}!"],
+  sequencia_com_ia: false,
+  preparar_sozinho: false,
   pode_editar: true,
 };
 
@@ -65,6 +69,10 @@ it("o admin desliga a auditoria semanal e o resto da configuração vai como est
     auditoria_ativa: false,
     auditoria_dia: 3,
     auditoria_origens: "todos",
+    sequencia_horas: [24, 48],
+    sequencia_textos: ["Oi, {nome}!", ""],
+    sequencia_com_ia: false,
+    preparar_sozinho: false,
   });
 });
 

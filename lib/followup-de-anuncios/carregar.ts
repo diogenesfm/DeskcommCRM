@@ -7,11 +7,14 @@
  * desta organização.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lerMembrosDosAvisos } from "@/lib/avisos-equipe/membros";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { dataIsoNoFuso } from "@/lib/propostas/data-no-fuso";
 import { baldeDaConversa, destinoDoContato, DESTINOS, type Balde, type Destino } from "./baldes";
 import type { ConfigDoFollowup } from "./config";
 import { instanteNoFuso } from "./leitura";
+import { donosDaConversa, type Dono } from "./sequencia";
+import { encerrarFollowups, lerSequenciasAtivas, type SequenciaAtiva } from "./sequencia-banco";
 import { COLUNAS_DA_SITUACAO, type SituacaoGravada } from "./situacao";
 import {
   canalDoContato,
@@ -35,7 +38,9 @@ interface LinhaDaConversa {
   last_outbound_at: string | null;
   last_message_at: string | null;
   snooze_until: string | null;
+  assigned_to_user_id: string | null;
   assigned_to_user_name: string | null;
+  channel_session_id: string | null;
   contacts: {
     name: string | null;
     display_name: string | null;
@@ -65,11 +70,26 @@ export interface CartaoDoFollowup extends Contato {
   ultima_da_equipe: { texto: string; em: string } | null;
   situacao: Situacao;
   sugestao: string;
+  donos: Dono[];
+  /** Só no grupo `enviar_hoje`: a mensagem que a pessoa lê, ajusta e envia. */
+  sequencia: { id: string; total: number; mensagem: { id: string; ordem: number; texto: string; vence_em: string } } | null;
+}
+
+/** Follow-up preparado cuja próxima mensagem é de outro dia. */
+export interface FollowupProgramado {
+  sequencia_id: string;
+  conversation_id: string;
+  nome: string;
+  donos: Dono[];
+  mensagens: { ordem: number; vence_em: string; texto: string; status: string }[];
 }
 
 export interface ListaDoFollowup {
   contagem: Record<Balde, number>;
   cartoes: CartaoDoFollowup[];
+  programados: FollowupProgramado[];
+  /** Quantos cartões cada pessoa tem, antes do filtro por responsável. */
+  por_pessoa: (Dono & { total: number })[];
   atualizada_em: string;
 }
 
@@ -95,6 +115,12 @@ function contato(c: LinhaDaConversa): Contato {
   };
 }
 
+const COLUNAS_DA_CONVERSA =
+  "id, contact_id, created_at, last_inbound_at, last_outbound_at, last_message_at, snooze_until, assigned_to_user_id, assigned_to_user_name, channel_session_id, contacts!inner(name, display_name, phone_number, source, source_metadata, is_personal, is_blocked, is_anonymized)";
+
+const contatoNaLista = (c: LinhaDaConversa) =>
+  c.contacts && !c.contacts.is_personal && !c.contacts.is_blocked && !c.contacts.is_anonymized;
+
 /** Conversas 1:1 da organização numa janela, sem contato pessoal, bloqueado ou anonimizado. */
 async function conversas(
   admin: SupabaseClient,
@@ -105,18 +131,29 @@ async function conversas(
 ): Promise<LinhaDaConversa[]> {
   let q = admin
     .from("conversations")
-    .select(
-      "id, contact_id, created_at, last_inbound_at, last_outbound_at, last_message_at, snooze_until, assigned_to_user_name, contacts!inner(name, display_name, phone_number, source, source_metadata, is_personal, is_blocked, is_anonymized)",
-    )
+    .select(COLUNAS_DA_CONVERSA)
     .eq("organization_id", organizationId)
     .eq("is_group", false)
     .gte(campo, de.toISOString());
   if (ate) q = q.lte(campo, ate.toISOString());
   const { data, error } = await q.order(campo, { ascending: false }).limit(LIMITE_DE_CONVERSAS);
   if (error) throw new Error("Não foi possível ler as conversas.");
-  return ((data ?? []) as unknown as LinhaDaConversa[]).filter(
-    (c) => c.contacts && !c.contacts.is_personal && !c.contacts.is_blocked && !c.contacts.is_anonymized,
-  );
+  return ((data ?? []) as unknown as LinhaDaConversa[]).filter(contatoNaLista);
+}
+
+/** As conversas pelos ids: o follow-up de 1 mês é de uma conversa que já saiu da janela da lista. */
+async function conversasPorId(admin: SupabaseClient, organizationId: string, ids: string[]): Promise<LinhaDaConversa[]> {
+  const todas: LinhaDaConversa[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await admin
+      .from("conversations")
+      .select(COLUNAS_DA_CONVERSA)
+      .eq("organization_id", organizationId)
+      .in("id", ids.slice(i, i + 100));
+    if (error) throw new Error("Não foi possível ler as conversas.");
+    todas.push(...((data ?? []) as unknown as LinhaDaConversa[]).filter(contatoNaLista));
+  }
+  return todas;
 }
 
 async function situacoes(
@@ -202,11 +239,30 @@ export async function carregarLista(
   cfg: ConfigDoFollowup,
   filtro: FiltroDeCanal,
   agora = new Date(),
+  opcoes: {
+    /** Só os cartões desta pessoa (chave de `donosDaConversa`). */
+    responsavel?: string;
+    /** Das conversas dadas, as que quem pede pode abrir. */
+    visiveis?: (ids: string[]) => Promise<ReadonlySet<string>>;
+  } = {},
 ): Promise<ListaDoFollowup> {
   const desde = new Date(agora.getTime() - cfg.dias_para_sair * DIA_MS);
-  const todas = (await conversas(admin, cfg.organization_id, "last_message_at", desde, null)).filter((c) =>
-    canalPassaNoFiltro(canalDoContato(c.contacts?.source, c.contacts?.source_metadata), filtro),
+  await encerrarFollowups(admin, cfg.organization_id);
+  const [recentes, sequencias, equipe] = await Promise.all([
+    conversas(admin, cfg.organization_id, "last_message_at", desde, null),
+    lerSequenciasAtivas(admin, cfg.organization_id),
+    lerMembrosDosAvisos(admin, cfg.organization_id),
+  ]);
+  const jaLidas = new Set(recentes.map((c) => c.id));
+  const antigas = await conversasPorId(admin, cfg.organization_id, [...sequencias.keys()].filter((id) => !jaLidas.has(id)));
+  // O follow-up preparado aparece em qualquer filtro de canal: alguém já decidiu fazê-lo.
+  let todas = [...recentes, ...antigas].filter(
+    (c) => sequencias.has(c.id) || canalPassaNoFiltro(canalDoContato(c.contacts?.source, c.contacts?.source_metadata), filtro),
   );
+  if (opcoes.visiveis) {
+    const pode = await opcoes.visiveis(todas.map((c) => c.id));
+    todas = todas.filter((c) => pode.has(c.id));
+  }
   const ids = [...new Set(todas.map((c) => c.contact_id))];
   const [mapaDeSituacoes, mapaDeAgenda, setDeGanhos] = await Promise.all([
     situacoes(admin, cfg.organization_id, ids),
@@ -215,19 +271,44 @@ export async function carregarLista(
   ]);
   const dia = diaNoFuso(agora, cfg.tz);
 
-  const escolhidos: { c: LinhaDaConversa; balde: Balde; situacao: Situacao }[] = [];
+  let escolhidos: { c: LinhaDaConversa; balde: Balde; situacao: Situacao; donos: Dono[]; sequencia: SequenciaAtiva | null }[] = [];
+  const programados: FollowupProgramado[] = [];
   for (const c of todas) {
-    if (setDeGanhos.has(c.contact_id)) continue;
+    const sequencia = sequencias.get(c.id) ?? null;
+    // Venda ou desfecho posterior à sequência já a encerrou; o que veio antes não esconde o follow-up novo.
+    if (!sequencia && setDeGanhos.has(c.contact_id)) continue;
     const situacao = situacaoVista(mapaDeSituacoes.get(c.contact_id), mapaDeAgenda.has(c.contact_id));
-    if (SITUACOES_FINAIS.has(situacao)) continue;
+    if (!sequencia && SITUACOES_FINAIS.has(situacao)) continue;
+    const donos = donosDaConversa(c, equipe);
+    if (sequencia) {
+      if (Date.parse(sequencia.proxima.vence_em) <= dia.fim.getTime()) {
+        escolhidos.push({ c, balde: "enviar_hoje", situacao, donos, sequencia });
+      } else {
+        programados.push({
+          sequencia_id: sequencia.id,
+          conversation_id: c.id,
+          nome: nomeDoCartao(c.contacts),
+          donos,
+          mensagens: sequencia.mensagens.map(({ ordem, vence_em, texto, status }) => ({ ordem, vence_em, texto, status })),
+        });
+      }
+      continue;
+    }
     const balde = baldeDaConversa(c, {
       agora,
       horasParaRetomar: cfg.horas_para_retomar,
       inicioDoDia: dia.inicio,
       fimDoDia: dia.fim,
     });
-    if (balde) escolhidos.push({ c, balde, situacao });
+    if (balde) escolhidos.push({ c, balde, situacao, donos, sequencia: null });
   }
+
+  const porPessoa = new Map<string, Dono & { total: number }>();
+  for (const { donos } of escolhidos) {
+    for (const d of donos) porPessoa.set(d.chave, { ...d, total: (porPessoa.get(d.chave)?.total ?? 0) + 1 });
+  }
+  const daPessoa = (donos: Dono[]) => !opcoes.responsavel || donos.some((d) => d.chave === opcoes.responsavel);
+  escolhidos = escolhidos.filter((e) => daPessoa(e.donos));
 
   const ultimas = await ultimasMensagens(
     admin,
@@ -237,25 +318,48 @@ export async function carregarLista(
   );
   const sugestoes = await proximasMensagens(admin, cfg.organization_id, escolhidos.map((e) => e.c.id));
 
-  const contagem: Record<Balde, number> = { responder_agora: 0, retornar_hoje: 0, retomar: 0 };
-  const cartoes = escolhidos.map(({ c, balde, situacao }) => {
+  const contagem: Record<Balde, number> = { responder_agora: 0, enviar_hoje: 0, retornar_hoje: 0, retomar: 0 };
+  const cartoes = escolhidos.map(({ c, balde, situacao, donos, sequencia }) => {
     contagem[balde]++;
     const base = contato(c);
     const u = ultimas.get(c.id);
     return {
       ...base,
       balde,
-      desde: balde === "responder_agora" ? c.last_inbound_at : balde === "retomar" ? c.last_outbound_at : c.snooze_until,
+      desde: balde === "responder_agora" ? c.last_inbound_at : balde === "retornar_hoje" ? c.snooze_until : c.last_outbound_at,
       ultima_do_cliente: u?.cliente ?? null,
       ultima_da_equipe: u?.equipe ?? null,
       situacao,
       sugestao: sugestoes.get(c.id) ?? textoDeRetomada(cfg.texto_de_retomada, base.nome),
+      donos,
+      sequencia: sequencia
+        ? {
+            id: sequencia.id,
+            total: sequencia.mensagens.length,
+            mensagem: {
+              id: sequencia.proxima.id,
+              ordem: sequencia.proxima.ordem,
+              texto: sequencia.proxima.texto,
+              vence_em: sequencia.proxima.vence_em,
+            },
+          }
+        : null,
     } satisfies CartaoDoFollowup;
   });
   // Quem espera há mais tempo primeiro, em cada grupo.
   cartoes.sort((a, b) => (Date.parse(a.desde ?? "") || 0) - (Date.parse(b.desde ?? "") || 0));
-  return { contagem, cartoes, atualizada_em: agora.toISOString() };
+  return {
+    contagem,
+    cartoes,
+    programados: programados
+      .filter((p) => daPessoa(p.donos))
+      .sort((a, b) => proximaDoProgramado(a).localeCompare(proximaDoProgramado(b))),
+    por_pessoa: [...porPessoa.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR")),
+    atualizada_em: agora.toISOString(),
+  };
 }
+
+const proximaDoProgramado = (p: FollowupProgramado) => p.mensagens.find((m) => m.status === "pendente")?.vence_em ?? "";
 
 const TIPOS_SEM_TEXTO: Record<string, string> = {
   audio: "[áudio]",
@@ -278,7 +382,7 @@ async function ultimasMensagens(
   for (let i = 0; i < conversationIds.length; i += 50) {
     const { data, error } = await admin
       .from("messages")
-      .select("conversation_id, direction, type, body, created_at")
+      .select("conversation_id, direction, type, body, created_at, revoked_at")
       .eq("organization_id", organizationId)
       .in("conversation_id", conversationIds.slice(i, i + 50))
       .gte("created_at", desde.toISOString())
@@ -286,11 +390,12 @@ async function ultimasMensagens(
       .order("created_at", { ascending: false })
       .limit(1500);
     if (error) throw new Error("Não foi possível ler as mensagens.");
-    for (const m of (data ?? []) as { conversation_id: string; direction: string; type: string; body: string | null; created_at: string }[]) {
+    for (const m of (data ?? []) as { conversation_id: string; direction: string; type: string; body: string | null; created_at: string; revoked_at: string | null }[]) {
       const lado = m.direction === "inbound" ? "cliente" : "equipe";
       const atual = mapa.get(m.conversation_id) ?? {};
       if (atual[lado]) continue;
-      const texto = (m.body ?? "").trim() || TIPOS_SEM_TEXTO[m.type] || `[${m.type}]`;
+      // O que foi apagado no WhatsApp não reaparece aqui.
+      const texto = m.revoked_at ? "[mensagem apagada]" : (m.body ?? "").trim() || TIPOS_SEM_TEXTO[m.type] || `[${m.type}]`;
       atual[lado] = { texto: texto.length > 160 ? `${texto.slice(0, 157)}...` : texto, em: m.created_at };
       mapa.set(m.conversation_id, atual);
     }

@@ -342,6 +342,18 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "followup_sequencia",
+    rotulo: "Preparar a sequência de follow-up",
+    oQueFaz:
+      "Escreve de uma vez as mensagens de retomada de um cliente que parou de responder, com base no playbook e na conversa. Nada é enviado sozinho: cada mensagem espera uma pessoa ler, ajustar e enviar na tela Follow-up.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/followup-de-anuncios/sequencia-ia.ts",
+    sintomaDeFalha:
+      "O botão Preparar follow-up avisa que não conseguiu preparar, e as mensagens de retomada não aparecem na lista.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "sugestoes_de_melhoria",
     rotulo: "Sugerir melhorias ao atendimento",
     oQueFaz:

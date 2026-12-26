@@ -19,10 +19,16 @@ export interface ConfigDoFollowup {
   auditoria_origens: "anuncios" | "todos";
   ultima_auditoria: string | null;
   tz: string;
+  /** Horas de silêncio de cada mensagem do follow-up, em ordem crescente (1 a 6). */
+  sequencia_horas: number[];
+  /** Os textos fixos, na ordem dos prazos. Valem quando a escrita pela IA está desligada. */
+  sequencia_textos: string[];
+  sequencia_com_ia: boolean;
+  preparar_sozinho: boolean;
 }
 
 export const COLUNAS_DA_CONFIG =
-  "organization_id, dias_para_sair, horas_para_retomar, texto_de_retomada, leitura_automatica, mover_no_funil, auditoria_ativa, auditoria_dia, auditoria_origens, ultima_auditoria, tz";
+  "organization_id, dias_para_sair, horas_para_retomar, texto_de_retomada, leitura_automatica, mover_no_funil, auditoria_ativa, auditoria_dia, auditoria_origens, ultima_auditoria, tz, sequencia_horas, sequencia_textos, sequencia_com_ia, preparar_sozinho";
 
 export function configPadrao(organizationId: string, tz?: string | null): ConfigDoFollowup {
   return {
@@ -37,6 +43,10 @@ export function configPadrao(organizationId: string, tz?: string | null): Config
     auditoria_origens: "anuncios",
     ultima_auditoria: null,
     tz: tz || "America/Sao_Paulo",
+    sequencia_horas: [24, 48, 72, 168, 720, 1440],
+    sequencia_textos: [],
+    sequencia_com_ia: false,
+    preparar_sozinho: false,
   };
 }
 
@@ -62,5 +72,15 @@ export const configSchema = z.object({
   auditoria_ativa: z.boolean(),
   auditoria_dia: z.number().int().min(1).max(7),
   auditoria_origens: z.enum(["anuncios", "todos"]),
+  // Opcionais: quem salva só outra parte da configuração não mexe na sequência.
+  sequencia_horas: z
+    .array(z.number().int().min(1).max(8760))
+    .min(1)
+    .max(6)
+    .refine((h) => h.every((v, i) => i === 0 || v > h[i - 1]!), "Os prazos precisam estar em ordem crescente.")
+    .optional(),
+  sequencia_textos: z.array(z.string().trim().max(1000)).max(6).optional(),
+  sequencia_com_ia: z.boolean().optional(),
+  preparar_sozinho: z.boolean().optional(),
 });
 export type EntradaDaConfig = z.infer<typeof configSchema>;

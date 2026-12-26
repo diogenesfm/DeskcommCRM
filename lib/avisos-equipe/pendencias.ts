@@ -182,6 +182,8 @@ export function decidirAvisos(entrada: {
   jaAvisadas: ReadonlySet<string>;
   /** Tarefas atrasadas por usuário do CRM. */
   tarefasAtrasadas: ReadonlyMap<string, number>;
+  /** Mensagens de follow-up que vencem hoje, por pessoa da equipe. */
+  followupsDeHoje?: ReadonlyMap<string, number>;
   linkBase: string;
 }): AvisoDecidido[] {
   const { agora, parede, relogio, opcoes, membros, linkBase } = entrada;
@@ -209,11 +211,15 @@ export function decidirAvisos(entrada: {
     if (opcoes.abertura && aberto && agora - expediente.abre < JANELA_DA_ABERTURA_MS && !jaSaiu("abertura", parede.dia)) {
       const pendentes = minhas.filter((e) => e.chegou < expediente.abre && agora - e.chegou <= ALCANCE_DA_ABERTURA_MS);
       const tarefas = membro.user_id ? (entrada.tarefasAtrasadas.get(membro.user_id) ?? 0) : 0;
-      if (pendentes.length || tarefas) {
+      const followups = entrada.followupsDeHoje?.get(membro.id) ?? 0;
+      if (pendentes.length || followups || tarefas) {
         const linhas = [`☀️ *Pendências de hoje, ${nome}*`];
         if (pendentes.length) {
           linhas.push("", `*${plural(pendentes.length, "cliente espera", "clientes esperam")} resposta:*`);
           linhas.push(...linhasDosClientes(pendentes, linkBase, (e) => `há ${duracaoCurta((agora - e.chegou) / 1000)}`));
+        }
+        if (followups) {
+          linhas.push("", `*${plural(followups, "follow-up para enviar", "follow-ups para enviar")} hoje:*`, `${linkBase.replace(/\/+$/, "")}/app/followup-de-anuncios`);
         }
         if (tarefas) {
           linhas.push("", `*${plural(tarefas, "tarefa atrasada", "tarefas atrasadas")}:*`, `${linkBase.replace(/\/+$/, "")}/app/tasks`);

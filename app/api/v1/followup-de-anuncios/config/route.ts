@@ -56,7 +56,7 @@ export async function PUT(req: NextRequest): Promise<Response> {
   );
   if (error) return fail("internal_error", "Não consegui salvar a configuração.", 500, { requestId });
 
-  const alterados = (Object.keys(v) as (keyof typeof v)[]).filter((k) => (antes as unknown as Record<string, unknown>)[k] !== v[k]);
+  const alterados = (Object.keys(v) as (keyof typeof v)[]).filter((k) => JSON.stringify((antes as unknown as Record<string, unknown>)[k]) !== JSON.stringify(v[k]));
   void audit({
     action: "followup.config_updated",
     organizationId: auth.org.orgId,

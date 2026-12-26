@@ -143,6 +143,12 @@ describe("resumo da abertura", () => {
     const enviosDeHoje = [{ membro_id: "ana", tipo: "abertura" as const, chave: DIA, em: em("09:03") }];
     expect(rodar(em("09:25"), { esperas: [deSabado], tarefasAtrasadas, enviosDeHoje })).toEqual([]);
   });
+  it("diz quantos follow-ups há para enviar hoje, mesmo sem outra pendência", () => {
+    const [aviso] = rodar(em("09:03"), { followupsDeHoje: new Map([["ana", 3]]) });
+    expect(aviso).toMatchObject({ tipo: "abertura", clientes: [] });
+    expect(aviso!.texto).toContain("3 follow-ups para enviar hoje");
+    expect(aviso!.texto).toContain("https://crm.exemplo.com/app/followup-de-anuncios");
+  });
   it("sem pendência não há mensagem, e depois da primeira meia hora também não", () => {
     expect(rodar(em("09:03"))).toEqual([]);
     expect(rodar(em("09:40"), { tarefasAtrasadas: new Map([["u-ana", 2]]) })).toEqual([]);

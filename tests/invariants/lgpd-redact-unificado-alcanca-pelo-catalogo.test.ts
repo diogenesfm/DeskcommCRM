@@ -372,6 +372,15 @@ const DECISOES: Record<string, Decisao> = {
     decidida: "manter",
     razao: "Agenda do agendador (kind, intervalo, expressão, payload de configuração) — dado de operação da instalação, sem texto da pessoa; a FK existe para dizer de QUEM é o job.",
   },
+  followup_sequencia_mensagens: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "9652: fn_followup_sequencias_contato_anonimizado troca o texto por '[redigido]' e cancela o que falta, na virada de is_anonymized — a mensagem é escrita PARA a pessoa e costuma nomeá-la. Ordem, prazo e quem enviou ficam: são a trilha do que a empresa mandou. Efeito provado em tests/invariants/followup-com-sequencia.test.ts.",
+  },
+  followup_sequencias: {
+    decidida: "manter",
+    razao: "9652: cabeçalho da sequência (estado, motivo e origem em vocabulário fechado, datas), sem texto livre. A virada de is_anonymized encerra a sequência em curso pelo mesmo gatilho dos textos; encerrar não é redigir, e não sobra nada legível da pessoa.",
+  },
   followup_enrollments: {
     decidida: "manter",
     razao: "Trilha de estados do roteiro (ponte, nó atual, status, motivo de cancelamento — vocabulário fechado), sem texto livre. A virada de is_anonymizado ENCERRA o roteiro em curso pelo gatilho da 0394; encerrar não é redigir, e não sobra nada legível da pessoa.",

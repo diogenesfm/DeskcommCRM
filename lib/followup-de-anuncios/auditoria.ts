@@ -114,7 +114,7 @@ const SISTEMA_DAS_SUGESTOES =
   "da mais importante para a menos. Cada sugestão tem um título curto e um texto com o que fazer, em português do Brasil. " +
   "Não invente números além dos recebidos.";
 
-interface MensagemDaConversa {
+export interface MensagemDaConversa {
   id?: string;
   direction: string;
   type: string;
