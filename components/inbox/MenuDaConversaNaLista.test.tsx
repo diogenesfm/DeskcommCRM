@@ -147,6 +147,13 @@ describe("etiquetas e seleção pelo botão direito (docs/specs/caixa-de-entrada
     expect(estado.etiquetas.mock.lastCall![0].tags).toEqual(["VIP", "orçamento"]);
   });
 
+  it("a seta para baixo leva do campo à primeira etiqueta", async () => {
+    const campo = await abrirEtiquetas();
+    campo.focus();
+    fireEvent.keyDown(campo, { key: "ArrowDown" });
+    expect(screen.getByTestId("menu-lista-etiqueta-VIP")).toHaveFocus();
+  });
+
   it("Selecionar só existe para quem age em lote e leva a conversa", () => {
     montar();
     expect(screen.queryByTestId("menu-lista-selecionar")).toBeNull();

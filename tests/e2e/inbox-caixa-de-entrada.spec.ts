@@ -167,9 +167,11 @@ test.describe("Inbox — filtros, etiquetas e seleção", () => {
     await expect
       .poll(async () => (await admin.from("conversations").select("tags").eq("id", limpa.conversa).single()).data?.tags)
       .toEqual([`${ETIQUETA}-nova`]);
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    // A conversa sai do filtro, e o menu continua aberto para marcar outra.
     await expect(linha(limpa)).toHaveCount(0);
+    await expect(campo).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(campo).toHaveCount(0);
 
     // Seleção: sem caixinha até pedir; tocar na linha marca; Concluir tira tudo.
     const caixa = page.getByTestId(`selecao-em-lote-${antiga.conversa}`);

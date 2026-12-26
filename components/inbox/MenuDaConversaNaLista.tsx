@@ -99,6 +99,9 @@ export function MenuDaConversaNaLista({
   const papel = auth?.activeOrg?.role;
   const gerente = papel != null && ROLE_RANK[papel] >= ROLE_RANK.manager;
   const [menuAberto, setMenuAberto] = useState(true);
+  // Mora aqui, e não no submenu, porque ele desmonta ao fechar: reaberto antes de a
+  // lista voltar do servidor, partiria da lista antiga e apagaria o que se marcou.
+  const [etiquetasMarcadas, setEtiquetasMarcadas] = useState<readonly string[]>(conversation.tags ?? []);
   const [confirmacao, setConfirmacao] = useState<Confirmacao>(null);
   // O Radix fecha o menu no MESMO clique que pede a confirmação, antes de o
   // estado acima ser relido: a referência diz que o componente deve ficar de pé.
@@ -259,7 +262,8 @@ export function MenuDaConversaNaLista({
               <EtiquetasNoMenu
                 conversationId={id}
                 orgId={auth?.activeOrg?.orgId ?? null}
-                tags={conversation.tags ?? []}
+                marcadas={etiquetasMarcadas}
+                onMarcadas={setEtiquetasMarcadas}
               />
             </DropdownMenuSubContent>
           </DropdownMenuSub>

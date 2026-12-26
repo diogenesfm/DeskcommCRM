@@ -6,7 +6,7 @@
  * do texto é a do editor da lateral (`lib/contacts/etiquetas`): o que casa com uma
  * etiqueta existente usa a existente, e só o que não casa oferece "Criar".
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
@@ -29,23 +29,34 @@ const LIMITE_DE_ETIQUETAS = 20;
 export function EtiquetasNoMenu({
   conversationId,
   orgId,
-  tags,
+  marcadas,
+  onMarcadas,
 }: {
   conversationId: string;
   orgId: string | null;
-  tags: readonly string[];
+  /** O que a tela mostra marcado; quem guarda é o menu (ver lá o motivo). */
+  marcadas: readonly string[];
+  onMarcadas: (tags: readonly string[]) => void;
 }) {
   const t = useT();
   const mutation = useUpdateConversationTags();
   const daConversa = useConversationTagVocabulary(orgId);
   const doContato = useContactTagVocabulary(orgId);
   const [texto, setTexto] = useState("");
-  // Local porque marcar várias é um gesto só: a lista só volta do servidor depois,
-  // e o segundo clique, montado sobre a lista antiga, apagaria o primeiro.
-  const [marcadas, setMarcadas] = useState<readonly string[]>(tags);
+  const [iniciais] = useState(marcadas);
+  const campo = useRef<HTMLInputElement>(null);
+  // Aberto pelo teclado, o Radix põe o foco no submenu e prende o Tab: sem isto o
+  // campo não seria alcançado. Aberto pelo mouse, o foco não é roubado.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const menu = campo.current?.closest('[role="menu"]');
+      if (menu && menu === document.activeElement) campo.current?.focus();
+    });
+    return () => clearTimeout(timer);
+  }, []);
 
   const conhecidas = etiquetasConhecidas({
-    vocabulario: [...tags, ...(daConversa.data ?? [])],
+    vocabulario: [...iniciais, ...(daConversa.data ?? [])],
     canonicalTags: doContato.data,
   }).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const opcoes = etiquetasConhecidas({ vocabulario: conhecidas, canonicalTags: marcadas });
@@ -58,10 +69,10 @@ export function EtiquetasNoMenu({
 
   const gravar = (proximas: readonly string[]) => {
     const anteriores = marcadas;
-    setMarcadas(proximas);
+    onMarcadas(proximas);
     mutation.mutate(
       { conversation_id: conversationId, tags: [...proximas] },
-      { onError: () => setMarcadas(anteriores) },
+      { onError: () => onMarcadas(anteriores) },
     );
   };
   const cabeMaisUma = () => {
@@ -84,6 +95,7 @@ export function EtiquetasNoMenu({
     <>
       <div className="px-1 pb-1">
         <Input
+          ref={campo}
           value={texto}
           maxLength={40}
           onChange={(e) => setTexto(e.target.value)}
@@ -92,6 +104,16 @@ export function EtiquetasNoMenu({
               e.preventDefault();
               e.stopPropagation();
               adicionarDigitada();
+              return;
+            }
+            if (e.key === "ArrowDown") {
+              // O Radix ignora as setas que vêm de um campo de texto.
+              e.preventDefault();
+              e.stopPropagation();
+              campo.current
+                ?.closest('[role="menu"]')
+                ?.querySelector<HTMLElement>('[role="menuitemcheckbox"], [role="menuitem"]')
+                ?.focus();
               return;
             }
             // Letra é do campo, não do atalho de letra do menu; e a seta para a

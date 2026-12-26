@@ -91,8 +91,7 @@ export function ConversationList({
   onMaisAcoes,
   mensagensEncontradas,
 }: Props) {
-  const [menu, setMenu] = useState<({ id: string } & PontoDoMenu) | null>(null);
-  const pedirMenu = useCallback((id: string, x: number, y: number) => setMenu({ id, x, y }), []);
+  const [menu, setMenu] = useState<({ conversa: ConversationWithContact } & PontoDoMenu) | null>(null);
   const t = useT();
   /**
    * As conversas com menção pendente (#2372).
@@ -154,6 +153,16 @@ export function ConversationList({
     if (fixadas.length === 0) return todas;
     return [...fixadas, ...todas.filter((c) => !c.fixada_em)];
   }, [q.data, isQueue, filters.esperando]);
+
+  // O menu guarda a conversa: etiquetar com "Sem etiqueta" ligado a tira da lista, e
+  // o menu sumiria no meio do gesto (e voltaria sozinho ao desligar o filtro).
+  const pedirMenu = useCallback(
+    (id: string, x: number, y: number) => {
+      const conversa = items.find((c) => c.id === id);
+      if (conversa) setMenu({ conversa, x, y });
+    },
+    [items],
+  );
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
   // (not render-time call) — invoking onVisibleChange during render triggers
@@ -381,14 +390,13 @@ export function ConversationList({
         })}
         {menu &&
           (() => {
-            const alvo = items.find((c) => c.id === menu.id);
-            if (!alvo) return null;
+            const alvo = items.find((c) => c.id === menu.conversa.id) ?? menu.conversa;
             return (
               <MenuDaConversaNaLista
-                key={`${menu.id}:${menu.x}:${menu.y}`}
+                key={`${alvo.id}:${menu.x}:${menu.y}`}
                 conversation={alvo}
                 ponto={{ x: menu.x, y: menu.y }}
-                estaAberta={menu.id === selectedId}
+                estaAberta={alvo.id === selectedId}
                 onFechar={() => setMenu(null)}
                 onFecharConversa={onFecharConversa}
                 onSelecionar={onAlternarSelecao ? undefined : onIniciarSelecao}
