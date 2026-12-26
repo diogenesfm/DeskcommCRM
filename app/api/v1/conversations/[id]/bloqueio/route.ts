@@ -16,6 +16,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { podeVerPessoal, type ContatoDaMarcaPessoal } from "@/lib/inbox/pessoal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,16 +41,19 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const sessao = await createClient();
   const { data } = await sessao
     .from("conversations")
-    .select("contact_id, is_group, contacts:contact_id (is_blocked, blocked_reason)")
+    .select("contact_id, is_group, contacts:contact_id (is_blocked, blocked_reason, is_personal, personal_owner_user_id)")
     .eq("id", id)
     .eq("organization_id", organizationId)
     .maybeSingle();
   const conversa = data as unknown as {
     contact_id: string | null;
     is_group: boolean | null;
-    contacts: { is_blocked: boolean; blocked_reason: string | null } | null;
+    contacts: ({ is_blocked: boolean; blocked_reason: string | null } & ContatoDaMarcaPessoal) | null;
   } | null;
-  if (!conversa) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  const ator = { type: "user" as const, id: authz.user.id, role: authz.org.role };
+  if (!conversa || !podeVerPessoal(ator, conversa.contacts)) {
+    return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  }
   if (conversa.is_group || !conversa.contact_id || !conversa.contacts) {
     return fail("state_conflict", t("Grupo não pode ser bloqueado."), 409, { requestId });
   }

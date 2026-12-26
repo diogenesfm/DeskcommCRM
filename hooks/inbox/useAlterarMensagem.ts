@@ -18,6 +18,7 @@ export function useAlterarMensagem(conversationId: string | null) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       toast.success(t("Mensagem editada."));
     },
     onError: showApiError,
@@ -27,6 +28,7 @@ export function useAlterarMensagem(conversationId: string | null) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       toast.success(t("Mensagem apagada para todos."));
     },
     onError: showApiError,
@@ -36,6 +38,7 @@ export function useAlterarMensagem(conversationId: string | null) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       toast.success(t("Mensagem ocultada no CRM."));
     },
     onError: showApiError,
@@ -45,6 +48,7 @@ export function useAlterarMensagem(conversationId: string | null) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       toast.success(t("Mensagem restaurada no CRM."));
     },
     onError: showApiError,
@@ -79,6 +83,7 @@ export function useAlterarMensagem(conversationId: string | null) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
     },
     // "Confirme antes" não é erro para a pessoa: a bolha abre a confirmação.
     onError: (err) => {

@@ -147,6 +147,7 @@ export function useMessagesRealtime(
         !dados?.pages[0]?.data.find((m) => m.id === linha.id)?.sent_by_user_name;
       const apagadaPeloContato =
         evento.tipo === "atualizacao" && linha?.revoked_at != null && linha.direction === "inbound";
+      if (apagadaPeloContato) void qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       if (semNome || apagadaPeloContato) {
         void qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       }

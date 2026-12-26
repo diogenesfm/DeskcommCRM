@@ -27,7 +27,7 @@ const ORG = "11111111-1111-4111-8111-111111111111";
 const CONVERSA = "22222222-2222-4222-8222-222222222222";
 const CONTATO = "33333333-3333-4333-8333-333333333333";
 
-type Contato = { is_blocked: boolean; blocked_reason: string | null };
+type Contato = { is_blocked: boolean; blocked_reason: string | null; is_personal?: boolean; personal_owner_user_id?: string };
 let conversa: { contact_id: string | null; is_group: boolean; contacts: Contato | null } | null;
 let mudou: Array<{ id: string }>;
 let escritas: Array<{ tabela: string; mudanca: Record<string, unknown>; filtros: Record<string, unknown> }>;
@@ -117,6 +117,15 @@ describe("POST /conversations/:id/bloqueio", () => {
     mudou = [];
     expect((await enviar({ bloqueado: false })).status).toBe(409);
     expect(vi.mocked(audit)).not.toHaveBeenCalled();
+  });
+
+  it("contato pessoal de outra pessoa é 404", async () => {
+    conversa = {
+      ...comContato(false, null),
+      contacts: { is_blocked: false, blocked_reason: null, is_personal: true, personal_owner_user_id: "outra" },
+    };
+    expect((await enviar({ bloqueado: true })).status).toBe(404);
+    expect(escritas).toEqual([]);
   });
 
   it("grupo é 409, conversa invisível é 404, corpo inválido é 422; repetir não grava", async () => {

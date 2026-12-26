@@ -76,7 +76,7 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   conta_de_email_indisponivel:
     "Não foi possível ler a conta de e-mail da empresa. Confira a conexão em Configurações › Marca e tente de novo.",
   no_contact: "Esse lead entrou sem contato vinculado, então não havia para quem escrever.",
-  contact_blocked: "O contato pediu para não receber mensagens (opt-out).",
+  contact_blocked: "O contato está bloqueado para mensagens.",
   no_phone: "O contato não tem telefone cadastrado.",
   /* #3813 — a escolha "não enviar" quando o contato tem horário marcado. O pulo
      é decisão de quem montou a regra/fluxo, não falha: a frase diz o motivo para

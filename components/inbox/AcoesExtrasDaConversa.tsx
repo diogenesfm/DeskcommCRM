@@ -103,6 +103,9 @@ export function AcoesExtrasDaConversa({
   // Quem pediu para não receber (PARAR) só volta pela ficha, com o administrador.
   const bloqueadoPelaEquipe = bloqueado && conversation.contacts?.blocked_reason === "manual";
 
+  // Bloqueado e no Spam: a categoria só muda depois de desbloquear (migration 9650).
+  const semCategoria = bloqueadoPelaEquipe || (bloqueado && conversation.categoria_do_contato === "spam");
+
   const fixada = Boolean(conversation.fixada_em);
   const ehGestao = Boolean(conversation.grupo_de_gestao);
   const assinatura = estado.data;
@@ -132,7 +135,7 @@ export function AcoesExtrasDaConversa({
           {ehGestao ? t("Deixar de ser grupo de gestão") : t("Marcar como grupo de gestão")}
         </DropdownMenuItem>
       )}
-      {!conversation.is_group && !bloqueadoPelaEquipe && (
+      {!conversation.is_group && !semCategoria && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="text-[11px] font-medium text-text-muted">

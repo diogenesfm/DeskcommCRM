@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     db.from("contacts").select("phone_number, wa_identity, wa_lid, is_blocked, is_personal").eq("id", conversation.contact_id).eq("organization_id", org).maybeSingle(),
   ]);
   // Reação também chega ao celular do contato: as mesmas recusas do envio (_handler.ts).
-  if (contact?.is_blocked) return fail("forbidden", t("Contato bloqueou o atendimento."), 403, { requestId });
+  if (contact?.is_blocked) return fail("forbidden", t("Contato bloqueado para mensagens."), 403, { requestId });
   if (contact?.is_personal === true) return fail("forbidden", t("Contato marcado como pessoal."), 403, { requestId });
   const adapter = session && !session.archived_at && transportaMensagem(session.provider) ? getAdapter(session.provider as ChannelProvider) : null;
   const sessionRef = session ? resolveSessionRef(session as ChannelSessionRef) : null;

@@ -1,51 +1,6 @@
 -- 9650 — favoritar mensagem e bloquear número (docs/specs/acoes-da-mensagem.md).
 -- manifest: **Favoritar mensagem e bloquear número.** `mensagens_favoritas` guarda as estrelas de cada pessoa (leitura só da própria linha, escrita só pelo `service_role`). `contacts.blocked_from_type` lembra a categoria de antes do bloqueio manual (`blocked_reason = 'manual'`): um gatilho leva o contato para o Spam ao bloquear e devolve a categoria ao desbloquear, por qualquer caminho. `fn_mark_conversation_message` deixa de contar não lida e espera para número bloqueado pela equipe; o PARAR do cliente segue como era.
 
-create table if not exists public.mensagens_favoritas (
-  organization_id  uuid not null references public.organizations(id) on delete cascade,
-  message_id       uuid not null references public.messages(id) on delete cascade,
-  conversation_id  uuid not null references public.conversations(id) on delete cascade,
-  user_id          uuid not null references auth.users(id) on delete cascade,
-  favorita_em      timestamptz not null default now(),
-  primary key (message_id, user_id)
-);
-create index if not exists idx_mensagens_favoritas_conversa
-  on public.mensagens_favoritas (conversation_id, user_id, favorita_em desc);
-
-alter table public.mensagens_favoritas enable row level security;
-
-drop policy if exists mensagens_favoritas_select on public.mensagens_favoritas;
-create policy mensagens_favoritas_select on public.mensagens_favoritas
-  for select to authenticated using (
-    organization_id in (select public.fn_user_org_ids())
-    and user_id = auth.uid()
-  );
-
-revoke all on table public.mensagens_favoritas from public, anon, authenticated;
-grant select on table public.mensagens_favoritas to authenticated;
-grant all on table public.mensagens_favoritas to service_role;
-
-comment on table public.mensagens_favoritas is
-  'Mensagens que cada pessoa marcou com estrela, só no CRM. Escrita pela rota /messages/[id]/favorita.';
-
-alter table public.contacts add column if not exists blocked_from_type text;
-comment on column public.contacts.blocked_from_type is
-  'Categoria do contato antes do bloqueio manual (blocked_reason = manual), devolvida ao desbloquear. Mantida por fn_contato_bloqueio_manual.';
-
-drop trigger if exists trg_contato_bloqueio_manual on public.contacts;
-create trigger trg_contato_bloqueio_manual
-  before update of is_blocked, blocked_reason, contact_type on public.contacts
-  for each row execute function public.fn_contato_bloqueio_manual();
-
--- Sem `of contact_type`: o gatilho acima muda a categoria em comandos que não a
--- citam, e `update of` olha só as colunas citadas.
-drop trigger if exists trg_contato_propaga_categoria on public.contacts;
-create trigger trg_contato_propaga_categoria
-  after update on public.contacts
-  for each row
-  when (old.contact_type is distinct from new.contact_type)
-  execute function public.fn_contato_propaga_categoria();
-
 -- O bloqueio manual leva o contato para o Spam e lembra a categoria de antes. No
 -- banco, e não na rota: vale para todo caminho que desbloqueia ou muda a categoria.
 create or replace function public.fn_contato_bloqueio_manual()
@@ -182,5 +137,50 @@ begin
 end
 $$;
 revoke all on function public.fn_contato_encerra_roteiro_com_humano_ou_opt_out() from public, anon, authenticated;
+
+create table if not exists public.mensagens_favoritas (
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  message_id       uuid not null references public.messages(id) on delete cascade,
+  conversation_id  uuid not null references public.conversations(id) on delete cascade,
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  favorita_em      timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+create index if not exists idx_mensagens_favoritas_conversa
+  on public.mensagens_favoritas (conversation_id, user_id, favorita_em desc);
+
+alter table public.mensagens_favoritas enable row level security;
+
+drop policy if exists mensagens_favoritas_select on public.mensagens_favoritas;
+create policy mensagens_favoritas_select on public.mensagens_favoritas
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and user_id = auth.uid()
+  );
+
+revoke all on table public.mensagens_favoritas from public, anon, authenticated;
+grant select on table public.mensagens_favoritas to authenticated;
+grant all on table public.mensagens_favoritas to service_role;
+
+comment on table public.mensagens_favoritas is
+  'Mensagens que cada pessoa marcou com estrela, só no CRM. Escrita pela rota /messages/[id]/favorita.';
+
+alter table public.contacts add column if not exists blocked_from_type text;
+comment on column public.contacts.blocked_from_type is
+  'Categoria do contato antes do bloqueio manual (blocked_reason = manual), devolvida ao desbloquear. Mantida por fn_contato_bloqueio_manual.';
+
+drop trigger if exists trg_contato_bloqueio_manual on public.contacts;
+create trigger trg_contato_bloqueio_manual
+  before update of is_blocked, blocked_reason, contact_type on public.contacts
+  for each row execute function public.fn_contato_bloqueio_manual();
+
+-- Sem `of contact_type`: o gatilho acima muda a categoria em comandos que não a
+-- citam, e `update of` olha só as colunas citadas.
+drop trigger if exists trg_contato_propaga_categoria on public.contacts;
+create trigger trg_contato_propaga_categoria
+  after update on public.contacts
+  for each row
+  when (old.contact_type is distinct from new.contact_type)
+  execute function public.fn_contato_propaga_categoria();
 
 notify pgrst, 'reload schema';

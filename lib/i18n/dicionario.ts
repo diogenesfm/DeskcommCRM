@@ -8398,9 +8398,7 @@ export const DICIONARIO: Traducoes = {
   "Esse lead entrou sem contato vinculado, então não havia para quem escrever.": {
     es: "Ese lead entró sin contacto vinculado, así que no había a quién escribirle.",
   },
-  "O contato pediu para não receber mensagens (opt-out).": {
-    es: "El contacto pidió no recibir mensajes (opt-out).",
-  },
+  "O contato está bloqueado para mensagens.": { es: "El contacto está bloqueado para mensajes." },
   "O contato não tem telefone cadastrado.": { es: "El contacto no tiene teléfono registrado." },
   "O contato tem horário marcado na agenda — esta automação foi configurada para não enviar quando isso acontece.": {
     es: "El contacto tiene horario reservado en la agenda — esta automatización está configurada para no enviar cuando ocurre.",
@@ -10865,9 +10863,7 @@ export const DICIONARIO: Traducoes = {
   "A mesma mensagem estava se repetindo em massa por este número — o envio foi segurado para não parecer robô para o WhatsApp. Para liberar: no prompt, descreva o objetivo de cada mensagem em vez do texto exato e peça para personalizar com o nome e o contexto do lead; se for um passo de follow-up com texto fixo, acrescente outras redações ao passo. Mensagens curtas e links de pagamento não entram nessa conta.": {
     es: "El mismo mensaje se estaba repitiendo en masa por este número: el envío se retuvo para no parecer un robot para WhatsApp. Para liberarlo: en el prompt, describe el objetivo de cada mensaje en lugar del texto exacto y pide que se personalice con el nombre y el contexto del lead; si es un paso de seguimiento con texto fijo, agrega otras redacciones al paso. Los mensajes cortos y los enlaces de pago no cuentan en esta regla.",
   },
-  "O contato pediu para não receber mensagens (opt-out). Nada será enviado a ele.": {
-    es: "El contacto pidió no recibir mensajes (opt-out). No se le enviará nada.",
-  },
+  "O contato está bloqueado para mensagens. Nada será enviado a ele.": { es: "El contacto está bloqueado para mensajes. No se le enviará nada." },
   "Este contato foi anonimizado (LGPD) — é proibido enviar qualquer mensagem a ele.": {
     es: "Este contacto fue anonimizado (LGPD). Está prohibido enviarle cualquier mensaje.",
   },
@@ -16251,7 +16247,7 @@ export const DICIONARIO: Traducoes = {
   },
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
-  "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "Contato bloqueado para mensagens.": { es: "Contacto bloqueado para mensajes." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
@@ -17815,8 +17811,7 @@ export const DICIONARIO: Traducoes = {
     { es: "Se cerró y se reabrió la atención que originó este caso. Puede que la conversación de abajo no sea la que lo generó." },
   "Não deu para conferir se o atendimento mudou.":
     { es: "No se pudo comprobar si la atención cambió." },
-  "Este contato pediu para não receber mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.":
-    { es: "Este contacto pidió no recibir mensajes. Aquí puedes consultar el caso, pero no se le puede enviar nada." },
+  "Este contato está bloqueado para mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.": { es: "Este contacto está bloqueado para mensajes. Puedes entender el caso aquí, pero no se le puede enviar nada." },
   "Pergunte antes de decidir.": { es: "Pregunta antes de decidir." },
   "Por que a IA não resolveu sozinha?": { es: "¿Por qué la IA no lo resolvió sola?" },
   "O que o cliente já tentou?": { es: "¿Qué ha intentado ya el cliente?" },

@@ -4,10 +4,10 @@
 
 ## Regras
 
-- **Botão direito:** abre o mesmo menu da setinha. Texto selecionado, link e campo de texto ficam com o menu do navegador. No toque, só a setinha.
+- **Botão direito:** abre o mesmo menu da setinha. Texto selecionado, link do texto e campo de texto ficam com o menu do navegador. O cartão de documento abre o da mensagem, que é onde se favorita e responde. No toque, só a setinha.
 - **Favorita:** de cada pessoa, só no CRM. Mensagem apagada ou oculta sai da lista e perde a estrela na tela.
 - **PDF:** abre sobre a conversa. Celular e navegador sem leitor de PDF abrem em outra aba, como antes. Ctrl e Shift também.
-- **Bloqueio:** só no CRM, por qualquer atendente que vê a conversa; grupo não entra. A mensagem fica gravada e nada nasce dela: sem aviso, sem não lida, sem espera, sem IA, sem negócio. A conversa vai para o Spam e o envio é recusado.
+- **Bloqueio:** só no CRM, por qualquer atendente que vê a conversa; grupo não entra. A mensagem fica gravada e nada nasce dela: sem aviso, sem não lida, sem espera, sem IA, sem negócio, sem regra de automação. A conversa vai para o Spam e o envio é recusado.
 - **Desbloqueio:** o atendente desfaz só o bloqueio manual (`blocked_reason = 'manual'`). Quem pediu para não receber (PARAR) só volta pelo administrador, na ficha. PARAR recebido durante o bloqueio manual passa a valer como PARAR.
 - A categoria de antes volta ao desbloquear. Categoria escolhida durante o bloqueio também espera o desbloqueio.
 
