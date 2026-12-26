@@ -116,9 +116,9 @@ describe("fn_encerrar_followups", () => {
 
 describe("anonimizar o contato (LGPD)", () => {
   it("texto novo não entra para contato anonimizado, bloqueado ou pessoal", async () => {
-    for (const coluna of ["is_anonymized", "is_blocked", "is_personal"]) {
+    for (const marca of ["is_anonymized = true, anonymized_at = now()", "is_blocked = true", "is_personal = true"]) {
       const { contato, sequencia } = await preparada();
-      await query(`update contacts set ${coluna} = true where id = $1`, [contato]);
+      await query(`update contacts set ${marca} where id = $1`, [contato]);
       await expect(
         query("insert into followup_sequencia_mensagens (organization_id, sequencia_id, contact_id, ordem, apos_horas, vence_em, texto) values ($1,$2,$3,3,72,now(),'Oi')", [org, sequencia, contato]),
       ).rejects.toThrow(/followup_contato_fora/);
