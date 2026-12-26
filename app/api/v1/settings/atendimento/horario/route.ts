@@ -45,7 +45,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
 
   const parsed = horarioComercialSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return fail("validation_failed", t("Horário inválido: confira os dias, as horas e a meta."), 422, {
+    return fail("validation_failed", t("Horário inválido: confira os dias, as horas, os períodos fechados e a meta."), 422, {
       details: parsed.error.flatten().fieldErrors as Record<string, unknown>,
       requestId,
     });

@@ -7,6 +7,7 @@
  *
  * Feriado: só o nacional brasileiro, pela régua que já existe
  * (`ehFeriadoNacionalNoFuso`). Não há segunda lista de datas aqui.
+ * Recesso e férias coletivas são da empresa: ficam em `periodos_fechados`.
  */
 import { z } from "zod";
 
@@ -20,11 +21,28 @@ const expedienteSchema = z
   .object({ abre: z.string().regex(HORA), fecha: z.string().regex(HORA) })
   .refine((e) => e.abre < e.fecha, { message: "O fechamento precisa ser depois da abertura." });
 
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+/** A data existe no calendário: 2026-02-30 não passa. */
+const dataSchema = z.string().refine((d) => {
+  if (!DATA.test(d)) return false;
+  const lida = new Date(`${d}T12:00:00Z`);
+  return !Number.isNaN(lida.getTime()) && lida.toISOString().slice(0, 10) === d;
+});
+
+/** Dias inteiros fechados, com o primeiro e o último incluídos. */
+const periodoFechadoSchema = z
+  .object({ de: dataSchema, ate: dataSchema })
+  .refine((p) => p.de <= p.ate, { message: "O último dia não pode vir antes do primeiro." });
+
+export type PeriodoFechado = z.infer<typeof periodoFechadoSchema>;
+
 export const horarioComercialSchema = z
   .object({
     /** Índice = dia da semana, domingo 0. `null` = fechado. */
     dias: z.array(expedienteSchema.nullable()).length(7),
     fecha_em_feriado: z.boolean(),
+    /** Recesso, férias coletivas. Ausente = nenhum. */
+    periodos_fechados: z.array(periodoFechadoSchema).max(50).optional(),
     meta_minutos: z.number().int().min(1).max(1440),
   })
   .refine((h) => h.dias.some(Boolean), { message: "Escolha pelo menos um dia aberto.", path: ["dias"] });
@@ -66,7 +84,8 @@ export class RelogioComercial {
     const meioDia = new Date(`${dia}T12:00:00Z`);
     const regra = this.horario.dias[meioDia.getUTCDay()] ?? null;
     let valor: Expediente | null = null;
-    if (regra) {
+    const emRecesso = this.horario.periodos_fechados?.some((p) => p.de <= dia && dia <= p.ate) ?? false;
+    if (regra && !emRecesso) {
       const [ano, mes, d] = dia.split("-").map(Number) as [number, number, number];
       const instante = (hhmm: string) => {
         const [hora, minuto] = hhmm.split(":").map(Number);
