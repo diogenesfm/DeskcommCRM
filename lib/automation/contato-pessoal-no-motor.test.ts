@@ -40,7 +40,7 @@ registerAction({
 
 type Linha = Record<string, unknown>;
 
-/** O recorte do PostgREST que o motor usa: select/eq/order/insert/update/maybeSingle. */
+/** O recorte do PostgREST que o motor usa: select/eq/order/limit/insert/update/maybeSingle. */
 function bancoFalso(tabelas: Record<string, Linha[]>): SupabaseClient {
   function consulta(tabela: string) {
     const filtros: Array<[string, unknown]> = [];
@@ -51,6 +51,7 @@ function bancoFalso(tabelas: Record<string, Linha[]>): SupabaseClient {
       insert: () => q,
       update: () => q,
       order: () => q,
+      limit: () => q,
       eq: (c: string, v: unknown) => {
         filtros.push([c, v]);
         return q;
