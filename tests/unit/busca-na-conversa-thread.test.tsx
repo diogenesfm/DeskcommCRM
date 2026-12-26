@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { render, waitFor } from "@testing-library/react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/types/messaging";
 
@@ -12,20 +12,29 @@ import type { Message } from "@/lib/types/messaging";
  * o atendente vê (`data-search-match` + o anel), não uma prop repassada.
  */
 
-const estado = vi.hoisted(() => ({ mensagens: [] as unknown[] }));
+const estado = vi.hoisted(() => ({ mensagens: [] as unknown[], antigas: [] as unknown[][], buscas: 0, falha: false }));
 const get = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/api/client", () => ({ apiClient: { get } }));
 vi.mock("@/hooks/inbox/useMessagesRealtime", () => ({
-  useMessagesRealtime: () => ({
-    data: { pages: [{ data: estado.mensagens }] },
-    isLoading: false,
-    isError: false,
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage: vi.fn(),
-    refetch: vi.fn(),
-  }),
+  // `antigas` são as páginas que ainda não carregaram: cada pedido traz uma.
+  useMessagesRealtime: () => {
+    const [n, setN] = useState(0);
+    return {
+      data: { pages: [{ data: estado.mensagens }, ...estado.antigas.slice(0, n).map((data) => ({ data }))].reverse() },
+      isLoading: false,
+      isError: false,
+      hasNextPage: n < estado.antigas.length,
+      isFetchingNextPage: false,
+      fetchNextPage: async () => {
+        estado.buscas += 1;
+        if (estado.falha) return { hasNextPage: true, isError: true };
+        setN(estado.buscas);
+        return { hasNextPage: estado.buscas < estado.antigas.length };
+      },
+      refetch: vi.fn(),
+    };
+  },
 }));
 vi.mock("@/hooks/inbox/useConversationNotes", () => ({ useConversationNotes: () => [] }));
 vi.mock("@/hooks/inbox/usePassagensDaConversa", () => ({ usePassagensDaConversa: () => [] }));
@@ -96,6 +105,9 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
     qc = new QueryClient();
     rolar.mockClear();
     get.mockClear();
+    estado.antigas = [];
+    estado.buscas = 0;
+    estado.falha = false;
     Element.prototype.scrollIntoView = rolar;
     estado.mensagens = [
       msg("m-1", "Qual o valor do BOLETO?"),
@@ -117,11 +129,10 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
     expect(achadas).toHaveLength(2);
     expect(achadas[0]).toContain("Qual o valor do BOLETO?");
     expect(achadas[1]).toContain("segue o boleto");
-    expect(screen.getByRole("status")).toHaveTextContent("Resultados nas mensagens carregadas: 2");
     // O anel é o que o atendente enxerga; o atributo sozinho não pinta nada.
     const bolha = container.querySelector('[data-search-match="true"] [data-testid="message-bubble"]');
     expect(bolha?.className).toContain("ring-2");
-    // Não consulta o servidor: a busca é só sobre o que já está carregado.
+    // A marca é só sobre o que já está carregado: quem consulta é `BuscaNaConversa`.
     expect(get).not.toHaveBeenCalled();
   });
 
@@ -131,17 +142,15 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
     expect(alvos.some((el) => el.getAttribute("data-search-match") === "true")).toBe(true);
   });
 
-  it("termo sem ocorrência diz zero; sem termo, nada é marcado e não há contador", () => {
+  it("termo sem ocorrência e termo vazio não marcam nada", () => {
     const { container, rerender } = render(
       <ChatThread conversationId="c-1" searchTerm="pix" />,
       { wrapper },
     );
     expect(marcadas(container)).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent(": 0");
 
     rerender(<ChatThread conversationId="c-1" searchTerm="   " />);
     expect(marcadas(container)).toEqual([]);
-    expect(screen.queryByRole("status")).toBeNull();
     expect(container.querySelectorAll('[data-testid="message-bubble"]').length).toBeGreaterThan(0);
   });
 
@@ -169,5 +178,59 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
       { wrapper },
     );
     expect(marcadas(comAcento)).toEqual(achadasSemAcento);
+  });
+
+  it("marca com todas as palavras em qualquer ordem, como a busca do servidor", () => {
+    const { container } = render(<ChatThread conversationId="c-1" searchTerm="boleto valor" />, { wrapper });
+    expect(marcadas(container)).toHaveLength(1);
+  });
+
+  it("salta até um resultado que ainda não carregou, uma vez por pedido", async () => {
+    estado.antigas = [...Array.from({ length: 14 }, (_, i) => [msg(`v-${i}`, "conversa")]), [msg("alvo", "boleto antigo")]];
+    const { container, rerender } = render(
+      <ChatThread conversationId="c-1" searchTerm="boleto" irPara={{ id: "alvo", vez: 1 }} />,
+      { wrapper },
+    );
+    const alvo = () => container.querySelector('[data-message-id="alvo"]');
+    await waitFor(() => expect(rolar.mock.contexts).toContain(alvo()), { timeout: 12_000 });
+    expect(alvo()).not.toBeNull();
+    // Mais longe que o teto da citada (10 páginas): o servidor garantiu que ela existe.
+    expect(estado.buscas).toBe(15);
+
+    rolar.mockClear();
+    rerender(<ChatThread conversationId="c-1" searchTerm="boleto" irPara={{ id: "alvo", vez: 1 }} />);
+    expect(rolar.mock.contexts).not.toContain(alvo());
+    rerender(<ChatThread conversationId="c-1" searchTerm="boleto" irPara={{ id: "alvo", vez: 2 }} />);
+    await waitFor(() => expect(rolar.mock.contexts).toContain(alvo()));
+  });
+
+  it("fechar a busca no meio do carregamento cancela o salto", async () => {
+    estado.antigas = Array.from({ length: 30 }, (_, i) => [msg(`v-${i}`, "conversa")]);
+    const { rerender } = render(
+      <ChatThread conversationId="c-1" searchTerm="boleto" irPara={{ id: "alvo", vez: 1 }} />,
+      { wrapper },
+    );
+    await waitFor(() => expect(estado.buscas).toBeGreaterThan(0));
+    rerender(<ChatThread conversationId="c-1" searchTerm="" irPara={null} />);
+    const paginas = estado.buscas;
+    await new Promise((r) => setTimeout(r, 900));
+    expect(estado.buscas).toBe(paginas);
+  });
+
+  it("falha na leitura para o salto, em vez de repetir o erro página a página", async () => {
+    estado.falha = true;
+    estado.antigas = [[msg("alvo", "boleto")]];
+    render(<ChatThread conversationId="c-1" searchTerm="boleto" irPara={{ id: "alvo", vez: 1 }} />, { wrapper });
+    await waitFor(() => expect(estado.buscas).toBe(1));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(estado.buscas).toBe(1);
+  });
+
+  it("aberta já na busca, fechar a busca não leva ao fim da conversa", () => {
+    const tela = (termo: string) => <ChatThread conversationId="c-1" searchTerm={termo} />;
+    const { rerender } = render(tela("boleto"), { wrapper });
+    rolar.mockClear();
+    rerender(tela(""));
+    expect(rolar).not.toHaveBeenCalled();
   });
 });

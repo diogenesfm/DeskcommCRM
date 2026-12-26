@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * e trocar de conversa — por clique OU pelo voltar do navegador — fecha a busca.
  */
 
-const { ORG, CONV_A, CONV_B, linha } = vi.hoisted(() => {
+const { ORG, CONV_A, CONV_B, linha, achadas } = vi.hoisted(() => {
   const ORG = "00000000-0000-4000-8000-0000000005aa";
   const CONV_A = "00000000-0000-4000-8000-0000000005a1";
   const CONV_B = "00000000-0000-4000-8000-0000000005b1";
@@ -25,7 +25,11 @@ const { ORG, CONV_A, CONV_B, linha } = vi.hoisted(() => {
     tags: [],
     contacts: { id: `${id.slice(0, -2)}c1`, display_name: id, name: null, phone_number: "+5511900000000", tags: [] },
   });
-  return { ORG, CONV_A, CONV_B, linha };
+  const achada = (id: string, sent_at: string) => ({
+    id, sent_at, conversation_id: CONV_B, direction: "inbound", body: "segue o boleto", contato: "Cliente B",
+  });
+  const achadas = [achada("m-nova", "2026-02-01T12:00:00Z"), achada("m-velha", "2026-01-01T12:00:00Z")];
+  return { ORG, CONV_A, CONV_B, linha, achadas };
 });
 
 const get = vi.fn(async (bruta?: string): Promise<unknown> => {
@@ -65,19 +69,34 @@ vi.mock("@/hooks/inbox/useCloseConversation", () => ({
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock("@/hooks/inbox/useBuscaEmMensagens", () => ({
+  useBuscaEmMensagens: (termo: string) => ({
+    vale: termo.length > 1,
+    resultado: termo.length > 1 ? { itens: achadas, tem_mais: false } : undefined,
+    procurando: false,
+    falhou: false,
+    tentarDeNovo: vi.fn(),
+  }),
+}));
 vi.mock("@/components/inbox/CRMSidePanel", () => ({ CRMSidePanel: () => null }));
 vi.mock("@/components/inbox/ConversationList", () => ({
-  ConversationList: ({ onSelect }: { onSelect: (id: string) => void }) => (
+  ConversationList: ({ onSelect, mensagensEncontradas }: { onSelect: (id: string) => void; mensagensEncontradas?: ReactNode }) => (
     <>
+      {mensagensEncontradas}
       <button onClick={() => onSelect(CONV_A)}>Abrir A</button>
       <button onClick={() => onSelect(CONV_B)}>Abrir B</button>
     </>
   ),
 }));
-vi.mock("@/components/inbox/InboxFilters", () => ({ InboxFilters: () => null }));
+vi.mock("@/components/inbox/InboxFilters", async (original) => ({
+  ...(await original<object>()),
+  InboxFilters: ({ value, onChange }: { value: { search: string }; onChange: (v: unknown) => void }) => (
+    <input aria-label="Buscar conversas" value={value.search} onChange={(e) => onChange({ ...value, search: e.target.value })} />
+  ),
+}));
 vi.mock("@/components/inbox/ChatThread", () => ({
-  ChatThread: ({ conversationId, searchTerm = "" }: { conversationId: string; searchTerm?: string }) => (
-    <div data-testid="fio" data-conversa={conversationId} data-termo={searchTerm} />
+  ChatThread: ({ conversationId, searchTerm = "", irPara }: { conversationId: string; searchTerm?: string; irPara?: { id: string; vez: number } | null }) => (
+    <div data-testid="fio" data-conversa={conversationId} data-termo={searchTerm} data-alvo={irPara ? `${irPara.id}#${irPara.vez}` : ""} />
   ),
 }));
 vi.mock("@/components/inbox/Composer", () => ({ Composer: () => null }));
@@ -103,7 +122,7 @@ vi.mock("@/components/inbox/JanelaFechadaAviso", () => ({ JanelaFechadaAviso: ()
 
 import { InboxLayout } from "@/components/inbox/InboxLayout";
 
-const CAMPO = "Buscar nas mensagens carregadas";
+const CAMPO = "Buscar em toda a conversa";
 
 function montar() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -183,5 +202,58 @@ describe("busca dentro da conversa: o campo", () => {
     await waitFor(() => expect(screen.getByTestId("fio")).toHaveAttribute("data-conversa", CONV_A));
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.getByTestId("fio")).toHaveAttribute("data-termo", "");
+  });
+
+  it("conta os resultados, mostra a prévia e as setas levam de um a outro, dando a volta", async () => {
+    montar();
+    const { campo } = await abrirBusca();
+    fireEvent.change(campo, { target: { value: "boleto" } });
+    expect(screen.getByRole("status")).toHaveTextContent("2");
+    expect(screen.getAllByTestId("mensagem-encontrada")).toHaveLength(2);
+
+    const alvo = () => screen.getByTestId("fio").getAttribute("data-alvo");
+    fireEvent.click(screen.getByRole("button", { name: "Resultado mais antigo" }));
+    expect(alvo()).toMatch(/^m-nova#/);
+    expect(screen.getByText("1/2")).toBeInTheDocument();
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(alvo()).toMatch(/^m-velha#/);
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(alvo()).toMatch(/^m-nova#/);
+    fireEvent.click(screen.getByRole("button", { name: "Resultado mais novo" }));
+    expect(alvo()).toMatch(/^m-velha#/);
+
+    // Mudar o termo desfaz a escolha.
+    fireEvent.change(campo, { target: { value: "boletos" } });
+    expect(alvo()).toBe("");
+  });
+
+  it("abrir uma mensagem achada na lista abre a conversa dela, já na mensagem e com a busca ligada", async () => {
+    montar();
+    fireEvent.change(await screen.findByLabelText("Buscar conversas"), { target: { value: "boleto" } });
+    fireEvent.click(screen.getAllByTestId("mensagem-encontrada")[0]!);
+    await waitFor(() => expect(screen.getByTestId("fio")).toHaveAttribute("data-conversa", CONV_B));
+    const primeiro = screen.getByTestId("fio").getAttribute("data-alvo")!;
+    expect(primeiro).toMatch(/^m-nova#/);
+    expect(screen.getByRole("searchbox", { name: CAMPO })).toHaveValue("boleto");
+    expect(screen.getByRole("searchbox", { name: CAMPO })).not.toHaveFocus();
+
+    // Fechar a busca e clicar de novo no mesmo resultado salta outra vez.
+    fireEvent.click(screen.getByRole("button", { name: "Fechar busca" }));
+    fireEvent.click(screen.getAllByTestId("mensagem-encontrada")[0]!);
+    const segundo = screen.getByTestId("fio").getAttribute("data-alvo")!;
+    expect(segundo).toMatch(/^m-nova#/);
+    expect(segundo).not.toBe(primeiro);
+  });
+
+  it("sair da conversa e voltar não repete o salto nem reabre a busca", async () => {
+    montar();
+    fireEvent.change(await screen.findByLabelText("Buscar conversas"), { target: { value: "boleto" } });
+    fireEvent.click(screen.getAllByTestId("mensagem-encontrada")[0]!);
+    await waitFor(() => expect(screen.getByTestId("fio")).toHaveAttribute("data-conversa", CONV_B));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir A" }));
+    await waitFor(() => expect(screen.getByTestId("fio")).toHaveAttribute("data-conversa", CONV_A));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir B" }));
+    await waitFor(() => expect(screen.getByTestId("fio")).toHaveAttribute("data-conversa", CONV_B));
+    expect(screen.getByTestId("fio")).toHaveAttribute("data-alvo", "");
   });
 });

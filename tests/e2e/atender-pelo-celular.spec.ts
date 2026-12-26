@@ -496,7 +496,7 @@ test.describe("atender pelo celular", () => {
     // A busca nas mensagens só existe aberta: abre antes de varrer, senão o
     // campo dela passaria sem medida.
     await page.getByRole("button", { name: "Buscar nesta conversa", exact: true }).tap();
-    await expect(page.getByLabel("Buscar nas mensagens carregadas")).toBeVisible();
+    await expect(page.getByLabel("Buscar em toda a conversa")).toBeVisible();
     // Só o que está DENTRO da camada da conversa: a lista e a barra de cima
     // ficam por baixo dela (invisíveis ou cobertas) e não são alcançáveis.
     const campos = await fio(page).evaluate((fioEl) => {
@@ -518,7 +518,7 @@ test.describe("atender pelo celular", () => {
     });
     // A varredura enxergou os dois campos que se toca no dia a dia.
     expect(campos.map((c) => c.campo)).toEqual(
-      expect.arrayContaining(["Mensagem", "Buscar nas mensagens carregadas"]),
+      expect.arrayContaining(["Mensagem", "Buscar em toda a conversa"]),
     );
     expect(campos.filter((c) => c.px < 16), "campo com menos de 16px amplia a página no iPhone").toEqual([]);
   });
