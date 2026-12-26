@@ -49,7 +49,7 @@ describe("favoritar mensagem e bloquear número (9650)", () => {
         values ('${CONVERSA}', '${GOV_ORG}', '${CONTATO}', '${GOV_SESSION}', 'open')
         on conflict (id) do nothing;
       insert into public.messages (id, organization_id, conversation_id, contact_id, channel_session_id, direction, type, status, body, sent_via)
-        values ('${MENSAGEM}', '${GOV_ORG}', '${CONVERSA}', '${CONTATO}', '${GOV_SESSION}', 'inbound', 'text', 'delivered', 'oi', 'phone_app')
+        values ('${MENSAGEM}', '${GOV_ORG}', '${CONVERSA}', '${CONTATO}', '${GOV_SESSION}', 'inbound', 'text', 'delivered', 'oi', 'external_device')
         on conflict (id) do nothing;
       insert into public.mensagens_favoritas (organization_id, message_id, conversation_id, user_id)
         values ('${GOV_ORG}', '${MENSAGEM}', '${CONVERSA}', '${GOV_AGENT_A}')
