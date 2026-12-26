@@ -772,6 +772,13 @@ beforeAll(() => {
             now()
           );
         end if;
+        -- migration 9650 -- a estrela da mensagem, por pessoa.
+        if not exists (select 1 from public.mensagens_favoritas where organization_id = v_org) then
+          insert into public.mensagens_favoritas (organization_id, message_id, conversation_id, user_id)
+          select v_org, m.id, m.conversation_id,
+                 case when v_org = '${ORG_A}'::uuid then '${USER_A}'::uuid else '${USER_B}'::uuid end
+            from public.messages m where m.organization_id = v_org limit 1;
+        end if;
       end loop;
     end
     $seed$;
@@ -804,6 +811,8 @@ export const TABLES = [
   "figurinhas_favoritas",
   // migration 9632 (menu do botao direito) -- silenciar e favoritar, leitura por dono.
   "conversa_do_usuario",
+  // migration 9650 -- mensagem favorita, leitura por dono.
+  "mensagens_favoritas",
   "conversations",
   "messages",
   "contacts",

@@ -10,12 +10,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { useBloqueioDoNumero } from "@/hooks/inbox/useBloqueioDoNumero";
 import { useAssinaturaTemporaria } from "@/hooks/inbox/useAssinaturaTemporaria";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { Categoria } from "@/lib/contacts/categorias";
 import { opcoesDeCategoria } from "@/lib/contacts/opcoes-de-categoria";
-import { EnvelopeSimple, PushPin, PushPinSlash, Signature, Tag, UsersThree, X } from "@/lib/ui/icons";
+import { EnvelopeSimple, LockOpen, Prohibit, PushPin, PushPinSlash, Signature, Tag, UsersThree, X } from "@/lib/ui/icons";
 
 interface ConversaDoMenu {
   id: string;
@@ -24,6 +25,7 @@ interface ConversaDoMenu {
   grupo_de_gestao?: boolean | null;
   /** Categoria do contato copiada na conversa (migration 9631). */
   categoria_do_contato?: string | null;
+  contacts?: { is_blocked?: boolean | null; blocked_reason?: string | null } | null;
 }
 
 /** "15 min", "1h", "12h": a duração da troca no rótulo do menu. */
@@ -47,6 +49,7 @@ export function AcoesExtrasDaConversa({
   podeMarcarGestao,
   onMarcadaComoNaoLida,
   semNaoLidaEFixar = false,
+  onPedirBloqueio,
 }: {
   conversation: ConversaDoMenu;
   /** Gerente para cima: a rota recusa os demais, então o item nem aparece. */
@@ -55,6 +58,8 @@ export function AcoesExtrasDaConversa({
   onMarcadaComoNaoLida?: () => void;
   /** No menu do botão direito esses dois já vêm no bloco do WhatsApp. */
   semNaoLidaEFixar?: boolean;
+  /** Quem abre o menu mostra a confirmação: o menu fecha no mesmo clique. */
+  onPedirBloqueio?: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -93,6 +98,11 @@ export function AcoesExtrasDaConversa({
     onError: () => toast.error(t("Não consegui mudar a categoria do contato.")),
   });
 
+  const bloqueio = useBloqueioDoNumero(conversation.id);
+  const bloqueado = Boolean(conversation.contacts?.is_blocked);
+  // Quem pediu para não receber (PARAR) só volta pela ficha, com o administrador.
+  const bloqueadoPelaEquipe = bloqueado && conversation.contacts?.blocked_reason === "manual";
+
   const fixada = Boolean(conversation.fixada_em);
   const ehGestao = Boolean(conversation.grupo_de_gestao);
   const assinatura = estado.data;
@@ -122,7 +132,7 @@ export function AcoesExtrasDaConversa({
           {ehGestao ? t("Deixar de ser grupo de gestão") : t("Marcar como grupo de gestão")}
         </DropdownMenuItem>
       )}
-      {!conversation.is_group && (
+      {!conversation.is_group && !bloqueadoPelaEquipe && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="text-[11px] font-medium text-text-muted">
@@ -138,6 +148,26 @@ export function AcoesExtrasDaConversa({
               {t(opcao.rotulo)}
             </DropdownMenuItem>
           ))}
+        </>
+      )}
+      {!conversation.is_group && conversation.contacts && (
+        <>
+          {bloqueadoPelaEquipe && (
+            <DropdownMenuItem data-testid="acao-desbloquear-numero" onSelect={() => bloqueio.mutate(false)}>
+              <LockOpen size={16} aria-hidden className="mr-2" />
+              {t("Desbloquear número")}
+            </DropdownMenuItem>
+          )}
+          {!bloqueado && onPedirBloqueio && (
+            <DropdownMenuItem
+              data-testid="acao-bloquear-numero"
+              className="text-destructive focus:text-destructive"
+              onSelect={onPedirBloqueio}
+            >
+              <Prohibit size={16} aria-hidden className="mr-2" />
+              {t("Bloquear número")}
+            </DropdownMenuItem>
+          )}
         </>
       )}
       {assinatura?.disponivel &&
