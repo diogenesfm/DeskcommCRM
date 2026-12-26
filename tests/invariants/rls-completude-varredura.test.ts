@@ -114,6 +114,16 @@ const PROVA_PROPRIA: readonly Excecao[] = [
     razao:
       "tests/invariants/avisos-a-equipe.test.ts (migration 9517) — JWT authenticated de duas organizações: cada admin lê só a própria linha (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (a escrita é só pelo service_role, nas rotas app/api/v1/equipe-avisos). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo desta tabela exige `admin`.",
   },
+  ...["equipe_conexoes", "avisos_de_pendencia_config", "avisos_de_pendencia_envios"].map((tabela) => ({
+    tabela,
+    razao:
+      "tests/invariants/avisos-de-pendencia.test.ts (migration 9651) — JWT authenticated de duas organizações: cada admin lê só a própria linha (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, na rota app/api/v1/avisos-de-pendencia e no cron). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo destas tabelas exige `admin`.",
+  })),
+  {
+    tabela: "avisos_de_pendencia_clientes",
+    razao:
+      "tests/invariants/avisos-de-pendencia.test.ts (migration 9651) — livro exclusivo do servidor: RLS ligada e nenhuma policy; o admin da própria organização com JWT authenticated recebe permission denied (controle positivo: a mesma sessão lê avisos_de_pendencia_envios).",
+  },
   ...["parceiros_whatsapp_pedidos", "parceiros_eventos"].map((tabela) => ({
     tabela,
     razao:

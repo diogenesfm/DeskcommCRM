@@ -82,6 +82,9 @@ CRONS="
 # horário da checagem (20:30 por padrão, no fuso dela) já passou e que ainda
 # não foi checada hoje. Sem configuração ativa, lê uma tabela vazia e sai.
 */5 * * * *|120|api/v1/cron/relatorios-da-equipe
+# Avisos de pendência à equipe: de 5 em 5 minutos, mas só age na empresa que
+# ligou os avisos e dentro do horário comercial dela. Sem isso, sai na hora.
+*/5 * * * *|120|api/v1/cron/avisos-de-pendencia
 # Auditoria semanal do atendimento (follow-up de anúncios): de hora em hora,
 # mas só age na empresa com a auditoria ligada, no dia escolhido, das 7h em
 # diante no fuso dela, uma vez por semana. Sem auditoria ligada, sai na hora.

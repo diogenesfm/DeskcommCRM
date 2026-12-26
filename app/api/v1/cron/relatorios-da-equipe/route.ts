@@ -16,11 +16,14 @@ import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
 import { getSkillsPool } from "@/lib/ai/skills/db";
 import { ehOperante, STATUS_OPERANTE, statusDaOrgEmbutida } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checarRelatorios, horaDeChecar, type ConfigDosRelatorios } from "@/lib/avisos-equipe/checagem";
+import { checarRelatorios, horaDeChecar } from "@/lib/avisos-equipe/checagem";
+import { lembrarRelatorios, type ConfigDoLembrete } from "@/lib/avisos-equipe/lembrete-do-relatorio";
+import { horaDeLembrar } from "@/lib/avisos-equipe/pendencias";
+import { dataLocal, horaEDiaLocal } from "@/lib/avisos-equipe/relatorio-do-dia";
 
 export const dynamic = "force-dynamic";
 
-const COLUNAS = "organization_id, ativo, grupos, horario, dias, tz, telefone_do_resumo, configurado_por, ultima_checagem";
+const COLUNAS = "organization_id, ativo, grupos, horario, dias, tz, telefone_do_resumo, configurado_por, ultima_checagem, lembrete_horario, ultimo_lembrete";
 
 async function handle(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -35,10 +38,21 @@ async function handle(req: NextRequest): Promise<Response> {
   if (error) return fail("internal_error", "Erro ao ler as configurações.", 500, { requestId });
 
   const agora = new Date();
-  const resumo = { checadas: 0, falhas: 0 };
+  const resumo = { checadas: 0, lembrados: 0, falhas: 0 };
   for (const linha of data ?? []) {
     if (!ehOperante(statusDaOrgEmbutida((linha as unknown as { organizations: Parameters<typeof statusDaOrgEmbutida>[0] }).organizations))) continue;
-    const cfg = linha as unknown as ConfigDosRelatorios;
+    const cfg = linha as unknown as ConfigDoLembrete;
+    if (horaDeLembrar(cfg, { dia: dataLocal(agora, cfg.tz), ...horaEDiaLocal(agora, cfg.tz) })) {
+      try {
+        const r = await lembrarRelatorios(admin, cfg, agora);
+        resumo.lembrados += r.lembrados;
+        resumo.falhas += r.falhas;
+      } catch (err) {
+        resumo.falhas++;
+        logger.error("[relatorios-da-equipe] lembrete falhou", { org: cfg.organization_id, erro: err instanceof Error ? err.message : String(err) });
+      }
+      continue;
+    }
     if (!horaDeChecar(cfg, agora)) continue;
     try {
       await checarRelatorios(admin, cfg, { pool: getSkillsPool(), llm: llmEdgeConfigFromEnv(env) }, agora);
