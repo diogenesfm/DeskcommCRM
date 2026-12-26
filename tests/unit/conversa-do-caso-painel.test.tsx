@@ -196,7 +196,7 @@ describe("CaseChatPanel — recusas e avisos sobre o contato", () => {
 
     expect(
       screen.getByText(
-        "Este contato pediu para não receber mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.",
+        "Este contato está bloqueado para mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.",
       ),
     ).toBeInTheDocument();
     // Bloqueado NÃO é recusa: perguntar continua valendo.

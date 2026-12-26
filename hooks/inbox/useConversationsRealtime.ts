@@ -25,6 +25,8 @@ export interface ContactSummary {
   phone_number: string | null;
   tags: string[];
   is_blocked: boolean;
+  /** `manual` = a equipe bloqueou; o resto é pedido do cliente. Opcional: cache antigo. */
+  blocked_reason?: string | null;
   is_anonymized: boolean;
   /** Spec 21: lido da coluna, nunca de etiqueta (o selo "Pessoal" da fatia 3 lê daqui). */
   is_personal: boolean;

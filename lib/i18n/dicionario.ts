@@ -1149,6 +1149,26 @@ export const DICIONARIO: Traducoes = {
   "Mensagens encontradas": { es: "Mensajes encontrados" },
   "Nenhuma mensagem com esse texto.": { es: "Ningún mensaje con ese texto." },
   "Não consegui buscar nas mensagens.": { es: "No pude buscar en los mensajes." },
+  "Não consegui ler as favoritas.": { es: "No pude leer los favoritos." },
+  "Grupo não pode ser bloqueado.": { es: "Un grupo no se puede bloquear." },
+  "Este contato pediu para não receber mensagens. Só o administrador desbloqueia, na ficha do contato.": { es: "Este contacto pidió no recibir mensajes. Solo el administrador lo desbloquea, en la ficha del contacto." },
+  "O bloqueio deste contato mudou agora. Atualize e tente de novo.": { es: "El bloqueo de este contacto acaba de cambiar. Actualiza e inténtalo de nuevo." },
+  "Número bloqueado. A conversa foi para a aba Spam.": { es: "Número bloqueado. La conversación pasó a la pestaña Spam." },
+  "Número desbloqueado.": { es: "Número desbloqueado." },
+  "Bloquear este número no CRM?": { es: "¿Bloquear este número en el CRM?" },
+  "As mensagens continuam guardadas, mas não avisam, não contam como não lidas e a IA não responde. A conversa vai para a aba Spam e ninguém envia mensagem até desbloquear. O contato não é avisado, e o celular continua recebendo.": { es: "Los mensajes se siguen guardando, pero no avisan, no cuentan como no leídos y la IA no responde. La conversación pasa a la pestaña Spam y nadie envía mensajes hasta desbloquear. El contacto no recibe aviso y el celular sigue recibiendo." },
+  "Desbloquear número": { es: "Desbloquear número" },
+  "Bloquear número": { es: "Bloquear número" },
+  "Número bloqueado pela equipe": { es: "Número bloqueado por el equipo" },
+  "Copiar texto": { es: "Copiar texto" },
+  "Texto copiado.": { es: "Texto copiado." },
+  "Não consegui copiar.": { es: "No pude copiar." },
+  "Favoritar mensagem": { es: "Marcar mensaje como favorito" },
+  "Mensagens favoritas": { es: "Mensajes favoritos" },
+  "Nenhuma mensagem favorita nesta conversa. Marque pelo menu da mensagem.": { es: "Ningún mensaje favorito en esta conversación. Márcalo desde el menú del mensaje." },
+  "Abrir em outra aba": { es: "Abrir en otra pestaña" },
+  "Não consegui mostrar o PDF aqui. Abra em outra aba ou baixe.": { es: "No pude mostrar el PDF aquí. Ábrelo en otra pestaña o descárgalo." },
+  "A equipe bloqueou este número. Desbloquear volta a permitir mensagens, e a ação fica registrada na auditoria em seu nome.": { es: "El equipo bloqueó este número. Desbloquear vuelve a permitir mensajes, y la acción queda registrada en la auditoría a tu nombre." },
   "Esta lista mostra só parte dos resultados. Digite mais uma palavra para refinar.": { es: "Esta lista muestra solo parte de los resultados. Escribe otra palabra para refinar." },
   "Não achei nas mensagens mais recentes. Digite mais uma palavra para refinar.": { es: "No lo encontré en los mensajes más recientes. Escribe otra palabra para refinar." },
   "Procurando a mensagem na conversa…": { es: "Buscando el mensaje en la conversación…" },
@@ -8378,9 +8398,7 @@ export const DICIONARIO: Traducoes = {
   "Esse lead entrou sem contato vinculado, então não havia para quem escrever.": {
     es: "Ese lead entró sin contacto vinculado, así que no había a quién escribirle.",
   },
-  "O contato pediu para não receber mensagens (opt-out).": {
-    es: "El contacto pidió no recibir mensajes (opt-out).",
-  },
+  "O contato está bloqueado para mensagens.": { es: "El contacto está bloqueado para mensajes." },
   "O contato não tem telefone cadastrado.": { es: "El contacto no tiene teléfono registrado." },
   "O contato tem horário marcado na agenda — esta automação foi configurada para não enviar quando isso acontece.": {
     es: "El contacto tiene horario reservado en la agenda — esta automatización está configurada para no enviar cuando ocurre.",
@@ -10845,9 +10863,7 @@ export const DICIONARIO: Traducoes = {
   "A mesma mensagem estava se repetindo em massa por este número — o envio foi segurado para não parecer robô para o WhatsApp. Para liberar: no prompt, descreva o objetivo de cada mensagem em vez do texto exato e peça para personalizar com o nome e o contexto do lead; se for um passo de follow-up com texto fixo, acrescente outras redações ao passo. Mensagens curtas e links de pagamento não entram nessa conta.": {
     es: "El mismo mensaje se estaba repitiendo en masa por este número: el envío se retuvo para no parecer un robot para WhatsApp. Para liberarlo: en el prompt, describe el objetivo de cada mensaje en lugar del texto exacto y pide que se personalice con el nombre y el contexto del lead; si es un paso de seguimiento con texto fijo, agrega otras redacciones al paso. Los mensajes cortos y los enlaces de pago no cuentan en esta regla.",
   },
-  "O contato pediu para não receber mensagens (opt-out). Nada será enviado a ele.": {
-    es: "El contacto pidió no recibir mensajes (opt-out). No se le enviará nada.",
-  },
+  "O contato está bloqueado para mensagens. Nada será enviado a ele.": { es: "El contacto está bloqueado para mensajes. No se le enviará nada." },
   "Este contato foi anonimizado (LGPD) — é proibido enviar qualquer mensagem a ele.": {
     es: "Este contacto fue anonimizado (LGPD). Está prohibido enviarle cualquier mensaje.",
   },
@@ -16231,7 +16247,7 @@ export const DICIONARIO: Traducoes = {
   },
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
-  "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "Contato bloqueado para mensagens.": { es: "Contacto bloqueado para mensajes." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
@@ -17795,8 +17811,7 @@ export const DICIONARIO: Traducoes = {
     { es: "Se cerró y se reabrió la atención que originó este caso. Puede que la conversación de abajo no sea la que lo generó." },
   "Não deu para conferir se o atendimento mudou.":
     { es: "No se pudo comprobar si la atención cambió." },
-  "Este contato pediu para não receber mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.":
-    { es: "Este contacto pidió no recibir mensajes. Aquí puedes consultar el caso, pero no se le puede enviar nada." },
+  "Este contato está bloqueado para mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.": { es: "Este contacto está bloqueado para mensajes. Puedes entender el caso aquí, pero no se le puede enviar nada." },
   "Pergunte antes de decidir.": { es: "Pregunta antes de decidir." },
   "Por que a IA não resolveu sozinha?": { es: "¿Por qué la IA no lo resolvió sola?" },
   "O que o cliente já tentou?": { es: "¿Qué ha intentado ya el cliente?" },

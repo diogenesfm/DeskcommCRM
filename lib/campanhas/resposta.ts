@@ -201,11 +201,13 @@ async function fecharPorOptOut(
 ): Promise<number> {
   const { data: contato } = await admin
     .from("contacts")
-    .select("is_blocked")
+    .select("is_blocked, blocked_reason")
     .eq("organization_id", organizationId)
     .eq("id", contactId)
     .maybeSingle();
-  if (!(contato as { is_blocked?: boolean } | null)?.is_blocked) return 0;
+  const lido = contato as { is_blocked?: boolean; blocked_reason?: string | null } | null;
+  // Bloqueio da equipe não é o cliente pedindo para sair da campanha.
+  if (!lido?.is_blocked || lido.blocked_reason === "manual") return 0;
 
   const { data } = await admin
     .from("campaign_recipients")

@@ -3,7 +3,7 @@
  * O motor de automação não roda regra para contato pessoal — inclusive quando o
  * contato chega pela ENTIDADE do evento, e não pelo payload (spec 21, caminho 8).
  *
- * O pré-check `eventoEhDeContatoPessoal` só acha o contato por
+ * O pré-check `contatoQueCalaAsRegras` só acha o contato por
  * `payload.contact_id` ou `payload.conversation_id`. O aniversário
  * (`contact.birthday`, emitido pelo cron `contact-birthday`) traz o contato em
  * `entity_id` e o payload só com `local_date`: sem a guarda sobre o contexto
@@ -40,7 +40,7 @@ registerAction({
 
 type Linha = Record<string, unknown>;
 
-/** O recorte do PostgREST que o motor usa: select/eq/order/insert/update/maybeSingle. */
+/** O recorte do PostgREST que o motor usa: select/eq/order/limit/insert/update/maybeSingle. */
 function bancoFalso(tabelas: Record<string, Linha[]>): SupabaseClient {
   function consulta(tabela: string) {
     const filtros: Array<[string, unknown]> = [];
@@ -51,6 +51,7 @@ function bancoFalso(tabelas: Record<string, Linha[]>): SupabaseClient {
       insert: () => q,
       update: () => q,
       order: () => q,
+      limit: () => q,
       eq: (c: string, v: unknown) => {
         filtros.push([c, v]);
         return q;
@@ -94,6 +95,37 @@ function mundo(isPersonal: boolean): SupabaseClient {
     ],
   });
 }
+
+describe("motor de automação × número bloqueado pela equipe", () => {
+  const recebida = (): EventRow => ({
+    ...aniversario(),
+    event_type: "message.received",
+    entity_kind: "message",
+    entity_id: "88888888-8888-4888-8888-888888888888",
+    payload: { contact_id: CONTATO },
+  });
+  const mundoBloqueado = (motivo: string) =>
+    bancoFalso({
+      contacts: [{ id: CONTATO, organization_id: ORG, name: "X", is_blocked: true, blocked_reason: motivo }],
+      automation_rules: [
+        {
+          id: REGRA, organization_id: ORG, trigger_event: "message.received", is_active: true, name: "Avisar",
+          conditions: [], actions: [{ type: "call_webhook", config: { url: "https://exemplo.test/hook" } }],
+        },
+      ],
+    });
+
+  it("mensagem recebida não roda regra; a de quem pediu PARAR segue como era", async () => {
+    chamadas.length = 0;
+    expect(await runAutomationForEvent(mundoBloqueado("manual"), recebida())).toMatchObject({
+      status: "skipped",
+      detail: "numero_bloqueado",
+    });
+    expect(chamadas).toHaveLength(0);
+    await runAutomationForEvent(mundoBloqueado("stop_keyword"), recebida());
+    expect(chamadas).toHaveLength(1);
+  });
+});
 
 describe("motor de automação × contato pessoal pela entidade do evento", () => {
   it("controle: aniversário de contato comum chega à ação", async () => {

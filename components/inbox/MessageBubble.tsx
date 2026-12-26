@@ -3,11 +3,12 @@
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, DownloadSimple, FileText, PencilSimple, Robot, Sticker, Trash, WarningOctagon } from "@/lib/ui/icons";
+import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, Copy, DownloadSimple, FileText, PencilSimple, Robot, Star, Sticker, Trash, WarningOctagon } from "@/lib/ui/icons";
 import { toast } from "sonner";
+import { copyToClipboard } from "@/lib/clipboard";
 import { apiClient } from "@/lib/api/client";
 import { mediaDownloadSrc } from "@/components/inbox/media/media-utils";
-import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -118,6 +119,9 @@ interface Props {
    * só não é clicável — é a leitura do super-admin, que não tem o fio inteiro.
    */
   onIrParaCitada?: (id: string) => void;
+  /** A estrela de QUEM está olhando. Sem `onFavoritar`, o item não aparece. */
+  favorita?: boolean;
+  onFavoritar?: (favorita: boolean) => void;
   /** As reações a ESTA mensagem — marca no canto do balão, nunca balão próprio. */
   reacoes?: ReacaoNoBalao[];
   onReagir?: (emoji: string) => Promise<void>;
@@ -241,6 +245,8 @@ export function MessageBubble({
   citada,
   destacada = false,
   onIrParaCitada,
+  favorita = false,
+  onFavoritar,
   reacoes,
   onReagir,
   viewerUserId,
@@ -259,6 +265,7 @@ export function MessageBubble({
   const [confirmandoReenvio, setConfirmandoReenvio] = useState(false);
   const [seletorDeReacaoAberto, setSeletorDeReacaoAberto] = useState(false);
   const [reacoesFrequentes, setReacoesFrequentes] = useState(REACOES_INICIAIS);
+  const [menuAberto, setMenuAberto] = useState(false);
   const reacaoPendente = useRef(false);
   const enviarReacao = async (emoji: string) => {
     if (!onReagir || reacaoPendente.current) return;
@@ -288,6 +295,29 @@ export function MessageBubble({
   const t = useT();
   const isOutbound = message.direction === "outbound";
   const time = format(new Date(message.sent_at), "HH:mm", { locale: localeDaData });
+  const abrirMenu = (aberto: boolean) => {
+    if (aberto) setReacoesFrequentes(cincoMaisUsados(lerContagens()));
+    setMenuAberto(aberto);
+  };
+  /**
+   * O botão direito abre o MESMO menu da setinha. Fica com o navegador quando há
+   * texto selecionado (copiar o trecho), em link e em campo de texto; no toque,
+   * segurar o dedo seleciona, e o caminho é a setinha.
+   */
+  const menuDoBotaoDireito = (event: MouseEvent<HTMLElement>) => {
+    const alvo = event.target as HTMLElement;
+    // Janelas abertas pela bolha (foto, PDF) sobem o evento pelo React, não pela página.
+    if (ocupado || !event.currentTarget.contains(alvo)) return;
+    if (alvo.closest("input, textarea, a[href^='http']")) return;
+    if (window.getSelection()?.toString().trim()) return;
+    if (window.matchMedia?.("(pointer: coarse)").matches) return;
+    event.preventDefault();
+    abrirMenu(true);
+  };
+  const copiarTexto = async () => {
+    if (await copyToClipboard(message.body ?? "")) toast.success(t("Texto copiado."));
+    else toast.error(t("Não consegui copiar."));
+  };
   const isFailed = message.status === "failed";
   const hasMedia = Boolean(message.media_url || message.media_storage_path);
   // A retenção marcou `metadata.media_status = 'expired'` (migration 0557) e a
@@ -359,7 +389,10 @@ export function MessageBubble({
   // figurinha). Não para a apagada nem para a oculta: o conteúdo saiu de cena de
   // propósito, e o menu não deve ser o atalho de volta a ele.
   const podeBaixar = hasMedia && !apagada && !ocultaNoCrm;
-  const temMenu = Boolean(podeResponder || podeEncaminhar || podeBaixar || (podeEditar && onEditar) || podeApagar || podeOcultar || podeReagir);
+  const podeFavoritar = Boolean(onFavoritar) && !apagada && !ocultaNoCrm;
+  // O corpo do contato compartilhado é o cartão cru, não um texto para copiar.
+  const podeCopiar = Boolean(message.body?.trim()) && !apagada && !ocultaNoCrm && message.type !== "contact";
+  const temMenu = Boolean(podeFavoritar || podeCopiar || podeResponder || podeEncaminhar || podeBaixar || (podeEditar && onEditar) || podeApagar || podeOcultar || podeReagir);
   const cartaoDeDocumentoVisivel = hasMedia && message.type === "document"
     && !editando && !apagada && !ocultaNoCrm;
   const reenvio = onReenviar
@@ -554,6 +587,7 @@ export function MessageBubble({
         // classe utilitária entrava na conta — foi assim que o painel flutuante
         // fez a spec achar que havia mensagem onde não havia (issue #1318).
         data-testid="message-bubble"
+        onContextMenu={temMenu ? menuDoBotaoDireito : undefined}
         data-dispatch-mode={mensagemInstitucional ? "institutional" : undefined}
         className={cn(
           "relative max-w-[75%] min-w-0 text-sm",
@@ -590,10 +624,9 @@ export function MessageBubble({
         )}
       >
         {temMenu && (
-          <DropdownMenu>
+          <DropdownMenu open={menuAberto} onOpenChange={abrirMenu}>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label={t("Opções da mensagem")} disabled={ocupado}
-                onClick={() => setReacoesFrequentes(cincoMaisUsados(lerContagens()))}
                 className={cn(
                   "absolute right-1 top-1 z-10 rounded-md p-0.5 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1",
                   // No toque, a área que pega o dedo passa a ~48px sem mudar o desenho:
@@ -633,6 +666,17 @@ export function MessageBubble({
               {podeEncaminhar && (
                 <DropdownMenuItem onSelect={() => onEncaminhar?.(message)}>
                   <ArrowBendUpRight size={16} aria-hidden />{t("Encaminhar")}
+                </DropdownMenuItem>
+              )}
+              {podeCopiar && (
+                <DropdownMenuItem onSelect={() => void copiarTexto()}>
+                  <Copy size={16} aria-hidden />{t("Copiar texto")}
+                </DropdownMenuItem>
+              )}
+              {podeFavoritar && (
+                <DropdownMenuItem onSelect={() => onFavoritar?.(!favorita)}>
+                  <Star size={16} weight={favorita ? "fill" : "regular"} aria-hidden />
+                  {favorita ? t("Remover dos favoritos") : t("Favoritar mensagem")}
                 </DropdownMenuItem>
               )}
               {message.type === "sticker" && hasMedia && !apagada && (
@@ -925,6 +969,9 @@ export function MessageBubble({
             // ou endereço é lido como se sempre tivesse dito aquilo — e a
             // divergência só aparece quando alguém cobra o que não foi.
             <span title={t("O autor editou esta mensagem")}>{t("editada")}</span>
+          )}
+          {favorita && !apagada && !ocultaNoCrm && (
+            <Star size={12} weight="fill" role="img" aria-label={t("Favorita")} data-testid="estrela-da-mensagem" />
           )}
           <span>{time}</span>
           {showCitationButton && (

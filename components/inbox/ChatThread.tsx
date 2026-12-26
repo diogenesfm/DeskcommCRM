@@ -22,6 +22,7 @@ import { useConversationNotes } from "@/hooks/inbox/useConversationNotes";
 import { usePassagensDaConversa } from "@/hooks/inbox/usePassagensDaConversa";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useDeleteNote } from "@/hooks/inbox/useDeleteNote";
+import { useMensagensFavoritas } from "@/hooks/inbox/useMensagensFavoritas";
 import { useAlterarMensagem } from "@/hooks/inbox/useAlterarMensagem";
 import { useDebugToggle } from "@/hooks/ai/useDebugToggle";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
@@ -149,6 +150,8 @@ export function ChatThread({
   const claim = useClaimConversation();
   const deleteNote = useDeleteNote(conversationId ?? "");
   const { editar, apagar, ocultar, restaurar, reenviar, reagir } = useAlterarMensagem(conversationId);
+  const favoritas = useMensagensFavoritas(conversationId);
+  const idsFavoritos = new Set(favoritas.itens.map((m) => m.id));
   const canManage = activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   // Reenviar é envio: a rota exige `agent`, e quem só lê não ganha um botão que ela recusa.
   const podeEnviar = activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
@@ -515,6 +518,10 @@ export function ChatThread({
                   debugCitations={debugCitations}
                   destacada={citadaDestacada === item.data.id}
                   onIrParaCitada={irParaCitada}
+                  favorita={idsFavoritos.has(item.data.id)}
+                  onFavoritar={podeEnviar && !item.data.metadata?._optimistic
+                    ? (favorita) => favoritas.alternar({ mensagem: item.data, favorita })
+                    : undefined}
                   onResponder={onResponder}
                   onEncaminhar={onEncaminhar}
                   // A citada sai da MESMA lista já carregada: buscar no servidor

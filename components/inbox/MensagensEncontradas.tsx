@@ -14,7 +14,7 @@ export function LinhaDaMensagemEncontrada({
   titulo,
   onAbrir,
 }: {
-  mensagem: MensagemEncontrada;
+  mensagem: Pick<MensagemEncontrada, "sent_at" | "body">;
   termo: string;
   atual?: boolean;
   titulo: string;

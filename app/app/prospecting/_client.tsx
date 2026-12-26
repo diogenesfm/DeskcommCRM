@@ -104,6 +104,7 @@ type Candidate = {
   automatic_sends?: number;
   exit_offered_at?: string | null;
   is_blocked?: boolean | null;
+  blocked_reason?: string | null;
 };
 type State = {
   configured: boolean;
@@ -1699,7 +1700,7 @@ export function ProspectingClient() {
                     [t("Encontrados"), candidates.length],
                     [t("Na fila"), count(["queued", "sending"])],
                     [t("Responderam"), count(["replied", "qualified"])],
-                    [t("Pediram para parar"), candidates.filter((c) => c.is_blocked).length],
+                    [t("Pediram para parar"), candidates.filter((c) => c.is_blocked && c.blocked_reason !== "manual").length],
                     [t("Qualificados"), count(["qualified"])],
                     [t("Prioridade média"), scoreMedio()],
                   ].map(([label, value]) => (
