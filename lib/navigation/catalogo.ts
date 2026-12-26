@@ -204,15 +204,16 @@ export const NAV_CATALOG = [
   {
     // Follow-up de anúncios (docs/specs/followup-de-anuncios.md): quem precisa de
     // retorno em três grupos, a situação de cada contato, o relatório por canal e
-    // a auditoria semanal do atendimento. `manager`, a régua das rotas e da RLS.
+    // a auditoria semanal do atendimento. `agent`: o atendente vê só a lista dele;
+    // as outras abas e as rotas delas seguem do gestor.
     // Fica no hub de Atendimento, sem `sidebar`: o menu lateral está no teto de
     // 15 itens (tests/unit/interface-por-empresa.test.ts).
     href: "/app/followup-de-anuncios",
     label: "Follow-up",
-    description: "Quem precisa de retorno, em que pé está cada contato que veio de anúncio e a auditoria do atendimento.",
+    description: "Quem precisa de retorno e as mensagens de follow-up de hoje; para o gestor, a situação de cada contato e a auditoria do atendimento.",
     icon: "ClipboardText",
     group: "atendimento",
-    minRole: "manager",
+    minRole: "agent",
   },
   {
     // Entra em "atendimento", e não em "organizacao", porque a Agenda é onde o

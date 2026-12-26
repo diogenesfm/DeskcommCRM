@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { TEXTO_DE_RETOMADA_PADRAO } from "@/lib/followup-de-anuncios/vocabulario";
+import { ConfigDaSequencia } from "./ConfigDaSequencia";
 import { api, corpoDaConfig, type ConfigDaApi } from "./api";
 import { CLASSE_DO_SELECT } from "./SeletorDeSituacao";
 import { DIAS } from "./ChaveDaAuditoria";
@@ -76,6 +77,8 @@ export function ConfigDoFollowup({ inicial, aoSalvar }: { inicial: ConfigDaApi; 
           <p className="text-xs text-text-muted">{t("Use {nome} para o primeiro nome do cliente. Quando a auditoria sugere uma mensagem para a conversa, ela aparece no lugar deste texto.")}</p>
         </div>
       </section>
+
+      <ConfigDaSequencia c={c} setC={setC} />
 
       <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
         <h2 className="font-semibold">{t("Leitura da conversa")}</h2>

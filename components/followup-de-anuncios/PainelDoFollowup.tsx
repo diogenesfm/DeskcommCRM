@@ -27,10 +27,11 @@ function isoLocal(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi }) {
+/** Relatório, auditoria, playbook e configuração são do gestor e do admin; o atendente fica com a lista dele. */
+export function PainelDoFollowup({ configInicial, gestor }: { configInicial: ConfigDaApi; gestor: boolean }) {
   const t = useT();
   const [aba, setAba] = useState("followup");
-  const [canal, setCanal] = useState<FiltroDeCanal>("anuncios");
+  const [canal, setCanal] = useState<FiltroDeCanal>(gestor ? "anuncios" : "todos");
   const [config, setConfig] = useState(configInicial);
   const [de, setDe] = useState(() => isoLocal(new Date(Date.now() - 29 * 86_400_000)));
   const [ate, setAte] = useState(() => isoLocal(new Date()));
@@ -48,11 +49,15 @@ export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi
       <div className="flex flex-wrap items-center gap-3">
         <TabsList>
           <TabsTrigger value="followup">{t("Follow-up")}</TabsTrigger>
-          <TabsTrigger value="situacoes">{t("Situações")}</TabsTrigger>
-          <TabsTrigger value="relatorio">{t("Relatório")}</TabsTrigger>
-          <TabsTrigger value="auditoria">{t("Auditoria")}</TabsTrigger>
-          <TabsTrigger value="playbook">{t("Playbook")}</TabsTrigger>
-          <TabsTrigger value="config">{t("Configurar")}</TabsTrigger>
+          {gestor ? (
+            <>
+              <TabsTrigger value="situacoes">{t("Situações")}</TabsTrigger>
+              <TabsTrigger value="relatorio">{t("Relatório")}</TabsTrigger>
+              <TabsTrigger value="auditoria">{t("Auditoria")}</TabsTrigger>
+              <TabsTrigger value="playbook">{t("Playbook")}</TabsTrigger>
+              <TabsTrigger value="config">{t("Configurar")}</TabsTrigger>
+            </>
+          ) : null}
         </TabsList>
         {aba !== "auditoria" && aba !== "playbook" && aba !== "config" ? (
           <select aria-label={t("Canal")} className={CLASSE_DO_SELECT} value={canal} onChange={(e) => setCanal(e.target.value as FiltroDeCanal)}>
@@ -87,14 +92,16 @@ export function PainelDoFollowup({ configInicial }: { configInicial: ConfigDaApi
         </div>
       ) : null}
 
-      <TabsContent value="followup">{aba === "followup" ? <ListaDoFollowup canal={canal} /> : null}</TabsContent>
+      <TabsContent value="followup">{aba === "followup" ? <ListaDoFollowup canal={canal} gestor={gestor} /> : null}</TabsContent>
       <TabsContent value="situacoes">{aba === "situacoes" ? <QuadroDeSituacoes canal={canal} periodo={periodo} /> : null}</TabsContent>
       <TabsContent value="relatorio">{aba === "relatorio" ? <RelatorioDoFollowup canal={canal} periodo={periodo} /> : null}</TabsContent>
       <TabsContent value="auditoria">{aba === "auditoria" ? <AuditoriaDoAtendimento config={config} aoSalvarConfig={setConfig} /> : null}</TabsContent>
       <TabsContent value="playbook">{aba === "playbook" ? <PlaybookDeVendas /> : null}</TabsContent>
-      <TabsContent value="config">
-        <ConfigDoFollowup inicial={config} aoSalvar={(c) => setConfig(c)} />
-      </TabsContent>
+      {gestor ? (
+        <TabsContent value="config">
+          <ConfigDoFollowup inicial={config} aoSalvar={(c) => setConfig(c)} />
+        </TabsContent>
+      ) : null}
     </Tabs>
   );
 }

@@ -12,7 +12,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
-import { lerMembrosDosAvisos } from "@/lib/avisos-equipe/pendencias-rotina";
+import { lerMembrosDosAvisos } from "@/lib/avisos-equipe/membros";
 import { capabilitiesOf, transportaMensagem } from "@/lib/channels/capabilities";
 import { CHANNEL_SESSION_REF_COLUMNS } from "@/lib/channels/session-ref";
 import { candidatosParaConversaNova, type CanalObservado } from "@/lib/channels/conversa-nova";
