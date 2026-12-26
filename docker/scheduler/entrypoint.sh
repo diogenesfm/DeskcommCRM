@@ -86,7 +86,7 @@ CRONS="
 # ligou os avisos e dentro do horário comercial dela. Sem isso, sai na hora.
 */5 * * * *|120|api/v1/cron/avisos-de-pendencia
 # Follow-up com sequência: de hora em hora, cancela o que perdeu o motivo e, só na
-# empresa que ligou o "preparar sozinho", escreve o de quem recebeu orçamento.
+# empresa que ligou o preparo automático, escreve o de quem recebeu orçamento.
 # Nunca envia. Sem sequência ativa e sem a opção ligada, sai na hora.
 23 * * * *|300|api/v1/cron/followup-sequencias
 # Auditoria semanal do atendimento (follow-up de anúncios): de hora em hora,

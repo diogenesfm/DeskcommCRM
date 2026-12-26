@@ -2513,8 +2513,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         .select("sequencia_id, ordem, texto, status, vence_em, enviada_em")
         .eq("organization_id", organizationId)
         .eq("contact_id", contactId)
-        .order("created_at", { ascending: false })
-        .order("ordem")
+        .order("vence_em", { ascending: false })
         .limit(1000),
     ]);
     const erro = sequencias.error ?? mensagens.error;
@@ -2525,7 +2524,8 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       ...s,
       mensagens: (mensagens.data ?? [])
         .filter((m) => m.sequencia_id === s.id)
-        .map(({ ordem, texto, status, vence_em, enviada_em }) => ({ ordem, texto, status, vence_em, enviada_em })),
+        .map(({ ordem, texto, status, vence_em, enviada_em }) => ({ ordem, texto, status, vence_em, enviada_em }))
+        .sort((a, b) => a.ordem - b.ordem),
     }));
   }
 
