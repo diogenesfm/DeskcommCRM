@@ -144,6 +144,9 @@ test.describe("Inbox — categoria do contato em lote", () => {
     await page.waitForURL(/\/app/, { timeout: 60_000 });
     await page.goto("/app/inbox?filter=all");
 
+    // A caixinha só existe no modo de seleção.
+    await page.getByTestId("menu-das-abas").click();
+    await page.getByTestId("menu-das-abas-selecionar").click();
     for (const p of [...pessoas, grupo]) {
       const caixa = page.getByTestId(`selecao-em-lote-${p.conversa}`);
       await caixa.click({ timeout: 60_000 });

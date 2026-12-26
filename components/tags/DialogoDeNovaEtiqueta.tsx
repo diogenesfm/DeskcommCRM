@@ -72,7 +72,7 @@ export function DialogoDeNovaEtiqueta({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("Adicionar tag")}</DialogTitle>
+          <DialogTitle>{t("Adicionar etiqueta")}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
@@ -125,9 +125,9 @@ export function DialogoDeNovaEtiqueta({
             size="sm"
             onClick={() => onConfirmar(tom)}
             disabled={disabled}
-            aria-label={t("Adicionar tag")}
+            aria-label={t("Adicionar etiqueta")}
           >
-            {t("Adicionar tag")}
+            {t("Adicionar etiqueta")}
           </Button>
         </DialogFooter>
       </DialogContent>

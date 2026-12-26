@@ -8,7 +8,7 @@
  * - `crm_leads.tags` — do NEGÓCIO, campo de texto livre em "Editar negócio".
  * - `contacts.tags`  — da PESSOA, escrito no Inbox e na ficha. É a caixa que a
  *   campanha lê e a que quem atende usa todo dia.
- * - `conversations.tags` — da CONVERSA, "Tags da conversa" no painel do Inbox,
+ * - `conversations.tags` — da CONVERSA, "Etiquetas da conversa" no painel do Inbox,
  *   onde a IA também escreve. Entrou no filtro do quadro por decisão do dono
  *   (doc 40, item 7, 19/09): um marcador editável que não filtra é a pior das
  *   faces, a mesma razão que trouxe a do contato.

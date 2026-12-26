@@ -154,7 +154,7 @@ describe("#3310 · 1+2 — o gate separa a passagem para a equipe do opt-out rea
     expect(retentionCopy("contato_bloqueado", CTX_DA_COPY)).toEqual({
       kind: "compliance",
       title: "Resposta bloqueada por conformidade",
-      description: "O contato pediu para não receber mensagens (opt-out). Nada será enviado a ele.",
+      description: "O contato está bloqueado para mensagens. Nada será enviado a ele.",
     });
   });
 

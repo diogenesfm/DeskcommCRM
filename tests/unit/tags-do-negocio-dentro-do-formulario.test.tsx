@@ -47,8 +47,8 @@ describe("o + do editor de etiquetas dentro do formulario do negocio (#3021)", (
     const onOpenChange = vi.fn();
     montar(<EditLeadDialog open onOpenChange={onOpenChange} lead={LEAD} pipelineId="p-1" />);
     const u = userEvent.setup();
-    await u.type(screen.getByLabelText("Adicionar tag ao negócio"), "vip");
-    await u.click(screen.getByRole("button", { name: "Adicionar tag" }));
+    await u.type(screen.getByLabelText("Adicionar etiqueta ao negócio"), "vip");
+    await u.click(screen.getByRole("button", { name: "Adicionar etiqueta" }));
     await waitFor(() => expect(api.patch).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 100));
     expect(corpos()).toEqual([{ tags: ["vip"] }]);
@@ -59,8 +59,8 @@ describe("o + do editor de etiquetas dentro do formulario do negocio (#3021)", (
     const onSaved = vi.fn();
     montar(<LeadFieldsForm lead={LEAD} pipelineId="p-1" onSaved={onSaved} />);
     const u = userEvent.setup();
-    await u.type(screen.getByLabelText("Adicionar tag ao negócio"), "vip");
-    await u.click(screen.getByRole("button", { name: "Adicionar tag" }));
+    await u.type(screen.getByLabelText("Adicionar etiqueta ao negócio"), "vip");
+    await u.click(screen.getByRole("button", { name: "Adicionar etiqueta" }));
     await waitFor(() => expect(api.patch).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 100));
     expect(corpos()).toEqual([{ tags: ["vip"] }]);

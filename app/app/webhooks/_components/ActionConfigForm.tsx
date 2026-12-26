@@ -815,7 +815,7 @@ function AddTagForm({
     <div className="space-y-2">
       <div className="space-y-1">
         <Label htmlFor={tirar ? "remove-tag-tags" : "add-tag-tags"}>
-          {tirar ? t("Tags para tirar (separadas por vírgula)") : t("Tags (separadas por vírgula)")}
+          {tirar ? t("Etiquetas para tirar (separadas por vírgula)") : t("Etiquetas (separadas por vírgula)")}
         </Label>
         <Input
           id={tirar ? "remove-tag-tags" : "add-tag-tags"}

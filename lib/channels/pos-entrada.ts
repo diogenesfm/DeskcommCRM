@@ -182,6 +182,15 @@ export async function aplicarEfeitosPosEntrada(
   }
 
   await aplicarOptOut(admin, entrada);
+  // Bloqueado pela equipe: a mensagem fica gravada e para aqui. Depois do PARAR,
+  // que ainda precisa valer (só o administrador desfaz).
+  if (await bloqueadoPelaEquipe(admin, entrada)) {
+    logger.info("[pos-entrada] efeitos pulados: número bloqueado pela equipe", {
+      organizationId: entrada.organizationId,
+      origem: entrada.origem,
+    });
+    return;
+  }
   // "Não tenho interesse" na conversa de PROSPECÇÃO vira recusa de marketing (D3).
   // Depois do PARAR (que, quando casa, já cobre tudo) e ANTES do lead: o passo 2
   // recusa recriar o card da prospecção que este passo acabou de encerrar.
@@ -494,6 +503,7 @@ export async function aplicarEfeitosDaRecuperacao(
     if (!entrada.optOutJaTratado) {
       await passoDaRecuperacao("opt-out", () => aplicarOptOut(admin, entrada), entrada);
     }
+    if (await bloqueadoPelaEquipe(admin, entrada)) return;
     await passoDaRecuperacao(
       "sem-interesse",
       () => aplicarSemInteresseDaProspeccao(admin, entrada),
@@ -775,6 +785,24 @@ async function ehContatoPessoal(admin: Admin, entrada: EntradaDeMensagem): Promi
 }
 
 /**
+ * Só o bloqueio MANUAL. O do PARAR segue o caminho de antes, em que cada passo já
+ * recusa contato bloqueado. Leitura que falha não para a ingestão.
+ */
+async function bloqueadoPelaEquipe(admin: Admin, entrada: EntradaDeMensagem): Promise<boolean> {
+  try {
+    const { data } = await admin
+      .from("contacts")
+      .select("is_blocked, blocked_reason")
+      .eq("organization_id", entrada.organizationId)
+      .eq("id", entrada.contactId)
+      .maybeSingle();
+    return data?.is_blocked === true && data.blocked_reason === "manual";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 1b · "Não tenho interesse" numa conversa de PROSPECÇÃO (decisão D3).
  *
  * Grava a recusa de marketing (`lib/lgpd/registrar-sem-interesse.ts`) e encerra o
@@ -918,12 +946,13 @@ export async function aplicarOptOutPendente(admin: Admin, pedido: PedidoDeSaida)
   if (await ehContatoDoNumeroInterno(admin, pedido.organizationId, pedido.contactId)) return;
   const { data, error } = await admin
     .from("contacts")
-    .select("is_blocked")
+    .select("is_blocked, blocked_reason")
     .eq("organization_id", pedido.organizationId)
     .eq("id", pedido.contactId)
     .maybeSingle();
   if (error) throw new Error(`opt-out não conferido: ${error.message}`);
-  if (!data || data.is_blocked) return;
+  // Bloqueio da equipe não é o pedido do cliente: o PARAR ainda precisa ser gravado.
+  if (!data || (data.is_blocked && data.blocked_reason !== "manual")) return;
   if (!(await aplicarOptOut(admin, pedido))) throw new Error("opt-out não gravado");
 }
 

@@ -45,7 +45,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       p_org: organizationId, p_busca: query.data.busca, p_offset: 0, p_limit: 200,
     });
     const parsed = tagsPageResultSchema.safeParse(result);
-    if (readError || !parsed.success) return fail("internal_error", "Não foi possível carregar as tags.", 500, { requestId });
+    if (readError || !parsed.success) return fail("internal_error", "Não foi possível carregar as etiquetas.", 500, { requestId });
     const tags = [...new Set(parsed.data.items.map(row => row.tag.trim().toLowerCase().slice(0,40)))];
     return ok(tags, { requestId, meta: { total: parsed.data.total, has_more: parsed.data.total > tags.length } });
   }

@@ -144,8 +144,8 @@ const querySchema = z.object({
   tag: z
     .string()
     .trim()
-    .min(1, { message: "Tag inválida." })
-    .max(TAG_MAXIMA, { message: "Tag inválida." })
+    .min(1, { message: "Etiqueta inválida." })
+    .max(TAG_MAXIMA, { message: "Etiqueta inválida." })
     .optional(),
 });
 

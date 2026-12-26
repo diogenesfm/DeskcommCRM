@@ -135,7 +135,7 @@ describe("RankingsDeNegociosGanhos", () => {
     expect(screen.getByText("Nenhum negócio ganho no período.")).toBeTruthy();
     // Nenhuma tabela é desenhada — zero na tela leria como "vendemos nada".
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.queryByText("Tags que mais vendem")).toBeNull();
+    expect(screen.queryByText("Etiquetas que mais vendem")).toBeNull();
     semBotaoQueMudaDado();
   });
 
@@ -177,7 +177,7 @@ describe("RankingsDeNegociosGanhos", () => {
     responder(comVendas());
     render(<RankingsDeNegociosGanhos {...PERIODO} />);
 
-    fireEvent.click(screen.getByTitle("Ver as vendas desta tag"));
+    fireEvent.click(screen.getByTitle("Ver as vendas desta etiqueta"));
 
     expect(vi.mocked(useCommercialReport)).toHaveBeenLastCalledWith({
       ...PERIODO,
@@ -238,7 +238,7 @@ describe("RankingsDeNegociosGanhos", () => {
 
     // O número de faturamento é o da tela de Faturamento — aqui não há outro.
     expect(screen.queryByText("Faturamento do período")).toBeNull();
-    expect(screen.getByText("Tags que mais vendem")).toBeTruthy();
+    expect(screen.getByText("Etiquetas que mais vendem")).toBeTruthy();
     expect(screen.getByText("Clientes que mais compram")).toBeTruthy();
     expect(screen.getByText("plano")).toBeTruthy();
     expect(screen.getByText("Ana")).toBeTruthy();
@@ -297,7 +297,7 @@ describe("o funil ou a tag que sumiu do período (revisão do #4941)", () => {
     responder(comVendas());
     const { rerender } = render(<RankingsDeNegociosGanhos {...PERIODO} />);
     fireEvent.change(screen.getByTestId("recorte-funil"), { target: { value: FUNIL_A } });
-    fireEvent.click(screen.getByTitle("Ver as vendas desta tag"));
+    fireEvent.click(screen.getByTitle("Ver as vendas desta etiqueta"));
 
     responderComo(comVendas({ opcoes: { pipeline_ids: [FUNIL_A], tags: [] } }), false);
     rerender(<RankingsDeNegociosGanhos de="2026-10-01" ate="2026-10-31" />);
@@ -345,7 +345,7 @@ describe("controlado pela tela de fora (o painel de vendas)", () => {
     expect(screen.queryByTestId("recorte-funil")).toBeNull();
     expect(screen.queryByTestId("recorte-tag")).toBeNull();
 
-    fireEvent.click(screen.getByTitle("Ver as vendas desta tag"));
+    fireEvent.click(screen.getByTitle("Ver as vendas desta etiqueta"));
     expect(aoMudarRecorte).toHaveBeenCalledWith({ pipelineId: FUNIL_A, tag: "recompra" });
   });
 });

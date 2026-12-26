@@ -95,11 +95,11 @@ export const CHAVE_DOS_MODULOS = "modulos_da_lateral";
 export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   contato: "Contato",
   anotacoes: "Anotações do cliente",
-  "tags-do-contato": "Tags do contato",
+  "tags-do-contato": "Etiquetas do contato",
   carteira: "Carteira",
   anuncio: "Anúncio de origem",
   "perfil-enriquecido": "Sobre a empresa",
-  "tags-da-conversa": "Tags da conversa",
+  "tags-da-conversa": "Etiquetas da conversa",
   demandas: "Demandas abertas",
   tarefas: "Tarefas desta demanda",
   followup: "Follow-up",

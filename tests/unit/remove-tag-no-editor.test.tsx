@@ -1,5 +1,5 @@
 /**
- * A AÇÃO `remove_tag` ("Tirar tag") NO EDITOR DE AUTOMAÇÕES.
+ * A AÇÃO `remove_tag` ("Tirar etiqueta") NO EDITOR DE AUTOMAÇÕES.
  *
  * O schema aceitar e o motor executar não bastam: sem rótulo, caixa e
  * formulário a ação não existe no produto. Monta o formulário REAL
@@ -54,12 +54,12 @@ function montar(inicial: ActionItem) {
 
 describe("editor de automações — Tirar tag", () => {
   it("rótulo, paleta e espanhol existem", () => {
-    expect(ACTION_LABELS.remove_tag).toBe("Tirar tag");
+    expect(ACTION_LABELS.remove_tag).toBe("Tirar etiqueta");
     expect(ACOES_DA_PALETA).toContain("remove_tag");
-    expect(VISUAL_DA_ACAO.remove_tag.paleta).toBe("Tirar tag");
+    expect(VISUAL_DA_ACAO.remove_tag.paleta).toBe("Tirar etiqueta");
     for (const frase of [
-      "Tirar tag",
-      "Tags para tirar (separadas por vírgula)",
+      "Tirar etiqueta",
+      "Etiquetas para tirar (separadas por vírgula)",
       "De onde tirar",
       "Do card",
       "Do contato do lead",
@@ -89,7 +89,7 @@ describe("editor de automações — Tirar tag", () => {
     await user.click(screen.getByRole("option", { name: "Do contato do lead" }));
     expect(screen.getByText("Sem contato vinculado, nenhuma etiqueta é tirada.")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Tags para tirar (separadas por vírgula)"), "vip, quente");
+    await user.type(screen.getByLabelText("Etiquetas para tirar (separadas por vírgula)"), "vip, quente");
     expect(onChange.mock.calls.at(-1)?.[0]).toEqual({
       type: "remove_tag",
       config: { tags: ["vip", "quente"], destino: "contato" },

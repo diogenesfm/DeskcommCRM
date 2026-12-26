@@ -83,8 +83,8 @@ describe("ContactTagsEditor no contexto de NEGÓCIO (#2979)", () => {
 
     // O rótulo também diz de QUEM é a etiqueta — "ao contato" num formulário de
     // negócio ensinaria o operador a esperar o destino errado.
-    await userEvent.type(screen.getByLabelText("Adicionar tag ao negócio"), "recompra");
-    await userEvent.click(screen.getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.type(screen.getByLabelText("Adicionar etiqueta ao negócio"), "recompra");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar etiqueta" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch).toHaveBeenCalledWith("/api/v1/leads/l-9", { tags: ["recompra"] });
@@ -95,8 +95,8 @@ describe("ContactTagsEditor no contexto de NEGÓCIO (#2979)", () => {
   it("CONTROLE no Inbox: sem entityType o editor continua gravando no contato", async () => {
     montar(<ContactTagsEditor entityId="c-9" orgId={ORG} tags={[]} />);
 
-    await userEvent.type(screen.getByLabelText("Adicionar tag ao contato"), "vip");
-    await userEvent.click(screen.getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.type(screen.getByLabelText("Adicionar etiqueta ao contato"), "vip");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar etiqueta" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch).toHaveBeenCalledWith("/api/v1/contacts/c-9", { tags: ["vip"] });
@@ -138,7 +138,7 @@ describe("ContactTagsEditor no contexto de NEGÓCIO (#2979)", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Remover tag recompra" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remover etiqueta recompra" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/leads/l-9", { tags: ["vip"] }));
     expect(urlsChamadas().some((u) => u.startsWith("/api/v1/contacts/"))).toBe(false);

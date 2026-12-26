@@ -37,6 +37,9 @@ const get = vi.fn(async (bruta?: string): Promise<unknown> => {
   if (url.startsWith("/api/v1/conversations?")) return new Promise(() => {});
   if (url === `/api/v1/conversations/${CONV_A}`) return { data: linha(CONV_A) };
   if (url === `/api/v1/conversations/${CONV_B}`) return { data: linha(CONV_B) };
+  if (url === `/api/v1/conversations/${CONV_A}/mensagens-favoritas`) {
+    return { data: [{ id: "m-foto", sent_at: "2026-02-01T12:00:00Z", direction: "inbound", type: "image", body: "" }] };
+  }
   if (url === "/api/v1/ai/automatico-ativo") return { data: { ativo: false } };
   return { data: [] };
 });
@@ -164,6 +167,16 @@ describe("busca dentro da conversa: o campo", () => {
     expect(screen.getByTestId("fio")).toHaveAttribute("data-termo", "");
     expect(botao).toHaveAttribute("aria-expanded", "false");
     expect(botao).toHaveFocus();
+  });
+
+  it("a estrela mostra as favoritas, e clicar leva à mensagem", async () => {
+    montar();
+    await abrirBusca();
+    fireEvent.click(screen.getByRole("button", { name: "Mensagens favoritas" }));
+    // Foto sem legenda aparece com o nome do tipo.
+    fireEvent.click(await screen.findByRole("button", { name: /Imagem|Foto/ }));
+    expect(screen.getByTestId("fio").dataset.alvo).toMatch(/^m-foto#/);
+    expect(screen.queryByRole("region", { name: "Mensagens favoritas" })).toBeNull();
   });
 
   it("o botão de fechar limpa o termo; reabrir começa vazio", async () => {

@@ -81,7 +81,7 @@ async function abrirAdicionarAcao() {
   const gatilho = (await screen.findByText("Adicionar ação")).closest("button");
   fireEvent.click(gatilho!);
   // A lista abriu: uma ação de núcleo aparece sempre.
-  await screen.findByRole("option", { name: "Adicionar tag" });
+  await screen.findByRole("option", { name: "Adicionar etiqueta" });
 }
 
 describe("Definir o setor da conversa segue o módulo Setores", () => {

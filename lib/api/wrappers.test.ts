@@ -88,7 +88,7 @@ describe("fail() e o X-Request-Id", () => {
     // O que as rotas da lista fazem antes de responder: gravam a causa com o id.
     logger.error("contact-tags: leitura das tags do contato falhou", { requestId: id, cause: "boom" });
 
-    const res = fail("internal_error", "Não foi possível carregar as tags.", 500, { requestId: id });
+    const res = fail("internal_error", "Não foi possível carregar as etiquetas.", 500, { requestId: id });
 
     expect(res.headers.get("X-Request-Id")).toBe(id);
     const doId = linhasDoId(id);

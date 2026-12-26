@@ -186,7 +186,7 @@ export interface Lead {
   contact_display_name?: string;
   /**
    * Derivado (não é coluna): os marcadores das CONVERSAS do contato deste
-   * negócio — a terceira caixa, "Tags da conversa" no painel do Inbox, onde a
+   * negócio — a terceira caixa, "Etiquetas da conversa" no painel do Inbox, onde a
    * IA também escreve. União de TODAS as conversas do contato, não só da mais
    * recente. Filtrar por ela é decisão do dono (doc 40, item 7, 19/09).
    */

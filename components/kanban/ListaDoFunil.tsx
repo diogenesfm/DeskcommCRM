@@ -108,7 +108,7 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
   const nomeDoFiltro = (f: FiltroForaDaLista): string =>
     ({
       busca: t("Busca"),
-      etiqueta: t("Tag"),
+      etiqueta: t("Etiqueta"),
       atrasados: t("Apenas atrasados"),
       motivo: t("Motivo"),
       categoria: t("Categoria"),

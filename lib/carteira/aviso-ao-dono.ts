@@ -98,6 +98,8 @@ type ClienteLido = {
   carteira_user_id: string | null;
   name: string | null;
   display_name: string | null;
+  is_blocked?: boolean;
+  blocked_reason?: string | null;
 };
 
 async function handle(row: EventRow): Promise<HandlerResult> {
@@ -110,13 +112,14 @@ async function handle(row: EventRow): Promise<HandlerResult> {
 
   const { data: contato, error: erroDoContato } = await admin
     .from("contacts")
-    .select("id, carteira_user_id, name, display_name")
+    .select("id, carteira_user_id, name, display_name, is_blocked, blocked_reason")
     .eq("id", contactId)
     .eq("organization_id", row.organization_id)
     .maybeSingle();
   if (erroDoContato) return falhou(`leitura do contato falhou: ${erroDoContato.message}`);
   const cliente = contato as ClienteLido | null;
   if (!cliente) return resultado("skipped", "contato_nao_encontrado");
+  if (cliente.is_blocked && cliente.blocked_reason === "manual") return resultado("skipped", "numero_bloqueado");
 
   const { data: conversa, error: erroDaConversa } = await admin
     .from("conversations")

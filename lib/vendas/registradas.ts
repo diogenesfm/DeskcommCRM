@@ -54,7 +54,7 @@ export function criarVendaSchema(agora: Date = new Date()) {
         .refine((d) => d >= "2000-01-01", { message: "Data inválida." }),
       tags: z
         .array(z.string())
-        .max(MAXIMO_DE_TAGS_POR_VENDA, { message: "No máximo 10 tags por venda." })
+        .max(MAXIMO_DE_TAGS_POR_VENDA, { message: "No máximo 10 etiquetas por venda." })
         .default([])
         .transform((tags) => normalizarTags(tags)),
       observacao: z

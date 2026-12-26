@@ -436,7 +436,7 @@ function EtiquetasDoNegocio({ tags }: { tags: string[] | null | undefined }) {
   if (!tags || tags.length === 0) return null;
   return (
     <div data-testid="inbox-lead-tags" className="flex flex-wrap items-center gap-1 pt-0.5">
-      <span className="text-[10px] text-muted-foreground">{t("Tags do negócio")}:</span>
+      <span className="text-[10px] text-muted-foreground">{t("Etiquetas do negócio")}:</span>
       {tags.map((tag) => (
         <ChipDeEtiqueta key={tag} tag={tag} className="h-4 px-1.5 text-[10px]" />
       ))}
@@ -1441,7 +1441,7 @@ export function CRMSidePanel({
             aria-pressed={tagEditorOpen}
             onClick={() => setTagEditorOpen((v) => !v)}
           >
-            <Tag size={12} className="mr-1" weight="regular" aria-hidden /> {t("Tags do contato")}
+            <Tag size={12} className="mr-1" weight="regular" aria-hidden /> {t("Etiquetas do contato")}
           </Button>
         </div>
         {tagEditorOpen && contactId && (

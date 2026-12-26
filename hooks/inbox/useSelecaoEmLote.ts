@@ -12,9 +12,25 @@ import { useCallback, useMemo, useState } from "react";
  * `selecionarTodos` soma as visíveis às já marcadas em vez de substituir: quem
  * marcou três linhas à mão e depois clicou em "selecionar todas" não perde as
  * três — substituir faria o clique PARECER uma falha.
+ *
+ * SÓ QUANDO PEDIDA (docs/specs/caixa-de-entrada.md): a caixinha não fica na lista o
+ * tempo todo. `entrar` liga o modo (já marcando a conversa de onde ele foi pedido)
+ * e `sair` desliga e desmarca tudo.
  */
 export function useSelecaoEmLote() {
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
+
+  const [ativa, setAtiva] = useState(false);
+
+  const entrar = useCallback((id?: string) => {
+    setAtiva(true);
+    if (id) setSelecionados((prev) => new Set(prev).add(id));
+  }, []);
+
+  const sair = useCallback(() => {
+    setAtiva(false);
+    setSelecionados(new Set());
+  }, []);
 
   const alternar = useCallback((id: string) => {
     setSelecionados((prev) => {
@@ -39,6 +55,9 @@ export function useSelecaoEmLote() {
 
   return useMemo(
     () => ({
+      ativa,
+      entrar,
+      sair,
       selecionados,
       quantidade: selecionados.size,
       alternar,
@@ -46,6 +65,6 @@ export function useSelecaoEmLote() {
       limpar,
       ehSelecionado,
     }),
-    [selecionados, alternar, selecionarTodos, limpar, ehSelecionado],
+    [ativa, entrar, sair, selecionados, alternar, selecionarTodos, limpar, ehSelecionado],
   );
 }

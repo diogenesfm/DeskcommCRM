@@ -75,6 +75,9 @@ export interface FiltrosDaContagem {
    * tem de contar a fila que a lista mostra, não o total da aba.
    */
   sector_id?: string;
+  /** Os filtros "Hoje" e "Sem etiqueta" da barra. */
+  hoje?: boolean;
+  sem_etiqueta?: boolean;
 }
 
 /**
@@ -141,6 +144,8 @@ export function useConversationCounts(
   if (filtros.channel_session_id) qs.set("channel_session_id", filtros.channel_session_id);
   if (filtros.assigned_to) qs.set("assigned_to", filtros.assigned_to);
   if (filtros.sector_id) qs.set("sector_id", filtros.sector_id);
+  if (filtros.hoje) qs.set("hoje", "true");
+  if (filtros.sem_etiqueta) qs.set("sem_etiqueta", "true");
   const sufixo = qs.toString();
 
   return useQuery({

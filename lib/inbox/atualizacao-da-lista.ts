@@ -163,7 +163,7 @@ export function julgarAtualizacao(
   const marcadores = marcadoresEscolhidos(
     typeof filtros.tag === "string" ? [filtros.tag] : (filtros.tag ?? []),
   );
-  if (marcadores.length > 0) return "indecidivel";
+  if (marcadores.length > 0 || filtros.sem_etiqueta) return "indecidivel";
 
   const atual = mesclarConversa(anterior, atualizacao);
 
@@ -208,6 +208,15 @@ export function julgarAtualizacao(
   // o espelho da rota (`aguardaResposta`), e o caminho de volta (o cliente
   // escreveu de novo) já é recarga: `last_inbound_at` está em CAMPOS_DA_ORDEM.
   if (ehAFila(filtros) && !aguardaResposta(atual, { grupos: filtros.is_group === true })) return "sai";
+
+  // "Esperando há mais tempo" em Todas: respondida ou encerrada, não espera mais.
+  if (
+    filtros.esperando &&
+    (terminais.includes(atual.status) ||
+      !aguardaResposta(atual, { grupos: filtros.is_group === true }))
+  ) {
+    return "sai";
+  }
 
   if (filtros.comando && filtros.comando.length > 0) {
     // `comandoDaConversa` é a régua única de "quem manda" (a linha da lista usa a

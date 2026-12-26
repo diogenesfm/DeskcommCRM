@@ -262,7 +262,7 @@ export function ContactsTable({
             orderDir={orderDir}
             onSort={onSort}
           />
-          <TableHead>{t("Tags")}</TableHead>
+          <TableHead>{t("Etiquetas")}</TableHead>
           <SortableHead
             label={t("Última atividade")}
             column="last_activity_at"

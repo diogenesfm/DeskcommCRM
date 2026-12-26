@@ -830,7 +830,7 @@ export const DICIONARIO: Traducoes = {
   "etiquetas": { es: "etiquetas" },
   "Nenhuma etiqueta encontrada.": { es: "No se encontró ninguna etiqueta." },
   "Digite o nome exato da etiqueta de destino": { es: "Escriba el nombre exacto de la etiqueta de destino" },
-  "Não foi possível carregar as tags.": { es: "No se pudieron cargar las etiquetas." },
+  "Não foi possível carregar as etiquetas.": { es: "No se pudieron cargar las etiquetas." },
   "Essa etiqueta não existe. Juntar só leva para uma etiqueta que já existe; para dar um nome novo, use Renomear.": {
     es: "Esa etiqueta no existe. Unir solo lleva a una etiqueta que ya existe; para darle un nombre nuevo, usa Renombrar.",
   },
@@ -1149,6 +1149,26 @@ export const DICIONARIO: Traducoes = {
   "Mensagens encontradas": { es: "Mensajes encontrados" },
   "Nenhuma mensagem com esse texto.": { es: "Ningún mensaje con ese texto." },
   "Não consegui buscar nas mensagens.": { es: "No pude buscar en los mensajes." },
+  "Não consegui ler as favoritas.": { es: "No pude leer los favoritos." },
+  "Grupo não pode ser bloqueado.": { es: "Un grupo no se puede bloquear." },
+  "Este contato pediu para não receber mensagens. Só o administrador desbloqueia, na ficha do contato.": { es: "Este contacto pidió no recibir mensajes. Solo el administrador lo desbloquea, en la ficha del contacto." },
+  "O bloqueio deste contato mudou agora. Atualize e tente de novo.": { es: "El bloqueo de este contacto acaba de cambiar. Actualiza e inténtalo de nuevo." },
+  "Número bloqueado. A conversa foi para a aba Spam.": { es: "Número bloqueado. La conversación pasó a la pestaña Spam." },
+  "Número desbloqueado.": { es: "Número desbloqueado." },
+  "Bloquear este número no CRM?": { es: "¿Bloquear este número en el CRM?" },
+  "As mensagens continuam guardadas, mas não avisam, não contam como não lidas e a IA não responde. A conversa vai para a aba Spam e ninguém envia mensagem até desbloquear. O contato não é avisado, e o celular continua recebendo.": { es: "Los mensajes se siguen guardando, pero no avisan, no cuentan como no leídos y la IA no responde. La conversación pasa a la pestaña Spam y nadie envía mensajes hasta desbloquear. El contacto no recibe aviso y el celular sigue recibiendo." },
+  "Desbloquear número": { es: "Desbloquear número" },
+  "Bloquear número": { es: "Bloquear número" },
+  "Número bloqueado pela equipe": { es: "Número bloqueado por el equipo" },
+  "Copiar texto": { es: "Copiar texto" },
+  "Texto copiado.": { es: "Texto copiado." },
+  "Não consegui copiar.": { es: "No pude copiar." },
+  "Favoritar mensagem": { es: "Marcar mensaje como favorito" },
+  "Mensagens favoritas": { es: "Mensajes favoritos" },
+  "Nenhuma mensagem favorita nesta conversa. Marque pelo menu da mensagem.": { es: "Ningún mensaje favorito en esta conversación. Márcalo desde el menú del mensaje." },
+  "Abrir em outra aba": { es: "Abrir en otra pestaña" },
+  "Não consegui mostrar o PDF aqui. Abra em outra aba ou baixe.": { es: "No pude mostrar el PDF aquí. Ábrelo en otra pestaña o descárgalo." },
+  "A equipe bloqueou este número. Desbloquear volta a permitir mensagens, e a ação fica registrada na auditoria em seu nome.": { es: "El equipo bloqueó este número. Desbloquear vuelve a permitir mensajes, y la acción queda registrada en la auditoría a tu nombre." },
   "Esta lista mostra só parte dos resultados. Digite mais uma palavra para refinar.": { es: "Esta lista muestra solo parte de los resultados. Escribe otra palabra para refinar." },
   "Não achei nas mensagens mais recentes. Digite mais uma palavra para refinar.": { es: "No lo encontré en los mensajes más recientes. Escribe otra palabra para refinar." },
   "Procurando a mensagem na conversa…": { es: "Buscando el mensaje en la conversación…" },
@@ -2738,7 +2758,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Buscar mensagens…": { es: "Buscar mensajes…" },
   "Todos os números": { es: "Todos los números" },
-  "Todas as tags": { es: "Todas las etiquetas" },
+  "Todas as etiquetas": { es: "Todas las etiquetas" },
   // #1274 — filtro por VÁRIAS etiquetas (E/OU). As duas entradas novas do menu
   // de etiqueta das TRÊS listas (Inbox, funil e contatos); o rótulo do item do
   // menu é a pergunta, e o "✓" que marca o modo corrente é um caractere, não uma
@@ -2948,22 +2968,21 @@ export const DICIONARIO: Traducoes = {
   "Expandir painel do contato": { es: "Expandir panel del contacto" },
   // O atalho do negócio ativo para o quadro do funil (#3004).
   "Abrir no funil": { es: "Abrir en el embudo" },
-  "TAGS DA CONVERSA": { es: "ETIQUETAS DE LA CONVERSACIÓN" },
+  "ETIQUETAS DA CONVERSA": { es: "ETIQUETAS DE LA CONVERSACIÓN" },
   "DEMANDAS ABERTAS": { es: "CASOS ABIERTOS" },
   "LEADS RECENTES": { es: "LEADS RECIENTES" },
   "PEDIDOS RECENTES": { es: "PEDIDOS RECIENTES" },
   ATIVIDADE: { es: "ACTIVIDAD" },
-  "Sem tags.": { es: "Sin etiquetas." },
+  "Sem etiquetas.": { es: "Sin etiquetas." },
   "Sem negócios.": { es: "Sin negocios." },
   "Sem pedidos.": { es: "Sin pedidos." },
   "Sem atividade.": { es: "Sin actividad." },
-  "Nova tag…": { es: "Nueva etiqueta…" },
+  "Nova etiqueta…": { es: "Nueva etiqueta…" },
   // lib/atendimento/proximo-passo-padrao.ts — o texto que o banco grava na demanda nova
   "Responder à nova mensagem do cliente": { es: "Responder al nuevo mensaje del cliente" },
   "Sem próximo passo definido": { es: "Sin siguiente paso definido" },
   "Marcar próximo passo": { es: "Definir siguiente paso" },
   Lead: { es: "Lead" },
-  Tag: { es: "Etiqueta" },
 
   // ─── Kanban ───
   "Apenas atrasados": { es: "Solo atrasados" },
@@ -2978,7 +2997,7 @@ export const DICIONARIO: Traducoes = {
   Título: { es: "Título" },
   Descrição: { es: "Descripción" },
   "Fechamento previsto": { es: "Cierre previsto" },
-  "Tags (separadas por vírgula)": { es: "Etiquetas (separadas por coma)" },
+  "Etiquetas (separadas por vírgula)": { es: "Etiquetas (separadas por coma)" },
   Salvar: { es: "Guardar" },
   vazio: { es: "vacío" },
   "Abrir conversa no Inbox": { es: "Abrir conversación en el Inbox" },
@@ -4397,7 +4416,6 @@ export const DICIONARIO: Traducoes = {
   "é pelo menos": { es: "es al menos" },
   "é no máximo": { es: "es como máximo" },
   "tem a etiqueta": { es: "tiene la etiqueta" },
-  "tem a tag": { es: "tiene la etiqueta" },
   "não tem a etiqueta": { es: "no tiene la etiqueta" },
   "é exatamente": { es: "es exactamente" },
   "não é": { es: "no es" },
@@ -4575,7 +4593,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Mínimo de": { es: "Mínimo de" },
   "minutos.": { es: "minutos." },
-  "Segmentos (tags, opcional)": { es: "Segmentos (tags, opcional)" },
+  "Segmentos (etiquetas, opcional)": { es: "Segmentos (etiquetas, opcional)" },
   "ex: vip, carrinho-abandonado": { es: "Ej.: vip, carrito-abandonado" },
   "Cancelar se o lead responder": { es: "Cancelar si el lead responde" },
   // #3974 — "quando o cliente responder, mover o card para a etapa X", a opção
@@ -8042,7 +8060,7 @@ export const DICIONARIO: Traducoes = {
   "Escolha o fluxo de follow-up": { es: "Elige el flujo de seguimiento" },
   "Escolha o plano de tarefas": { es: "Elige el plan de tareas" },
   "Escreva a mensagem": { es: "Escribe el mensaje" },
-  "Escreva pelo menos uma tag": { es: "Escribe al menos una etiqueta" },
+  "Escreva pelo menos uma etiqueta": { es: "Escribe al menos una etiqueta" },
   "Informe o endereço": { es: "Indica la dirección" },
   "Sem título": { es: "Sin título" },
   "vence em": { es: "vence en" },
@@ -8136,7 +8154,7 @@ export const DICIONARIO: Traducoes = {
   "Escreva a mensagem.": { es: "Escribe el mensaje." },
   "Escolha o agente que escreve.": { es: "Elige el agente que escribe." },
   "Diga o que a IA deve fazer com os dados.": { es: "Di qué debe hacer la IA con los datos." },
-  "Escreva de 1 a 10 tags, cada uma com até 60 caracteres.": { es: "Escribe de 1 a 10 etiquetas, cada una con hasta 60 caracteres." },
+  "Escreva de 1 a 10 etiquetas, cada uma com até 60 caracteres.": { es: "Escribe de 1 a 10 etiquetas, cada una con hasta 60 caracteres." },
   "Escolha o atendente.": { es: "Elige el agente de atención." },
   "Informe um endereço válido, começando com https://.": { es: "Indica una dirección válida, que empiece con https://." },
   "Escolha o fluxo de follow-up.": { es: "Elige el flujo de seguimiento." },
@@ -8372,15 +8390,12 @@ export const DICIONARIO: Traducoes = {
   "Card atualizado": { es: "Tarjeta actualizada" },
   "Criar/mover lead no funil": { es: "Crear/mover lead en el embudo" },
   "Enviar mensagem no WhatsApp": { es: "Enviar mensaje por WhatsApp" },
-  "Adicionar tag": { es: "Agregar etiqueta" },
   "Atribuir a um atendente": { es: "Asignar a un asesor" },
   "Avisar outro sistema (webhook)": { es: "Avisar a otro sistema (webhook)" },
   "Esse lead entrou sem contato vinculado, então não havia para quem escrever.": {
     es: "Ese lead entró sin contacto vinculado, así que no había a quién escribirle.",
   },
-  "O contato pediu para não receber mensagens (opt-out).": {
-    es: "El contacto pidió no recibir mensajes (opt-out).",
-  },
+  "O contato está bloqueado para mensagens.": { es: "El contacto está bloqueado para mensajes." },
   "O contato não tem telefone cadastrado.": { es: "El contacto no tiene teléfono registrado." },
   "O contato tem horário marcado na agenda — esta automação foi configurada para não enviar quando isso acontece.": {
     es: "El contacto tiene horario reservado en la agenda — esta automatización está configurada para no enviar cuando ocurre.",
@@ -8566,7 +8581,7 @@ export const DICIONARIO: Traducoes = {
     },
   "Título do lead": { es: "Título del lead" },
   "Nome do lead": { es: "Nombre del lead" },
-  "Tags do lead": { es: "Etiquetas del lead" },
+  "Etiquetas do lead": { es: "Etiquetas del lead" },
   "Origem (utm_source)": { es: "Origen (utm_source)" },
   // Os quatro níveis abaixo da origem, nas duas telas que os nomeiam: a ficha do
   // contato e o editor de regra. As MESMAS palavras nas duas, de propósito.
@@ -8596,14 +8611,14 @@ export const DICIONARIO: Traducoes = {
   // #2065 — nós de ação do follow-up (mover lead no funil / editar tag)
   "Mover lead no funil": { es: "Mover lead en el embudo" },
   "Mover card de etapa": { es: "Mover tarjeta de etapa" },
-  "Editar tag do lead": { es: "Editar etiqueta del lead" },
-  "Gravar tag no lead": { es: "Grabar etiqueta en el lead" },
+  "Editar etiqueta do lead": { es: "Editar etiqueta del lead" },
+  "Gravar etiqueta no lead": { es: "Grabar etiqueta en el lead" },
   "move o card para outra etapa do funil": { es: "mueve la tarjeta a otra etapa del embudo" },
   "sem etapa de destino": { es: "sin etapa de destino" },
-  "sem tag escolhida": { es: "sin etiqueta elegida" },
-  "Tags para gravar no lead": { es: "Etiquetas para grabar en el lead" },
+  "sem etiqueta escolhida": { es: "sin etiqueta elegida" },
+  "Etiquetas para gravar no lead": { es: "Etiquetas para grabar en el lead" },
   "ex.: vip, orcamento-aberto": { es: "ej.: vip, presupuesto-abierto" },
-  "Separe por vírgula. Tags que o lead já tem são mantidas e nada é apagado.": {
+  "Separe por vírgula. Etiquetas que o lead já tem são mantidas e nada é apagado.": {
     es: "Separa por comas. Las etiquetas que el lead ya tiene se conservan y no se borra nada.",
   },
   "O card vai para esta etapa do mesmo funil — trocar de funil é recusado, como no quadro.": {
@@ -8631,8 +8646,7 @@ export const DICIONARIO: Traducoes = {
   "Escolha o motivo da perda.": { es: "Elige el motivo de pérdida." },
   "falta o motivo da perda": { es: "falta el motivo de pérdida" },
   "Texto da mensagem": { es: "Texto del mensaje" },
-  "Tags do contato": { es: "Etiquetas del contacto" },
-  "Tag adicionada": { es: "Etiqueta agregada" },
+  "Etiqueta adicionada": { es: "Etiqueta agregada" },
   "Quando entrar um contato novo (webhook)": { es: "Cuando entre un contacto nuevo (webhook)" },
   "Quando um lead mudar de etapa": { es: "Cuando un lead cambie de etapa" },
   // #1528 — os quatro gatilhos de encerramento/reabertura/atribuição.
@@ -8652,8 +8666,8 @@ export const DICIONARIO: Traducoes = {
   "Janela de 24 horas fechada: texto livre é recusado pela plataforma (131047). Envie um modelo aprovado ou aguarde o cliente escrever.": {
     es: "Ventana de 24 horas cerrada: la plataforma rechaza el texto libre (131047). Envía una plantilla aprobada o espera a que el cliente escriba.",
   },
-  "Quando um lead ganhar uma tag": { es: "Cuando un lead reciba una etiqueta" },
-  "Quando um contato ganhar uma tag": { es: "Cuando un contacto reciba una etiqueta" },
+  "Quando um lead ganhar uma etiqueta": { es: "Cuando un lead reciba una etiqueta" },
+  "Quando um contato ganhar uma etiqueta": { es: "Cuando un contacto reciba una etiqueta" },
   // #2812 — o gatilho de ficha SEM número que recebe um.
   "Quando um contato ganhar um telefone": { es: "Cuando un contacto reciba un teléfono" },
   // #1749 — o gatilho de "negócio alterado" e a recusa da condição que só ele
@@ -10370,7 +10384,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Buscar conversas": { es: "Buscar conversaciones" },
   "Filtrar por número de WhatsApp": { es: "Filtrar por número de WhatsApp" },
-  "Filtrar por tag": { es: "Filtrar por etiqueta" },
+  "Filtrar por etiqueta": { es: "Filtrar por etiqueta" },
   "Filtrar por atendente": { es: "Filtrar por agente" },
   "Atendente removido": { es: "Agente eliminado" },
   Anonimizado: { es: "Anonimizado" },
@@ -10614,14 +10628,13 @@ export const DICIONARIO: Traducoes = {
   "Mostrar atalhos": { es: "Mostrar atajos" },
 
   // ─── Inbox: tags de contato/conversa ───
-  "Sem tags no contato.": { es: "Sin etiquetas en el contacto." },
-  "Adicionar tag ao contato": { es: "Agregar etiqueta al contacto" },
+  "Sem etiquetas no contato.": { es: "Sin etiquetas en el contacto." },
+  "Adicionar etiqueta ao contato": { es: "Agregar etiqueta al contacto" },
   // ─── #2979: o MESMO editor no funil, onde a etiqueta é do NEGÓCIO ───
-  "Sem tags no negócio.": { es: "Sin etiquetas en el negocio." },
-  "Adicionar tag ao negócio": { es: "Agregar etiqueta al negocio" },
-  "Tags do negócio": { es: "Etiquetas del negocio" },
-  "Remover tag": { es: "Quitar etiqueta" },
-  "Tags da conversa": { es: "Etiquetas de la conversación" },
+  "Sem etiquetas no negócio.": { es: "Sin etiquetas en el negocio." },
+  "Adicionar etiqueta ao negócio": { es: "Agregar etiqueta al negocio" },
+  "Etiquetas do negócio": { es: "Etiquetas del negocio" },
+  "Etiquetas da conversa": { es: "Etiquetas de la conversación" },
 
   "Aguarde uma nova mensagem do cliente para reabrir o atendimento nesta rede.": { es: "Espera un nuevo mensaje del cliente para reabrir la atención en esta red." },
   "aguardando o cliente": { es: "esperando al cliente" },
@@ -10845,9 +10858,7 @@ export const DICIONARIO: Traducoes = {
   "A mesma mensagem estava se repetindo em massa por este número — o envio foi segurado para não parecer robô para o WhatsApp. Para liberar: no prompt, descreva o objetivo de cada mensagem em vez do texto exato e peça para personalizar com o nome e o contexto do lead; se for um passo de follow-up com texto fixo, acrescente outras redações ao passo. Mensagens curtas e links de pagamento não entram nessa conta.": {
     es: "El mismo mensaje se estaba repitiendo en masa por este número: el envío se retuvo para no parecer un robot para WhatsApp. Para liberarlo: en el prompt, describe el objetivo de cada mensaje en lugar del texto exacto y pide que se personalice con el nombre y el contexto del lead; si es un paso de seguimiento con texto fijo, agrega otras redacciones al paso. Los mensajes cortos y los enlaces de pago no cuentan en esta regla.",
   },
-  "O contato pediu para não receber mensagens (opt-out). Nada será enviado a ele.": {
-    es: "El contacto pidió no recibir mensajes (opt-out). No se le enviará nada.",
-  },
+  "O contato está bloqueado para mensagens. Nada será enviado a ele.": { es: "El contacto está bloqueado para mensajes. No se le enviará nada." },
   "Este contato foi anonimizado (LGPD) — é proibido enviar qualquer mensagem a ele.": {
     es: "Este contacto fue anonimizado (LGPD). Está prohibido enviarle cualquier mensaje.",
   },
@@ -10927,7 +10938,7 @@ export const DICIONARIO: Traducoes = {
   "Não foi possível concluir a organização agora. Tente novamente ou contate o administrador da instalação.": {
     es: "No fue posible completar la organización ahora. Inténtalo de nuevo o contacta al administrador de la instalación.",
   },
-  "Adicionar tag à conversa": { es: "Agregar etiqueta a la conversación" },
+  "Adicionar etiqueta à conversa": { es: "Agregar etiqueta a la conversación" },
   "Fechar conversa?": { es: "¿Cerrar conversación?" },
   "O cliente ainda não escreveu — a janela de 24h nunca abriu. Só um modelo aprovado sai daqui.": {
     es: "El cliente aún no ha escrito, así que la ventana de 24h nunca se abrió. Desde aquí solo puedes enviar una plantilla aprobada.",
@@ -12561,7 +12572,7 @@ export const DICIONARIO: Traducoes = {
   "Com isto ligado, todo contato com horário marcado ganha a etiqueta “cliente” e a ficha passa a mostrar “Cliente desde”. Ao ligar, quem já teve horário marcado também ganha. Horário cancelado e falta não contam: se não sobrar nenhum horário que conte, sai a etiqueta que o sistema pôs — a que a equipe pôs à mão fica. Se alguém da equipe tirar a etiqueta, ela não volta.": { es: "Con esta opción activada, todo contacto con una cita recibe la etiqueta “cliente” y su ficha muestra “Cliente desde”. Al activarla, quienes ya tuvieron una cita también la reciben. Las citas canceladas y las ausencias no cuentan: si a un contacto no le queda ninguna cita que cuente, se quita la etiqueta que puso el sistema (la que el equipo puso a mano se queda). Si alguien del equipo quita la etiqueta, no se vuelve a agregar." },
   "Desligado: ninguém ganha a etiqueta, a ficha não mostra “Cliente desde” e todo contato novo entra pelo funil padrão. As etiquetas que já existem ficam como estão.": { es: "Desactivado: nadie recibe la etiqueta, la ficha no muestra “Cliente desde” y todo contacto nuevo entra por el embudo predeterminado. Las etiquetas que ya existen se quedan como están." },
   "Ligado: quem marcar horário ganha a etiqueta “cliente” na hora.": { es: "Activado: quien agende una cita recibe la etiqueta “cliente” al instante." },
-  "As automações “Quando um contato ganhar uma tag” disparam uma vez por contato: na primeira vez que o sistema acrescenta a etiqueta. Não disparam para quem já era cliente ao ligar, para quem já tinha a etiqueta posta à mão, nem de novo para quem cancela e marca outra vez.": { es: "Las automatizaciones “Cuando un contacto reciba una etiqueta” se activan una vez por contacto: la primera vez que el sistema agrega la etiqueta. No se activan para quien ya era cliente al activarla, para quien ya tenía la etiqueta puesta a mano, ni de nuevo para quien cancela y vuelve a agendar." },
+  "As automações “Quando um contato ganhar uma etiqueta” disparam uma vez por contato: na primeira vez que o sistema acrescenta a etiqueta. Não disparam para quem já era cliente ao ligar, para quem já tinha a etiqueta posta à mão, nem de novo para quem cancela e marca outra vez.": { es: "Las automatizaciones “Cuando un contacto reciba una etiqueta” se activan una vez por contacto: la primera vez que el sistema agrega la etiqueta. No se activan para quien ya era cliente al activarla, para quien ya tenía la etiqueta puesta a mano, ni de nuevo para quien cancela y vuelve a agendar." },
   "Ligar clientes pela agenda?": { es: "¿Activar clientes por la agenda?" },
   "Todos os contatos que já tiveram horário marcado (sem contar cancelados e faltas) ganham a etiqueta “cliente” agora. Se a regra já esteve ligada, quem ficou sem horário que conte perde a etiqueta que o sistema tinha posto. Desligar depois não tira a etiqueta de ninguém.": { es: "Todos los contactos que ya tuvieron una cita (sin contar canceladas ni ausencias) reciben la etiqueta “cliente” ahora. Si la regla ya estuvo activada, quien se quedó sin una cita que cuente pierde la etiqueta que había puesto el sistema. Desactivarlo después no le quita la etiqueta a nadie." },
   "{n} contatos ganharam a etiqueta “cliente”.": { es: "{n} contactos recibieron la etiqueta “cliente”." },
@@ -12683,7 +12694,7 @@ export const DICIONARIO: Traducoes = {
   "Responsável…": { es: "Responsable…" },
   "Eu": { es: "Yo" },
   "Remover responsável": { es: "Quitar responsable" },
-  "nova tag": { es: "nueva etiqueta" },
+  "nova etiqueta": { es: "nueva etiqueta" },
   "Esta ação remove os leads selecionados. Não pode ser desfeita.": {
     es: "Esta acción elimina los leads seleccionados. No se puede deshacer.",
   },
@@ -12729,7 +12740,7 @@ export const DICIONARIO: Traducoes = {
     es: "Actualiza los campos. Para mover de etapa o marcar como ganado o perdido hay opciones aparte.",
   },
   "Valor (R$)": { es: "Valor (R$)" },
-  "Tag: todas": { es: "Etiqueta: todas" },
+  "Etiqueta: todas": { es: "Etiqueta: todas" },
   "Buscar por título…": { es: "Buscar por título…" },
   "Falha ao carregar o board.": { es: "No se pudo cargar el tablero." },
   "Nenhum negócio neste funil ainda.": { es: "Todavía no hay negocios en este embudo." },
@@ -13758,7 +13769,6 @@ export const DICIONARIO: Traducoes = {
   // contato nenhum, então a tabela não renderizava cabeçalho nem linha. O
   // guarda estático também não os vê — "Nome", "Status", "Ativo" não têm
   // acento, e a régua dele é ortográfica.
-  "Tags": { es: "Etiquetas" },
 
   // ─── Agenda interativa (PR #382, entrou pela main durante este PR) ───
   "Horários livres de": { es: "Horarios libres de" },
@@ -16116,7 +16126,7 @@ export const DICIONARIO: Traducoes = {
   // ── Retomada como novo negócio (issue #1538) ──
   "Retomar como novo negócio": { es: "Retomar como negocio nuevo" },
   "Retomando…": { es: "Retomando…" },
-  "Este funil não reabre negócios encerrados. Retomar cria um negócio novo com o mesmo contato, copiando campos e tags, e guarda a ligação com este — o negócio original fica intacto, com o motivo dele.":
+  "Este funil não reabre negócios encerrados. Retomar cria um negócio novo com o mesmo contato, copiando campos e etiquetas, e guarda a ligação com este — o negócio original fica intacto, com o motivo dele.":
     {
       es: "Este embudo no reabre negocios cerrados. Retomar crea un negocio nuevo con el mismo contacto, copiando campos y etiquetas, y guarda el vínculo con este — el negocio original queda intacto, con su motivo.",
     },
@@ -16231,7 +16241,7 @@ export const DICIONARIO: Traducoes = {
   },
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
-  "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "Contato bloqueado para mensagens.": { es: "Contacto bloqueado para mensajes." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
@@ -17795,8 +17805,7 @@ export const DICIONARIO: Traducoes = {
     { es: "Se cerró y se reabrió la atención que originó este caso. Puede que la conversación de abajo no sea la que lo generó." },
   "Não deu para conferir se o atendimento mudou.":
     { es: "No se pudo comprobar si la atención cambió." },
-  "Este contato pediu para não receber mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.":
-    { es: "Este contacto pidió no recibir mensajes. Aquí puedes consultar el caso, pero no se le puede enviar nada." },
+  "Este contato está bloqueado para mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.": { es: "Este contacto está bloqueado para mensajes. Puedes entender el caso aquí, pero no se le puede enviar nada." },
   "Pergunte antes de decidir.": { es: "Pregunta antes de decidir." },
   "Por que a IA não resolveu sozinha?": { es: "¿Por qué la IA no lo resolvió sola?" },
   "O que o cliente já tentou?": { es: "¿Qué ha intentado ya el cliente?" },
@@ -21473,8 +21482,8 @@ export const DICIONARIO: Traducoes = {
     es: "Sin contacto vinculado, la etiqueta no se aplica.",
   },
   // Ação remove_tag (Tirar tag), no editor de automações.
-  "Tirar tag": { es: "Quitar etiqueta" },
-  "Tags para tirar (separadas por vírgula)": { es: "Etiquetas para quitar (separadas por coma)" },
+  "Tirar etiqueta": { es: "Quitar etiqueta" },
+  "Etiquetas para tirar (separadas por vírgula)": { es: "Etiquetas para quitar (separadas por coma)" },
   "De onde tirar": { es: "De dónde quitar" },
   "Do card": { es: "Del card" },
   "Do contato do lead": { es: "Del contacto del lead" },
@@ -23215,7 +23224,7 @@ export const DICIONARIO: Traducoes = {
   // Etiquetas que mais vendem e clientes que mais compram. As frases de aviso
   // existem porque os rankings declaram o que ficou FORA (moeda, valor ausente,
   // contato ausente, leitura interrompida) em vez de esconder.
-  "Tags que mais vendem": { es: "Etiquetas que más venden" },
+  "Etiquetas que mais vendem": { es: "Etiquetas que más venden" },
   "Clientes que mais compram": { es: "Clientes que más compran" },
   "Estes blocos somam os negócios marcados como ganhos no período — não as comandas dos números acima.":
     {
@@ -23227,12 +23236,12 @@ export const DICIONARIO: Traducoes = {
   "Funis que mais vendem": { es: "Embudos que más venden" },
   "Funil sem nome": { es: "Embudo sin nombre" },
   "Sem contato": { es: "Sin contacto" },
-  "Ver as vendas desta tag": { es: "Ver las ventas de esta etiqueta" },
+  "Ver as vendas desta etiqueta": { es: "Ver las ventas de esta etiqueta" },
   "Mostrando as vendas mais recentes:": { es: "Mostrando las ventas más recientes:" },
-  "Nenhum negócio ganho neste recorte. Troque o funil ou a tag.": {
+  "Nenhum negócio ganho neste recorte. Troque o funil ou a etiqueta.": {
     es: "Ningún negocio ganado en este recorte. Cambia el embudo o la etiqueta.",
   },
-  "Essa contagem respeita o funil escolhido, mas não a tag.": {
+  "Essa contagem respeita o funil escolhido, mas não a etiqueta.": {
     es: "Ese conteo respeta el embudo elegido, pero no la etiqueta.",
   },
   // "Tag", "Cliente", "Valor", "Contato", "Negócios" e "Negócios ganhos" já
@@ -23257,7 +23266,7 @@ export const DICIONARIO: Traducoes = {
   "negócio(s) ganho(s) sem contato não entram no ranking de clientes.": {
     es: "negocio(s) ganado(s) sin contacto no entran en el ranking de clientes.",
   },
-  "Nenhum negócio ganho no período tem tag.": {
+  "Nenhum negócio ganho no período tem etiqueta.": {
     es: "Ningún negocio ganado en el período tiene etiqueta.",
   },
   "Nenhum negócio ganho no período tem contato.": {
@@ -23952,7 +23961,7 @@ export const DICIONARIO: Traducoes = {
   "Quanto você vendeu, o ticket médio e a conversão, com o gráfico do período.": {
     es: "Cuánto vendió, el ticket promedio y la conversión, con el gráfico del período.",
   },
-  "As vendas do período, por tag, cliente e funil, com o mesmo recorte dos cartões.": {
+  "As vendas do período, por etiqueta, cliente e funil, com o mesmo recorte dos cartões.": {
     es: "Las ventas del período, por etiqueta, cliente y embudo, con el mismo recorte de las tarjetas.",
   },
   // Vendas registradas no negócio (valor, data e tags; várias por negócio).
@@ -23965,7 +23974,7 @@ export const DICIONARIO: Traducoes = {
     es: "La venta entra en el panel de ventas al instante, en cualquier etapa de la tarjeta.",
   },
   "Data da venda": { es: "Fecha de la venta" },
-  "Tags (separe por vírgula)": { es: "Etiquetas (separe con comas)" },
+  "Etiquetas (separe por vírgula)": { es: "Etiquetas (separe con comas)" },
   "atacado, recompra": { es: "mayorista, recompra" },
   "Observação (opcional)": { es: "Observación (opcional)" },
   "O que foi vendido": { es: "Qué se vendió" },
@@ -24450,6 +24459,12 @@ export const DICIONARIO: Traducoes = {
   "Limpar esta conversa?": { es: "¿Vaciar esta conversación?" },
   "Mais ações…": { es: "Más acciones…" },
   "Mensagens restauradas.": { es: "Mensajes restaurados." },
+  "Sem etiqueta": { es: "Sin etiqueta" },
+  "Selecionar conversas": { es: "Seleccionar conversaciones" },
+  "Ordem da lista": { es: "Orden de la lista" },
+  "Só as conversas com mensagem recebida ou enviada hoje": { es: "Solo las conversaciones con mensajes recibidos o enviados hoy" },
+  "Toque nas conversas para selecionar": { es: "Toca las conversaciones para seleccionarlas" },
+  "Buscar ou criar etiqueta": { es: "Buscar o crear etiqueta" },
   "Nenhuma etiqueta criada ainda.": { es: "Aún no hay etiquetas creadas." },
   "Notificações silenciadas": { es: "Notificaciones silenciadas" },
   "Não consegui limpar a conversa.": { es: "No pude vaciar la conversación." },

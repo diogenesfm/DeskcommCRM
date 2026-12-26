@@ -56,7 +56,7 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({ data: { fila: 1 } }),
 }));
 
-const GATILHO = "Filtrar por tag";
+const GATILHO = "Filtrar por etiqueta";
 const gatilho = () => screen.queryByLabelText(GATILHO);
 const base: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
 
@@ -100,11 +100,11 @@ describe("(a) ainda não sei — org nula / consultas em voo", () => {
     );
   });
 
-  it('com filtro aplicado: o item "Todas as tags" também desfaz o filtro', async () => {
+  it('com filtro aplicado: o item "Todas as etiquetas" também desfaz o filtro', async () => {
     const onChange = vi.fn();
     render(<InboxFilters value={{ ...base, tag: "vip" }} onChange={onChange} />);
     const user = await abreOMenu();
-    await user.click(screen.getByRole("menuitem", { name: "Todas as tags" }));
+    await user.click(screen.getByRole("menuitem", { name: "Todas as etiquetas" }));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ tag: undefined, tagMode: undefined }),
     );
@@ -118,7 +118,8 @@ describe("(a) ainda não sei — org nula / consultas em voo", () => {
 
     await abreOMenu();
     expect(screen.getByText("Carregando etiquetas…")).toBeInTheDocument();
-    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+    // Só "Sem etiqueta", que não depende do vocabulário.
+    expect(screen.queryAllByRole("menuitemcheckbox").map((i) => i.textContent)).toEqual(["Sem etiqueta"]);
   });
 
   it("org resolvida mas as duas consultas ainda em voo: mesmo estado, mesmo gatilho", () => {
@@ -228,6 +229,6 @@ describe("o menu aberto sobrevive a re-render do pai", () => {
     tagsDoContatoRef.current = [];
     rerender(<InboxFilters value={{ ...base }} onChange={() => {}} />);
 
-    expect(screen.getByRole("menuitem", { name: "Todas as tags" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Todas as etiquetas" })).toBeInTheDocument();
   });
 });
