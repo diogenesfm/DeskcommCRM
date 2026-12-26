@@ -16,12 +16,12 @@ A mesma ordem dos avisos de pendência: o responsável marcado na conversa; sem 
 O botão **Preparar follow-up** cria até 6 mensagens de uma vez. Cada uma aparece no grupo **Enviar hoje** no dia em que vence. A pessoa lê, ajusta e clica em **Enviar**. **Nada é enviado sozinho e não há envio em lote.**
 
 - **Prazos** (`sequencia_horas`): contam da última fala da equipe. Se o cliente já está calado há mais que o primeiro prazo, a primeira vence agora e as outras mantêm a distância. Prazo fora do horário comercial passa para a abertura seguinte. Enviar atrasado empurra as próximas.
-- **Texto**: os textos fixos da configuração, ou a IA (`followup_sequencia` em IA › Provedores), com o playbook e a conversa como dado, sem nome nem telefone. Preço ou link que não esteja no playbook nem no que a equipe escreveu faz a escrita ser recusada; o que o cliente escreveu não conta como fonte.
+- **Texto**: os textos fixos da configuração, ou a IA (`followup_sequencia` em IA › Provedores), com o playbook e a conversa como dado, sem nome nem telefone. Preço, desconto, parcela ou link que não esteja no playbook nem no que a equipe escreveu faz a escrita ser recusada; o que o cliente escreveu não conta como fonte.
 - **Encerramento** (`fn_encerrar_followups`): cliente respondeu, venda, agendamento, desfecho marcado, contato bloqueado ou pessoal, ou entrada em um fluxo automático. Roda de hora em hora, ao abrir a lista e logo antes de cada envio.
 - **Envio**: o da caixa de entrada, como a pessoa logada. Valem a permissão da conexão, o bloqueio e a janela do canal. A mensagem é reservada antes (`enviando`), e o id dela é o da linha em `messages`: dois cliques são um envio só.
 
 ## 3. Preparar sozinho
-Desligado de fábrica. De hora em hora, dentro do horário comercial, prepara para quem está em Orçamento enviado e calado há mais que o primeiro prazo: até 20 por dia em cada empresa, uma vez por silêncio. O envio continua manual.
+Desligado de fábrica. De hora em hora, dentro do horário comercial, prepara para quem está em Orçamento enviado e calado há mais que o primeiro prazo: até 20 por dia em cada empresa, uma vez por silêncio. Conversa de conexão privada fica de fora: nela, só quem tem acesso prepara, pelo botão. O envio continua manual.
 
 ## 4. Resumo da manhã
 O aviso de abertura (`avisos-de-pendencia.md`) passa a dizer quantos follow-ups a pessoa tem para enviar hoje, com o link da tela.

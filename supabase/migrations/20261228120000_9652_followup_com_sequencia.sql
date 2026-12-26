@@ -161,6 +161,34 @@ begin
 end$$;
 revoke all on function public.fn_followup_sequencias_contato_anonimizado() from public, anon, authenticated;
 
+/*
+  Anonimizar o contato enquanto a IA escreve: sem esta trava, os textos entrariam
+  depois da redação. O `for share` espera a anonimização em curso; a que vier
+  depois espera esta gravação e redige o que ela deixou.
+*/
+create or replace function public.fn_followup_mensagem_contato_apto()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  perform 1 from public.contacts
+   where organization_id = new.organization_id and id = new.contact_id
+     and not is_anonymized and not is_blocked and not is_personal
+     for share;
+  if not found then
+    raise exception 'followup_contato_fora' using errcode = '23514';
+  end if;
+  return new;
+end$$;
+revoke all on function public.fn_followup_mensagem_contato_apto() from public, anon, authenticated;
+
+drop trigger if exists trg_followup_mensagem_contato_apto on public.followup_sequencia_mensagens;
+create trigger trg_followup_mensagem_contato_apto
+  before insert on public.followup_sequencia_mensagens
+  for each row execute function public.fn_followup_mensagem_contato_apto();
+
 drop trigger if exists trg_contacts_anonimizado_followup_sequencias on public.contacts;
 create trigger trg_contacts_anonimizado_followup_sequencias
   after update of is_anonymized on public.contacts

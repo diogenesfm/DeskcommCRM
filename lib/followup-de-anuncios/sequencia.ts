@@ -61,13 +61,37 @@ export function comNome(texto: string, nome: string | null): string {
     .trim();
 }
 
-const valores = (texto: string) =>
-  [...texto.matchAll(/R\$\s*(\d[\d.]*(?:,\d{1,2})?)/gi)].map((m) => Number(m[1]!.replace(/\./g, "").replace(",", ".")));
+const NUMERO = String.raw`(\d[\d.]*(?:,\d{1,2})?)(\s*mil\b)?`;
+const POR_EXTENSO = String.raw`(?:cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|dez|quinze|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|um|dois|três|quatro|cinco|seis|sete|oito|nove)`;
+
+/** Valores, porcentagens e parcelas citados, numa grafia só: "R$ 1.200,00", "1200 reais" e "1,2 mil reais" são o mesmo. */
+function valores(texto: string): string[] {
+  const achar = (padrao: string, tipo: string) =>
+    [...texto.matchAll(new RegExp(padrao, "gi"))].map((m) => {
+      const n = Number(m[1]!.replace(/\./g, "").replace(",", ".")) * (m[2] ? 1000 : 1);
+      return `${tipo}${Math.round(n * 100)}`;
+    });
+  return [
+    ...achar(String.raw`(?:[$€]|\bBRL)\s*${NUMERO}`, "valor:"),
+    ...achar(String.raw`${NUMERO}\s*(?:reais\b|real\b|BRL\b)`, "valor:"),
+    ...achar(String.raw`${NUMERO}\s*(?:%|por cento)`, "porcento:"),
+    ...achar(String.raw`(?<![\d.,])(\d{1,2})()\s*x(?![\p{L}\d])`, "parcelas:"),
+    ...[...texto.matchAll(new RegExp(String.raw`(?<!\p{L}|\d\s*)${POR_EXTENSO}\s+(?:reais|por cento)(?!\p{L})`, "giu"))].map((m) => m[0].toLowerCase().replace(/\s+/g, " ")),
+  ];
+}
+
+/** Endereços citados, com ou sem `https://` e `www.`: "kobogo.com.br" sozinho também vira link no WhatsApp. */
 const enderecos = (texto: string) =>
-  [...texto.matchAll(/(?:https?:\/\/|www\.)[^\s)>\]]+/gi)].map((m) => m[0].replace(/[.,;!?]+$/, "").toLowerCase());
+  [...texto.matchAll(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s)>\]]*)?/gi)].map((m) =>
+    m[0]
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/[.,;!?/]+$/, ""),
+  );
 
 /**
- * O que a IA escreveu e não podia: preço ou link que não está no playbook nem no
+ * O que a IA escreveu e não podia: preço, desconto, parcela ou link que não está no playbook nem no
  * que a equipe já mandou nesta conversa. O texto do cliente não conta como fonte.
  */
 export function foraDoCombinado(mensagens: string[], fontes: string[]): "preco" | "link" | null {

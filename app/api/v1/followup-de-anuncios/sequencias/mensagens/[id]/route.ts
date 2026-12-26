@@ -128,12 +128,19 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
         await soltar({ id: randomUUID(), texto });
         return fail("unprocessable", "A mensagem não saiu. Confira a conexão e tente de novo.", 422, { requestId });
       }
-      const { error } = await admin
-        .from("followup_sequencia_mensagens")
-        .update({ status: "enviada", texto, enviada_em: agora.toISOString(), enviada_por: auth.user.id, updated_at: agora.toISOString() })
-        .eq("organization_id", org)
-        .eq("id", id);
+      const marcar = (dados: Record<string, unknown>) =>
+        admin
+          .from("followup_sequencia_mensagens")
+          .update({ status: "enviada", enviada_em: agora.toISOString(), enviada_por: auth.user.id, updated_at: agora.toISOString(), ...dados })
+          .eq("organization_id", org)
+          .eq("id", id);
+      const { data: marcada, error } = await marcar({ texto }).eq("status", "enviando").select("id");
       if (error) throw new Error(`marcar enviada: ${error.message}`);
+      // A reserva caiu durante o envio (contato anonimizado): registra que saiu, sem regravar o texto redigido.
+      if (!marcada?.length) {
+        const { error: erroDoRegistro } = await marcar({});
+        if (erroDoRegistro) throw new Error(`registrar envio: ${erroDoRegistro.message}`);
+      }
       await assumirConversaAposEnvio({
         supabase: sessao,
         organizationId: org,

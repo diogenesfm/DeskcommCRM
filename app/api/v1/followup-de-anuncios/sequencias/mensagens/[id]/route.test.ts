@@ -29,6 +29,7 @@ const passado = new Date(Date.now() - 3_600_000).toISOString();
 type Msg = { id: string; ordem: number; apos_horas: number; vence_em: string; texto: string; status: string };
 let sequencia: { id: string; conversation_id: string; status: string; motivo: string | null; mensagens: Msg[] };
 let reservaLivre: boolean;
+let reservaCaiu: boolean;
 let escritas: { tabela: string; dados: Record<string, unknown> }[];
 
 function adminFalso() {
@@ -44,7 +45,7 @@ function adminFalso() {
       };
       q.maybeSingle = async () => ({ data: { sequencia }, error: null });
       q.then = (certo: (v: unknown) => unknown) =>
-        Promise.resolve({ data: dados?.status === "enviando" && !reservaLivre ? [] : [{ id: UM }], error: null }).then(certo);
+        Promise.resolve({ data: (dados?.status === "enviando" && !reservaLivre) || (reservaCaiu && dados?.status === "enviada" && "texto" in dados) ? [] : [{ id: UM }], error: null }).then(certo);
       return q;
     },
   };
@@ -59,6 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   escritas = [];
   reservaLivre = true;
+  reservaCaiu = false;
   sequencia = {
     id: "s1",
     conversation_id: CONVERSA,
@@ -116,6 +118,15 @@ describe("POST da mensagem do follow-up", () => {
     expect((await post({ acao: "pular" })).status).toBe(403);
     expect((await post({ acao: "enviar", texto: "Oi" })).status).toBe(403);
     expect(escritas).toEqual([]);
+  });
+
+  it("contato anonimizado durante o envio: registra que saiu, sem regravar o texto", async () => {
+    reservaCaiu = true;
+    vi.mocked(sendMessageHandler).mockResolvedValue({ id: UM, conversation_id: CONVERSA, status: "sent" } as never);
+    expect((await post({ acao: "enviar", texto: "Oi, Maria" })).status).toBe(200);
+    const registro = escritas.filter((e) => e.dados.status === "enviada").at(-1)!;
+    expect(registro.dados).toMatchObject({ enviada_por: "eu" });
+    expect(registro.dados).not.toHaveProperty("texto");
   });
 
   it("envio que falhou volta para a fila com outro id e o texto ajustado", async () => {

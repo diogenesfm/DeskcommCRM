@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { MembroDosAvisos } from "@/lib/avisos-equipe/pendencias";
+import { filtroSemConexoesPrivadas, idsDeConexoesPrivadas } from "@/lib/channels/acesso-ao-canal";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { lerHorarioComercial, RelogioComercial } from "@/lib/horario-comercial/horario";
 import { dataIsoNoFuso } from "@/lib/propostas/data-no-fuso";
@@ -200,6 +201,8 @@ export async function prepararSequencia(
     .insert(mensagens.map((m) => ({ ...m, organization_id: org, sequencia_id: criada.id, contact_id: c.contact_id })));
   if (erroDasMensagens) {
     await admin.from("followup_sequencias").delete().eq("organization_id", org).eq("id", criada.id);
+    // 23514: o contato foi anonimizado, bloqueado ou marcado como pessoal enquanto a IA escrevia.
+    if (erroDasMensagens.code === "23514") return nao("contato_fora");
     throw new Error(`mensagens da sequencia: ${erroDasMensagens.message}`);
   }
   return { ok: true, id: criada.id as string, mensagens: mensagens.map(({ ordem, vence_em, texto }) => ({ ordem, vence_em, texto })) };
@@ -279,7 +282,8 @@ const SOZINHO_POR_RODADA = 5;
 /**
  * Prepara o follow-up de quem recebeu orçamento e está em silêncio há mais que o
  * primeiro prazo. Uma vez por silêncio: quem já teve sequência desde a última
- * mensagem (enviada, cancelada ou recusada) não ganha outra.
+ * mensagem (enviada, cancelada ou recusada) não ganha outra. Conversa de conexão
+ * privada fica de fora: nela, só quem tem acesso prepara, pelo botão.
  */
 export async function prepararSozinho(
   admin: SupabaseClient,
@@ -316,16 +320,18 @@ export async function prepararSozinho(
 
   const silencio = new Date(agora.getTime() - (cfg.sequencia_horas[0] ?? 24) * 3_600_000).toISOString();
   const alcance = new Date(agora.getTime() - cfg.dias_para_sair * 86_400_000).toISOString();
+  const semPrivadas = filtroSemConexoesPrivadas(await idsDeConexoesPrivadas(admin, org));
   for (let i = 0; i < contatos.length && cabem > 0; i += 100) {
-    const { data: conversas, error: erroDasConversas } = await admin
+    let busca = admin
       .from("conversations")
       .select("id, last_inbound_at, last_outbound_at")
       .eq("organization_id", org)
       .eq("is_group", false)
       .in("contact_id", contatos.slice(i, i + 100))
       .lte("last_outbound_at", silencio)
-      .gte("last_outbound_at", alcance)
-      .order("last_outbound_at", { ascending: false });
+      .gte("last_outbound_at", alcance);
+    if (semPrivadas) busca = busca.or(semPrivadas);
+    const { data: conversas, error: erroDasConversas } = await busca.order("last_outbound_at", { ascending: false });
     if (erroDasConversas) throw new Error(`silencio: ${erroDasConversas.message}`);
     const caladas = ((conversas ?? []) as { id: string; last_inbound_at: string | null; last_outbound_at: string }[]).filter(
       (c) => !clienteFalouPorUltimo({ ...c, snooze_until: null }),

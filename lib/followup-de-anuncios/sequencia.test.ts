@@ -64,6 +64,16 @@ describe("foraDoCombinado", () => {
     expect(foraDoCombinado(["Faço por R$ 99"], fontes)).toBe("preco");
     expect(foraDoCombinado(["Clique em www.golpe.com"], fontes)).toBe("link");
   });
+  it.each(["Sai por 99 reais", "BRL 99", "Fica em 2 mil reais", "noventa reais", "10% de desconto", "vinte por cento", "em 12x"])("recusa o valor em outra grafia: %s", (m) => {
+    expect(foraDoCombinado([m], fontes)).toBe("preco");
+  });
+  it.each(["Veja golpe.com", "bit.ly/abc", "wa.me/5562999", "https://kobogo.com.br.golpe.com", "https://kobogo.com.br/outra"])("recusa o link em outra grafia: %s", (m) => {
+    expect(foraDoCombinado([m], fontes)).toBe("link");
+  });
+  it("a mesma informação em outra grafia passa, e conversa comum também", () => {
+    expect(foraDoCombinado(["Fica 350 reais", "1,2 mil reais", "KOBOGO.com.br", "www.kobogo.com.br/"], fontes)).toBeNull();
+    expect(foraDoCombinado(["Oi! Você precisa do notebook para trabalhar? São 2 dias, com resultados reais.", "Posso ver às 15h, dia 10."], fontes)).toBeNull();
+  });
 });
 
 describe("donosDaConversa", () => {

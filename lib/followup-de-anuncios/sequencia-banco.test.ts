@@ -30,6 +30,8 @@ function adminFalso() {
       filtro("in", (v, x: unknown[]) => x.includes(v));
       filtro("gte", (v, x: string) => String(v) >= x);
       filtro("lte", (v, x: string) => String(v) <= x);
+      // Só o filtro das conexões privadas usa `or` aqui.
+      q.or = (texto: string) => (filtros.push((l) => !l.channel_session_id || !texto.includes(String(l.channel_session_id))), q);
       q.insert = (d: Linha | Linha[]) => {
         novas = (Array.isArray(d) ? d : [d]).map((l, i) => ({ id: `novo-${i}`, ...l }));
         (banco[tabela] ??= []).push(...novas);
@@ -115,6 +117,14 @@ describe("prepararSozinho", () => {
     banco.followup_sequencias = [{ conversation_id: "e", status: "cancelada", origem: "pessoa", created_at: ha(20) }];
     expect(await sozinho()).toEqual({ preparados: 1, falhas: 0 });
     expect(banco.followup_sequencias!.filter((s) => s.origem === "sozinho").map((s) => s.conversation_id)).toEqual(["a"]);
+  });
+
+  it("conversa de conexão privada fica de fora", async () => {
+    banco.channel_sessions = [{ id: "privada", is_private: true, integracoes_leem: false }, { id: "comum", is_private: false, integracoes_leem: true }];
+    banco.conversations = [conversa("a", { channel_session_id: "privada" }), conversa("b", { channel_session_id: "comum" })];
+    orcamentos("a", "b");
+    expect(await sozinho()).toEqual({ preparados: 1, falhas: 0 });
+    expect(banco.followup_sequencias!.map((s) => s.conversation_id)).toEqual(["b"]);
   });
 
   it("para no limite do dia e fora do horário comercial", async () => {
