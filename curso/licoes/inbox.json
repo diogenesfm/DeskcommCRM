@@ -2580,15 +2580,27 @@
             }
           ],
           "clicar": {
-            "testid": "selecao-em-lote-be100000-0000-4000-8000-000000000002"
+            "testid": "menu-das-abas"
           }
         },
         {
           "id": "p3",
           "titulo": "Marcar várias conversas",
-          "texto": "A caixinha à esquerda de cada linha marca a conversa sem abri-la. Assim que uma é marcada, aparece acima da lista a barra de ações em lote, com a quantidade de conversas selecionadas. Aqui marcamos as conversas do Roberto e da Mariana. A conversa do Pedro, aberta no meio da tela, também fica com o fundo verde-claro, mas não entra no lote: a caixinha dela está vazia. Só contam as caixinhas marcadas, por isso a barra diz \"2 conversas selecionadas\".",
-          "dica": "\"Selecionar todas\" marca todas as conversas que estão na lista agora (na aba Todas, inclusive as fechadas e as arquivadas) e só acrescenta à seleção. Para desmarcar tudo, use o X no fim da barra.",
+          "texto": "No menu ao lado das abas, escolha \"Selecionar conversas\" (ou clique com o botão direito numa conversa e escolha \"Selecionar\"). As caixinhas aparecem e tocar na linha marca a conversa sem abri-la. Assim que uma é marcada, aparece acima da lista a barra de ações em lote, com a quantidade de conversas selecionadas. Aqui marcamos as conversas do Roberto e da Mariana. A conversa do Pedro, aberta no meio da tela, também fica com o fundo verde-claro, mas não entra no lote: a caixinha dela está vazia. Só contam as caixinhas marcadas, por isso a barra diz \"2 conversas selecionadas\".",
+          "dica": "\"Selecionar todas\" marca todas as conversas que estão na lista agora (na aba Todas, inclusive as fechadas e as arquivadas) e só acrescenta à seleção. Para desmarcar tudo, use o X no fim da barra; para sair da seleção, \"Concluir\".",
           "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "menu-das-abas"
+              }
+            },
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "menu-das-abas-selecionar"
+              }
+            },
             {
               "acao": "click",
               "alvo": {
