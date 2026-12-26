@@ -87,7 +87,7 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/agenda/lista-de-espera": { api: v1("agenda/lista-de-espera") },
   "/app/agenda/avisos": { api: v1("agenda/aviso") },
   "/app/templates": { compartilhada: v1("message-templates", "message-template-groups") },
-  "/app/avisos-equipe": { api: v1("avisos-equipe", "equipe-avisos", "relatorios-da-equipe", "avisos") },
+  "/app/avisos-equipe": { api: v1("avisos-equipe", "equipe-avisos", "relatorios-da-equipe", "avisos-de-pendencia", "avisos") },
   "/app/kanban": { compartilhada: v1("leads", "pipelines") },
   "/app/campaigns": { api: v1("campaigns", "campaign-templates", "campaign-suppressions", "settings/campanhas") },
   "/app/contacts": { compartilhada: v1("contacts", "contact-tags") },

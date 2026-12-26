@@ -15,6 +15,7 @@ import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fusoValido } from "@/lib/tempo/fusos";
 import { telefoneDaEquipe } from "@/lib/avisos-equipe/equipe";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,10 @@ const configSchema = z.object({
   grupos: z.array(z.uuid()).max(10),
   horario: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   dias: z.array(z.number().int().min(1).max(7)).max(7),
-  tz: z.string().min(1).max(64).default("America/Sao_Paulo"),
+  tz: z.string().min(1).max(64).refine(fusoValido, "Fuso inválido.").default("America/Sao_Paulo"),
   telefone_do_resumo: z.string().trim().max(32).nullable().optional(),
+  /** Hora do lembrete a quem ainda não mandou. `null` = sem lembrete; ausente = não muda. */
+  lembrete_horario: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
 });
 
 async function gruposDaEmpresa(orgId: string) {
@@ -48,13 +51,13 @@ export async function GET(): Promise<Response> {
   if (!auth.ok) return auth.response;
   const { data, error } = await createAdminClient()
     .from("relatorios_da_equipe_config")
-    .select("ativo, grupos, horario, dias, tz, telefone_do_resumo, ultima_checagem")
+    .select("ativo, grupos, horario, dias, tz, telefone_do_resumo, ultima_checagem, lembrete_horario")
     .eq("organization_id", auth.org.orgId)
     .maybeSingle();
   if (error) return fail("internal_error", "Erro ao ler a configuração.", 500, { requestId });
   return ok(
     {
-      config: data ?? { ativo: false, grupos: [], horario: "20:30", dias: [1, 2, 3, 4, 5], tz: "America/Sao_Paulo", telefone_do_resumo: null, ultima_checagem: null },
+      config: data ?? { ativo: false, grupos: [], horario: "20:30", dias: [1, 2, 3, 4, 5], tz: "America/Sao_Paulo", telefone_do_resumo: null, ultima_checagem: null, lembrete_horario: null },
       grupos: await gruposDaEmpresa(auth.org.orgId),
     },
     { requestId },
@@ -70,6 +73,9 @@ export async function PUT(req: NextRequest): Promise<Response> {
   const parsed = configSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail("validation_failed", "Confira a configuração.", 422, { requestId });
   const v = parsed.data;
+  if (v.lembrete_horario && v.lembrete_horario >= v.horario) {
+    return fail("validation_failed", "O lembrete precisa ser antes da checagem.", 422, { requestId });
+  }
   let telefone: string | null = null;
   if (v.telefone_do_resumo) {
     telefone = telefoneDaEquipe(v.telefone_do_resumo);
@@ -91,6 +97,7 @@ export async function PUT(req: NextRequest): Promise<Response> {
         dias: [...new Set(v.dias)].sort(),
         tz: v.tz,
         telefone_do_resumo: telefone,
+        ...(v.lembrete_horario === undefined ? {} : { lembrete_horario: v.lembrete_horario }),
         configurado_por: auth.user.id,
         updated_at: new Date().toISOString(),
       },

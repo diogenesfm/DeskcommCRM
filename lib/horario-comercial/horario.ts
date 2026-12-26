@@ -85,6 +85,11 @@ export class RelogioComercial {
     return e !== null && instante >= e.abre && instante < e.fecha;
   }
 
+  /** Abertura e fechamento do dia em que o instante cai. `null` = fechado o dia todo. */
+  expedienteDe(instante: number): { abre: number; fecha: number } | null {
+    return this.expediente(dataIsoNoFuso(new Date(instante), this.fuso));
+  }
+
   /** Segundos de expediente entre os dois instantes. */
   segundosAbertos(inicio: number, fim: number): number {
     if (fim <= inicio) return 0;
