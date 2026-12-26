@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { DEFAULT_CHANNEL_PROVIDER } from "@/lib/channels/capabilities";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { GET, PUT } from "./route";
@@ -54,7 +55,7 @@ const motivo = async (r: Response) => ((await r.json()) as { error: { details?: 
 beforeEach(() => {
   escritas = [];
   tabelas = {
-    channel_sessions: [{ id: CANAL, provider: "waha", status: "WORKING", display_name: "Anywhere", phone_number: "+5562920025001", waha_session_name: "s", metadata: {} }],
+    channel_sessions: [{ id: CANAL, provider: DEFAULT_CHANNEL_PROVIDER, status: "WORKING", display_name: "Anywhere", phone_number: "+5562920025001", metadata: {} }],
     user_organizations: [{ user_id: EU }],
     equipe_avisos: [{ id: ANA, nome: "Ana", telefone: "+5562981890001", user_id: null, gestor: false, recebe_pendencias: false }],
     equipe_conexoes: [],

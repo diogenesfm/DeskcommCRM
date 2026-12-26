@@ -89009,6 +89009,72 @@ $$;
 revoke execute on function public.fn_registrar_contatos_conhecidos(uuid, text[], text) from public, anon, authenticated;
 grant execute on function public.fn_registrar_contatos_conhecidos(uuid, text[], text) to service_role;
 
+/*
+  Quem espera resposta agora: conversa 1:1 aberta cuja última fala é do cliente.
+  A mesma régua de fala de `fn_desempenho_do_atendimento` (automação, sistema,
+  reação e envio que falhou não respondem ninguém). `chegou` é a primeira
+  mensagem depois da última resposta; `textos` traz as últimas 20, cortadas, só
+  para o servidor reconhecer o "ok, obrigado". Quem é da equipe não é cliente.
+*/
+create or replace function public.fn_esperas_abertas(p_org uuid, p_desde timestamptz)
+returns table (
+  conversation_id uuid,
+  contact_id uuid,
+  channel_session_id uuid,
+  responsavel uuid,
+  nome text,
+  display_name text,
+  chegou timestamptz,
+  textos jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select c.id, ct.id, c.channel_session_id, c.assigned_to_user_id, ct.name, ct.display_name, f.chegou, f.textos
+    from public.conversations c
+    join public.contacts ct on ct.id = c.contact_id and ct.organization_id = c.organization_id
+    cross join lateral (
+      select max(m.sent_at) as em
+        from public.messages m
+       where m.conversation_id = c.id
+         and m.direction = 'outbound'
+         and m.sent_via in ('user', 'crm', 'external_device', 'ai')
+         and m.status <> 'failed'
+         and m.type not in ('reaction', 'system')
+    ) u
+    cross join lateral (
+      select min(r.sent_at) as chegou,
+             jsonb_agg(jsonb_build_object('tipo', r.type, 'texto', left(r.body, 120)) order by r.sent_at)
+               filter (where r.ordem <= 20) as textos
+        from (
+          select m.sent_at, m.type, m.body, row_number() over (order by m.sent_at desc) as ordem
+            from public.messages m
+           where m.conversation_id = c.id
+             and m.direction = 'inbound'
+             and m.type not in ('reaction', 'system')
+             and m.sent_at > coalesce(u.em, '-infinity'::timestamptz)
+        ) r
+    ) f
+   where c.organization_id = p_org
+     and not c.is_group
+     and c.status not in ('resolved', 'closed', 'archived')
+     and c.last_inbound_at >= p_desde
+     and (c.snooze_until is null or c.snooze_until <= now())
+     and not ct.is_personal and not ct.is_blocked and not ct.is_anonymized
+     and ct.contact_type = 'cliente'
+     and f.chegou >= p_desde
+     and not exists (
+       select 1 from public.equipe_avisos e
+        where e.organization_id = p_org
+          and e.arquivado_em is null
+          and (e.contact_id = ct.id or e.telefone = ct.phone_number)
+     );
+$$;
+revoke execute on function public.fn_esperas_abertas(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_esperas_abertas(uuid, timestamptz) to service_role;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -96021,82 +96087,22 @@ begin
       'and public.fn_user_role_in_org(organization_id) = ''admin'')',
       t || '_select', t
     );
-    execute format('revoke all on table public.%I from public, anon, authenticated', t);
-    execute format('grant select on table public.%I to authenticated', t);
-    execute format('grant all on table public.%I to service_role', t);
   end loop;
 end
 $$;
+revoke all on table public.equipe_conexoes from public, anon, authenticated;
+grant select on table public.equipe_conexoes to authenticated;
+grant all on table public.equipe_conexoes to service_role;
+revoke all on table public.avisos_de_pendencia_config from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_config to authenticated;
+grant all on table public.avisos_de_pendencia_config to service_role;
+revoke all on table public.avisos_de_pendencia_envios from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_envios to authenticated;
+grant all on table public.avisos_de_pendencia_envios to service_role;
 
 -- O registro por conversa é só do servidor: ninguém lê pela API do banco.
 revoke all on table public.avisos_de_pendencia_clientes from public, anon, authenticated;
 grant all on table public.avisos_de_pendencia_clientes to service_role;
-
-/*
-  Quem espera resposta agora: conversa 1:1 aberta cuja última fala é do cliente.
-  A mesma régua de fala de `fn_desempenho_do_atendimento` (automação, sistema,
-  reação e envio que falhou não respondem ninguém). `chegou` é a primeira
-  mensagem depois da última resposta; `textos` traz as últimas 20, cortadas, só
-  para o servidor reconhecer o "ok, obrigado". Quem é da equipe não é cliente.
-*/
-create or replace function public.fn_esperas_abertas(p_org uuid, p_desde timestamptz)
-returns table (
-  conversation_id uuid,
-  contact_id uuid,
-  channel_session_id uuid,
-  responsavel uuid,
-  nome text,
-  display_name text,
-  chegou timestamptz,
-  textos jsonb
-)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select c.id, ct.id, c.channel_session_id, c.assigned_to_user_id, ct.name, ct.display_name, f.chegou, f.textos
-    from public.conversations c
-    join public.contacts ct on ct.id = c.contact_id and ct.organization_id = c.organization_id
-    cross join lateral (
-      select max(m.sent_at) as em
-        from public.messages m
-       where m.conversation_id = c.id
-         and m.direction = 'outbound'
-         and m.sent_via in ('user', 'crm', 'external_device', 'ai')
-         and m.status <> 'failed'
-         and m.type not in ('reaction', 'system')
-    ) u
-    cross join lateral (
-      select min(r.sent_at) as chegou,
-             jsonb_agg(jsonb_build_object('tipo', r.type, 'texto', left(r.body, 120)) order by r.sent_at)
-               filter (where r.ordem <= 20) as textos
-        from (
-          select m.sent_at, m.type, m.body, row_number() over (order by m.sent_at desc) as ordem
-            from public.messages m
-           where m.conversation_id = c.id
-             and m.direction = 'inbound'
-             and m.type not in ('reaction', 'system')
-             and m.sent_at > coalesce(u.em, '-infinity'::timestamptz)
-        ) r
-    ) f
-   where c.organization_id = p_org
-     and not c.is_group
-     and c.status not in ('resolved', 'closed', 'archived')
-     and c.last_inbound_at >= p_desde
-     and (c.snooze_until is null or c.snooze_until <= now())
-     and not ct.is_personal and not ct.is_blocked and not ct.is_anonymized
-     and ct.contact_type = 'cliente'
-     and f.chegou >= p_desde
-     and not exists (
-       select 1 from public.equipe_avisos e
-        where e.organization_id = p_org
-          and e.arquivado_em is null
-          and (e.contact_id = ct.id or e.telefone = ct.phone_number)
-     );
-$$;
-revoke execute on function public.fn_esperas_abertas(uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.fn_esperas_abertas(uuid, timestamptz) to service_role;
 
 -- ---- código pendente fecha os dados: políticas (migration 9644) ----
 -- ⚠️ POR ÚLTIMO: percorre as tabelas que existem neste ponto. Bloco novo que cria

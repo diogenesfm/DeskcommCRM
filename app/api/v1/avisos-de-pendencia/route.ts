@@ -14,6 +14,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { lerMembrosDosAvisos } from "@/lib/avisos-equipe/pendencias-rotina";
 import { capabilitiesOf, transportaMensagem } from "@/lib/channels/capabilities";
+import { CHANNEL_SESSION_REF_COLUMNS } from "@/lib/channels/session-ref";
 import { candidatosParaConversaNova, type CanalObservado } from "@/lib/channels/conversa-nova";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal, nomeDoCanal } from "@/lib/channels/estado";
@@ -50,7 +51,7 @@ type Canal = CanalObservado & { display_name: string | null; phone_number: strin
 async function lerCanais(admin: Admin, org: string) {
   const { data, error } = await admin
     .from("channel_sessions")
-    .select("id, provider, status, display_name, phone_number, waha_session_name, metadata, archived_at")
+    .select(`id, status, display_name, phone_number, metadata, archived_at, ${CHANNEL_SESSION_REF_COLUMNS}`)
     .eq("organization_id", org)
     .is("archived_at", null)
     .order("created_at");
@@ -223,7 +224,7 @@ export async function PUT(req: NextRequest): Promise<Response> {
     organizationId: org,
     actorUserId: auth.user.id,
     resourceType: "avisos_de_pendencia_config",
-    resourceId: org,
+    resourceId: auth.org.orgId,
     requestId,
     metadata: { ativo: v.ativo, recebem: v.membros.filter((m) => m.recebe_pendencias).length },
   });

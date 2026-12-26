@@ -45,7 +45,7 @@ beforeAll(async () => {
   await query("insert into organizations(id,slug,legal_name,display_name) values($1,'pendencias-outra','Outra','Outra') on conflict (id) do nothing", [OUTRA_ORG]);
   await query("insert into auth.users (id, email) values ($1, 'admin-9651@invariant.test') on conflict do nothing", [ADMIN_DE_FORA]);
   await query("insert into user_organizations (user_id, organization_id, role, accepted_at) values ($1,$2,'admin',now()) on conflict do nothing", [ADMIN_DE_FORA, OUTRA_ORG]);
-  await query("insert into channel_sessions (id, organization_id, waha_session_name) values ($1,$2,'s-9651') on conflict (id) do nothing", [CANAL_DE_FORA, OUTRA_ORG]);
+  await query("insert into channel_sessions (id, organization_id, waha_session_name, webhook_secret_encrypted) values ($1,$2,'s-9651','\\x00'::bytea) on conflict (id) do nothing", [CANAL_DE_FORA, OUTRA_ORG]);
   await query("insert into equipe_avisos (id, organization_id, nome, telefone) values ($1,$2,'Ana','+5562981896511'),($3,$4,'Bia','+5562981896512') on conflict (id) do nothing", [ANA, org, BIA, OUTRA_ORG]);
   for (const [o, m, c] of [[org, ANA, canal], [OUTRA_ORG, BIA, CANAL_DE_FORA]] as const) {
     await query("insert into equipe_conexoes (organization_id, membro_id, channel_session_id) values ($1,$2,$3) on conflict do nothing", [o, m, c]);
@@ -119,7 +119,7 @@ describe("fn_esperas_abertas", () => {
       await query(
         `insert into messages (organization_id, conversation_id, contact_id, channel_session_id, direction, type, body, status, sent_via, sent_at)
          values ($1,$2,$3,$4,$5,$6,'oi',$7,$8, now() - make_interval(mins => $9))`,
-        [org, cv, ct, canal, m.de === "cliente" ? "inbound" : "outbound", m.tipo ?? "text", m.status ?? (m.de === "cliente" ? "received" : "sent"), m.de === "cliente" ? "waha" : "external_device", m.ha],
+        [org, cv, ct, canal, m.de === "cliente" ? "inbound" : "outbound", m.tipo ?? "text", m.status ?? (m.de === "cliente" ? "received" : "sent"), m.de === "cliente" ? "user" : "external_device", m.ha],
       );
     }
     await query("update conversations set last_inbound_at = (select max(sent_at) from messages where conversation_id = $1 and direction = 'inbound') where id = $1", [cv]);

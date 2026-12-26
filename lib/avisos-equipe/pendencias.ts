@@ -147,7 +147,7 @@ export { chaveDaEspera };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-function linhasDosClientes(esperas: EsperaAberta[], base: string, tempo: (e: EsperaAberta) => string): string[] {
+function linhasDosClientes<E extends EsperaAberta>(esperas: E[], base: string, tempo: (e: E) => string): string[] {
   const linhas = esperas
     .slice(0, CLIENTES_NO_TEXTO)
     .map((e) => `• ${nomeNoAviso(e.nome)} (${tempo(e)})\n${linkDaConversa(base, e.conversation_id)}`);

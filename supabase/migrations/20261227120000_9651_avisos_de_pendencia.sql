@@ -101,12 +101,18 @@ begin
       'and public.fn_user_role_in_org(organization_id) = ''admin'')',
       t || '_select', t
     );
-    execute format('revoke all on table public.%I from public, anon, authenticated', t);
-    execute format('grant select on table public.%I to authenticated', t);
-    execute format('grant all on table public.%I to service_role', t);
   end loop;
 end
 $$;
+revoke all on table public.equipe_conexoes from public, anon, authenticated;
+grant select on table public.equipe_conexoes to authenticated;
+grant all on table public.equipe_conexoes to service_role;
+revoke all on table public.avisos_de_pendencia_config from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_config to authenticated;
+grant all on table public.avisos_de_pendencia_config to service_role;
+revoke all on table public.avisos_de_pendencia_envios from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_envios to authenticated;
+grant all on table public.avisos_de_pendencia_envios to service_role;
 
 -- O registro por conversa é só do servidor: ninguém lê pela API do banco.
 revoke all on table public.avisos_de_pendencia_clientes from public, anon, authenticated;
