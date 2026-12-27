@@ -37,8 +37,11 @@ async function contaAtendeOutraEmpresa(db: SupabaseClient, org: string, conta: s
     .from("channel_sessions")
     .select("organization_id")
     .eq("zernio_account_id", conta)
-    .is("archived_at", null);
-  return haOutraEmpresa(data, error, org);
+    .neq("organization_id", org)
+    .is("archived_at", null)
+    .limit(1);
+  if (error) throw new SocialError("Não foi possível conferir se a conta é de outra empresa.", 500);
+  return (data ?? []).length > 0;
 }
 
 const nomeDoCanal = (conta: { platform: string; _id: string; username?: string | null; displayName?: string | null }) =>
@@ -570,11 +573,10 @@ export async function disconnectSocialAccount(
   );
   const channel = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (!listed && !channel) throw new SocialError("Conta não encontrada neste perfil.", 404);
-  // Apagar no provedor derruba a conta para todos: outra empresa que a usa ficaria
-  // sem atendimento. Antes de qualquer efeito, para nada ficar pela metade.
+  // Antes de qualquer chamada que apague: recusar depois deixaria o canal pela metade.
   if (removeAccount && listed && (await contaAtendeOutraEmpresa(db, org, accountId)))
     throw new SocialError(
-      "Outra empresa deste CRM usa esta conta. Use Remover do atendimento, que tira só desta empresa.",
+      "Esta conta também atende outra empresa neste CRM, e desconectá-la aqui derrubaria o atendimento de lá. Para tirá-la só desta empresa, use Remover do atendimento ou desvincule o perfil.",
       409,
     );
   // Antes do patch de arquivamento: sem id gravado, a assinatura só é achada pela

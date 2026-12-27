@@ -14,23 +14,30 @@ import { SocialError } from "./client";
 const org = "org-1";
 const account = "a".repeat(24);
 type Update = { patch: Record<string, unknown>; filters: Record<string, unknown> };
-function fakeDb(channels: Record<string, unknown>[]) {
+function fakeDb(
+  channels: Record<string, unknown>[],
+  deOutraEmpresa: { data: { id: string }[] | null; error: unknown } = { data: [], error: null },
+) {
   const updates: Update[] = [];
   const db = {
     from(table: string) {
       const filters: Record<string, unknown> = {};
       let patch: Record<string, unknown> | null = null;
+      let outraEmpresa = false;
       const q = {
         select: () => q,
         update: (p: Record<string, unknown>) => ((patch = p), q),
         eq: (k: string, v: unknown) => ((filters[k] = v), q),
         is: (k: string, v: unknown) => ((filters[k] = v), q),
+        neq: () => ((outraEmpresa = true), q),
+        limit: () => q,
         maybeSingle: async () => ({
           data: { profile_id: "p", credential_encrypted: "x" },
           error: null,
         }),
         then: (resolve: (r: unknown) => void) => {
           if (patch) updates.push({ patch, filters });
+          if (outraEmpresa) return resolve(deOutraEmpresa);
           resolve({ data: table === "channel_sessions" && !patch ? channels : null, error: null });
         },
       };
@@ -87,6 +94,33 @@ it("removes the webhook and the account, then archives the channel with a new UR
     organization_id: org,
     status: "STOPPED",
   });
+});
+
+it("refuses to remove an account another company of this CRM still uses, before touching anything", async () => {
+  provider({});
+  const emUso = { data: [{ id: "ch-outra" }], error: null };
+  for (const canais of [[channel], []]) {
+    const { db, updates } = fakeDb(canais, emUso);
+    await expect(disconnectSocialAccount(db, org, account, true)).rejects.toMatchObject({ status: 409 });
+    expect(updates).toHaveLength(0);
+  }
+  expect(deletes()).toEqual([]);
+});
+
+it("does not remove the account when it cannot tell whether another company uses it", async () => {
+  provider({});
+  const { db, updates } = fakeDb([channel], { data: null, error: { message: "x" } });
+  await expect(disconnectSocialAccount(db, org, account, true)).rejects.toMatchObject({ status: 500 });
+  expect(deletes()).toEqual([]);
+  expect(updates).toHaveLength(0);
+});
+
+it("still stops only this company's inbox when another company uses the account", async () => {
+  provider({});
+  const { db, updates } = fakeDb([channel], { data: [{ id: "ch-outra" }], error: null });
+  await disconnectSocialAccount(db, org, account, false);
+  expect(deletes()).toEqual(["webhooks/settings?webhookId=wh-1"]);
+  expect(updates).toHaveLength(1);
 });
 
 it("only stops the inbox when the account should stay linked", async () => {
@@ -168,15 +202,4 @@ it("closes the pause alert AFTER archiving, so a paused account does not leave i
   expect(h.pausa).toHaveBeenCalledWith(db, { id: "ch-1", organization_id: org });
   // With the row already archived the rule only resolves (`canal_arquivado`).
   expect(arquivadasNaHora).toBe(1);
-});
-
-it("conta que atende outra empresa não é apagada no provedor, e nada muda aqui", async () => {
-  provider({});
-  const { db, updates } = fakeDb([channel, { ...channel, id: "ch-2", organization_id: "org-2" }]);
-  await expect(disconnectSocialAccount(db, org, account, true)).rejects.toMatchObject({ status: 409 });
-  expect(deletes()).toEqual([]);
-  expect(updates).toEqual([]);
-  // Tirar só do atendimento desta empresa continua valendo.
-  await disconnectSocialAccount(db, org, account, false);
-  expect(deletes()).toEqual(["webhooks/settings?webhookId=wh-1"]);
 });

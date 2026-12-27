@@ -18,10 +18,13 @@ function banco() {
   const db = {
     from(tabela: string) {
       const filtros: Record<string, unknown> = {};
+      const fora: Record<string, unknown> = {};
       const q = {
         select: () => q,
         eq: (k: string, v: unknown) => ((filtros[k] = v), q),
         is: () => q,
+        limit: () => q,
+        neq: (k: string, v: unknown) => ((fora[k] = v), q),
         insert: (v: unknown) => (gravou(v), q),
         update: (v: unknown) => (gravou(v), q),
         maybeSingle: async () => ({
@@ -29,7 +32,7 @@ function banco() {
           error: null,
         }),
         then: (ok: (r: unknown) => void) =>
-          ok({ data: canais.filter((c) => Object.entries(filtros).every(([k, v]) => c[k] === v)), error: null }),
+          ok({ data: canais.filter((c) => Object.entries(filtros).every(([k, v]) => c[k] === v) && Object.entries(fora).every(([k, v]) => c[k] !== v)), error: null }),
       };
       return q;
     },
