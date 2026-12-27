@@ -71,6 +71,13 @@ export async function semCarimboDaAba<T>(acao: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * A tela de extensões declara a empresa neste header, e a rota confere
+ * (`requireExtensionOrganization`) com um código próprio, que faz a tela se
+ * recarregar sozinha. O carimbo por cima responderia antes dela.
+ */
+const HEADER_COM_CONFERENCIA_PROPRIA = "X-Expected-Organization-Id";
+
 const SEM_ESCRITA = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
@@ -91,6 +98,7 @@ export function headersComCarimbo(entrada: RequestInfo | URL, init: RequestInit 
   if (url.origin !== new URL(origem).origin) return null;
   const headers = new Headers(init?.headers ?? pedido?.headers);
   if (!url.pathname.startsWith("/api/v1/") && !headers.has("next-action")) return null;
+  if (headers.has(HEADER_COM_CONFERENCIA_PROPRIA)) return null;
   if (!headers.has(HEADER_ORG_DA_ABA)) headers.set(HEADER_ORG_DA_ABA, orgDaAbaAtual.orgId);
   return headers;
 }
