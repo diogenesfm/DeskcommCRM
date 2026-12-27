@@ -89189,6 +89189,15 @@ create or replace function public.fn_renovacoes_contato_anonimizado()
   security definer
   set search_path to 'public', 'pg_temp'
 as $$
+declare
+  -- Principal e extras, com e sem o nono dígito: a importação liga pelas mesmas grafias.
+  v_telefones text[] := array(
+    select distinct v
+      from (select old.phone_number as numero
+            union all
+            select phone_number from public.contact_phones
+             where organization_id = new.organization_id and contact_id = new.id) t,
+           unnest(public.fn_telefone_variantes(t.numero)) v);
 begin
   update public.renovacoes
      set nome = '[redigido]', telefone = null, email = null, equipamento = null, observacao = null,
@@ -89198,7 +89207,7 @@ begin
          updated_at = now()
    where organization_id = new.organization_id
      and (contact_id = new.id
-          or (contact_id is null and telefone = old.phone_number)
+          or (contact_id is null and regexp_replace(telefone, '\D', '', 'g') = any (v_telefones))
           or (contact_id is null and lower(email) = lower(old.email)));
   return new;
 end$$;

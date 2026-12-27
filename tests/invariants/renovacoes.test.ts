@@ -36,6 +36,10 @@ beforeAll(async () => {
   await venda("k1", contato, FONE);
   await venda("k2", null, FONE);
   await venda("k3", null, "+5562981890000");
+  // A mesma pessoa sem o nono dígito, e pelo telefone extra da ficha (9656).
+  await venda("k5", null, "+556281899653");
+  await pool.query("insert into contact_phones (organization_id, contact_id, phone_number) values ($1,$2,'+5562981897777')", [org, contato]);
+  await venda("k6", null, "+556281897777");
 });
 afterAll(async () => {
   await pool.query("delete from renovacoes where organization_id = $1", [org]);
@@ -55,12 +59,12 @@ describe("renovações", () => {
     await expect(venda("k4", null, null, "2025-01-01")).rejects.toThrow(/check constraint/);
   });
 
-  it("anonimizar o contato redige a venda dele, ligada ou só com o telefone, e mais nenhuma", async () => {
+  it("anonimizar o contato redige a venda dele, ligada ou só com o telefone em qualquer grafia, e mais nenhuma", async () => {
     await pool.query("update contacts set is_anonymized = true, anonymized_at = now(), name = null, phone_number = null where id = $1", [contato]);
     const { rows } = await pool.query("select nome, telefone, observacao, situacao, produto, chave_importacao from renovacoes where organization_id = $1 order by nome desc", [org]);
     expect(rows.filter((r) => r.nome === "Ana").map((r) => r.telefone)).toEqual(["+5562981890000"]);
     const redigidas = rows.filter((r) => r.nome === "[redigido]");
-    expect(redigidas).toHaveLength(2);
+    expect(redigidas).toHaveLength(4);
     for (const r of redigidas) {
       expect(r).toMatchObject({ telefone: null, observacao: null, situacao: "nao_renovou", produto: "Antivírus" });
       expect(r.chave_importacao).toMatch(/^redigida-/);
