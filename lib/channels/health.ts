@@ -33,7 +33,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
-import { PROVIDERS_DE_MENSAGEM } from "./capabilities";
+import { PROVIDERS_DE_MENSAGEM, PROVIDERS_DE_TELEFONE } from "./capabilities";
 import { startingPresoHa, limitesDoStartingPreso } from "./starting-preso";
 import {
   DETALHE_NAO_RECEBE,
@@ -287,6 +287,8 @@ export function avisoDaConexao(
   apelido: string,
   /** Só os avisos novos do número de pé com defeito saem no idioma da organização; os de queda seguem em português. */
   idioma: Idioma = "pt-BR",
+  /** Instagram, Facebook, Telegram, chat do site: a queda não é do WhatsApp. */
+  outroCanal = false,
 ): AvisoDeConexao | null {
   if (!saude.reachable) {
     // "Não deu para perguntar" tem DOIS motivos que pedem ações opostas, e
@@ -393,7 +395,7 @@ export function avisoDaConexao(
   return {
     kind: "channel_number_alert",
     severity: "critical",
-    title: `WhatsApp "${apelido}" fora do ar (${status})`,
+    title: `${outroCanal ? "Canal" : "WhatsApp"} "${apelido}" fora do ar (${status})`,
     body: "Nenhuma mensagem entra nem sai por esta conexão até ela voltar.",
     episodio: status,
   };
@@ -404,6 +406,17 @@ export interface ConexaoCaida {
   id: string;
   apelido: string;
   status: string;
+  /**
+   * Presente quando a conexão NÃO é de WhatsApp (Instagram, Facebook, Telegram,
+   * chat do site). Sem isto a faixa dizia "2 conexões de WhatsApp" com os
+   * números funcionando e só as redes sociais caídas.
+   */
+  outroCanal?: true;
+}
+
+/** O provedor gravado é de um canal que não é WhatsApp? Sem provedor lido, vale o de sempre. */
+function ehOutroCanal(provider: string | null | undefined): boolean {
+  return Boolean(provider) && !(PROVIDERS_DE_TELEFONE as readonly string[]).includes(provider as string);
 }
 
 /**
@@ -435,7 +448,7 @@ export async function listarConexoesCaidas(
 ): Promise<ConexaoCaida[]> {
   const { data } = await cliente
     .from("channel_sessions")
-    .select("id, display_name, phone_number, status, waha_session_name")
+    .select("id, display_name, phone_number, status, waha_session_name, provider")
     .eq("organization_id", organizationId)
     .is("archived_at", null)
     // A faixa diz "nenhuma mensagem entra nem sai por esta conexão" e leva a
@@ -479,6 +492,7 @@ export async function listarConexoesCaidas(
     id: s.id as string,
     apelido: (s.display_name as string | null) ?? (s.phone_number as string | null) ?? "sem nome",
     status: (s.status as string | null) ?? "",
+    ...(ehOutroCanal(s.provider as string | null) ? { outroCanal: true as const } : {}),
   }));
 }
 
@@ -498,6 +512,8 @@ interface SessaoParaVigiar {
    * conexão de verdade.
    */
   phone_number?: string | null;
+  /** O provedor da conexão: decide se o aviso fala em WhatsApp. Sem ele, fala. */
+  provider?: string | null;
 }
 
 /**
@@ -560,7 +576,7 @@ export async function sincronizarSaudeDaConexao(
   // como sempre. E o ramo de `!aviso` abaixo é o que FECHA um episódio já
   // aberto — então esta mesma chamada limpa o aviso que a própria sessão
   // abriu antes de expirar, sem precisar de um segundo caminho.
-  const aviso = sessao.phone_number === null ? null : avisoDaConexao(saude, apelido, idioma);
+  const aviso = sessao.phone_number === null ? null : avisoDaConexao(saude, apelido, idioma, ehOutroCanal(sessao.provider));
 
   const { data: linha } = await admin
     .from("channel_session_health")
