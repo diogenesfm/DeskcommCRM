@@ -112,6 +112,7 @@ beforeEach(() => {
           },
         };
       }
+      if (tabela === "organizations") return leitura(() => ({ settings: {} }));
       if (tabela === "ai_faq_items") return leitura(() => FAQ);
       if (tabela === "ai_knowledge_versions") return leitura(() => ({ embedding_model: modeloDaVersaoAtiva }));
       if (tabela === "ai_chunks") return { upsert: () => Promise.resolve({ error: null }) };
