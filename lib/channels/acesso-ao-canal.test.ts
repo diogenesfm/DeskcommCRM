@@ -8,6 +8,7 @@ import type { HandlerCtx } from "@/lib/api/handlers/types";
 import {
   __limparRegistrosDaAuditoria,
   acessoAoCanal,
+  assertIntegracaoPodeEnviar,
   assertPodeResponderPeloCanal,
   atorDeIntegracao,
   atorDeServico,
@@ -153,5 +154,46 @@ describe("integrações e a conexão privada", () => {
     expect(await conexaoEhPrivada(consulta({ data: [{ is_private: true, integracoes_leem: true }], error: null }), ORG, CANAL)).toBe(false);
     expect(await conexaoEhPrivada(consulta({ data: null, error: { message: "x" } }), ORG, CANAL)).toBe(true);
     expect(await conexaoEhPrivada(consulta({ data: [], error: null }), ORG, null)).toBe(false);
+  });
+
+  describe("⭐ enviar pela conexão privada exige as duas chaves", () => {
+    const token = { ...ctx(), actor: { type: "api_token", id: "t" } } as HandlerCtx;
+    const envio = (quem: HandlerCtx, privada: boolean, resposta: unknown) => {
+      const filtros: unknown[][] = [];
+      const q = {
+        select: () => q,
+        eq: (...a: unknown[]) => { filtros.push(a); return q; },
+        limit: async () => resposta,
+      };
+      const from = vi.fn(() => q);
+      return { from, filtros, feito: assertIntegracaoPodeEnviar({ from } as never, quem, CANAL, privada) };
+    };
+    const linha = (leem: boolean, enviam: boolean) => ({ data: [{ integracoes_leem: leem, integracoes_enviam: enviam }], error: null });
+
+    it("ler e enviar ligadas: passa, e a consulta é presa à organização", async () => {
+      const e = envio(token, true, linha(true, true));
+      await expect(e.feito).resolves.toBeUndefined();
+      expect(e.filtros).toEqual([["id", CANAL], ["organization_id", ORG]]);
+    });
+
+    it("só ler: 403 com o motivo", async () => {
+      await expect(envio(token, true, linha(true, false)).feito).rejects.toMatchObject({ status: 403 });
+    });
+
+    it.each([
+      ["nenhuma das duas", linha(false, false)],
+      ["enviar sem ler", linha(false, true)],
+      ["erro de leitura", { data: null, error: { message: "x" } }],
+      ["conexão de outra organização", { data: [], error: null }],
+    ])("%s: 404, sem revelar a conversa", async (_nome, resposta) => {
+      await expect(envio(token, true, resposta).feito).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("pessoa, ou conexão que não é privada, nem consulta", async () => {
+      for (const e of [envio(ctx("user"), true, linha(false, false)), envio(token, false, linha(false, false))]) {
+        await expect(e.feito).resolves.toBeUndefined();
+        expect(e.from).not.toHaveBeenCalled();
+      }
+    });
   });
 });

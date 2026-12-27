@@ -34,7 +34,7 @@ import { decidirPreGoLiveDoCanalViaSupabase } from "@/lib/ai/elegibilidade/consu
 import { lerModoIaComDono } from "@/lib/ai/elegibilidade/ia-com-dono";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
-import { assertIntegracaoForaDoPrivado, assertPodeResponderPeloCanal, atorSemAcessoAoPrivado, conexaoEhPrivada } from "@/lib/channels/acesso-ao-canal";
+import { assertIntegracaoPodeEnviar, assertPodeResponderPeloCanal, atorSemAcessoAoPrivado, conexaoEhPrivada } from "@/lib/channels/acesso-ao-canal";
 import { metadataDoModulo } from "@/lib/audit/ator-modulo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { podeVerPessoal } from "@/lib/inbox/pessoal";
@@ -779,7 +779,7 @@ export async function sendMessageHandler(
   // responder por esta conexão para aqui, antes de tocar o canal. A política
   // restritiva de `messages` é a segunda trava (recusaria a linha de saída).
   await assertPodeResponderPeloCanal(supabase, ctx, c.channel_session_id);
-  assertIntegracaoForaDoPrivado(ctx, c.channel_sessions?.is_private === true);
+  await assertIntegracaoPodeEnviar(supabase, ctx, c.channel_session_id, c.channel_sessions?.is_private === true);
 
   // ── CONTATO PESSOAL: fora da OPERAÇÃO, dentro do ALCANCE do dono ──────────
   //
