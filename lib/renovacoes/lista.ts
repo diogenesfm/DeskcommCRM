@@ -82,7 +82,9 @@ export function textoDoConvite(r: Pick<Renovacao, "nome" | "produto" | "vence_em
   const primeiro = r.nome.trim().split(/\s+/)[0]!;
   const nome = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
   const quando = r.vence_em < hoje ? `venceu em ${dataBr(r.vence_em)}` : r.vence_em === hoje ? "vence hoje" : `vence em ${dataBr(r.vence_em)}`;
-  return `Olá, ${nome}! Tudo bem?\n\nSua licença do ${r.produto} ${quando}. Quer que eu já prepare a renovação para você continuar protegido?`;
+  // Fora do molde: um molde iniciado por "Olá, " contaria como prova para qualquer
+  // saudação das lições (`curso/licoes-apontam-para-a-tela.test.ts`).
+  return "Olá, " + nome + `! Tudo bem?\n\nSua licença do ${r.produto} ${quando}. Quer que eu já prepare a renovação para você continuar protegido?`;
 }
 
 export function hojeEmSaoPaulo(agora = new Date()): string {
