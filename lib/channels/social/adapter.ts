@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { zernioAdapter } from "../adapters/zernio";
 import { zernioCredsForAccountId } from "../zernio/credentials";
 import { socialMessageId, SOCIAL_PROVIDER } from "./catalog";
-import { socialRequest } from "./client";
+import { listParticipantPictures, socialRequest } from "./client";
 import { FalhaDeEnvioDoCanal } from "../falha-de-envio";
 import type { ChannelAdapter } from "../types";
 
@@ -53,6 +53,13 @@ export const socialAdapter: ChannelAdapter = {
     } catch {
       return { reachable: false, status: null, detail: "provedor_indisponivel" };
     }
+  },
+  async fetchParticipantPictures(input) {
+    const creds = await zernioCredsForAccountId(createAdminClient(), {
+      organizationId: input.organizationId,
+      accountId: input.sessionRef,
+    });
+    return creds ? listParticipantPictures(creds.apiKey, input.sessionRef) : new Map();
   },
   async fetchInboundMedia(input) {
     const url = new URL(input.url);
