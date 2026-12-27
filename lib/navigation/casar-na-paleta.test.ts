@@ -43,7 +43,7 @@ describe("busca de funções", () => {
   });
 
   it("toda função aponta para uma tela do catálogo, sem nome repetido", () => {
-    const telas = new Set(NAV_CATALOG.map((d) => d.href));
+    const telas = new Set<string>(NAV_CATALOG.map((d) => d.href));
     for (const f of FUNCOES) {
       expect(telas.has(f.tela), f.nome).toBe(true);
       if (f.href) expect(f.href.split("?")[0]).toBe(f.tela);
