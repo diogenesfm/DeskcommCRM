@@ -1,3 +1,4 @@
+-- manifest: **Termos de outras empresas.** Um gatilho recusa (SQLSTATE OE001) a gravação de resposta rápida, modelo, playbook, texto de agente, material, memória, skill e fluxo que cite um nome da lista `organizations.settings.crm.termos_de_outras_empresas`. A lista nasce vazia e, assim, nada muda; só o texto que mudou é conferido.
 -- 9655: textos de uma empresa não citam outra (docs/specs/separacao-entre-empresas.md).
 --
 -- A lista fica em organizations.settings.crm.termos_de_outras_empresas e nasce

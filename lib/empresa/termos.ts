@@ -48,7 +48,7 @@ export function termoDeOutraEmpresa(texto: string, termos: readonly string[]): s
   return termos.find((termo) => alvo.includes(textoComparavel(termo))) ?? null;
 }
 
-export type ErroDoBanco = { code?: string | null; details?: string | null; detail?: string | null } | null | undefined;
+export type ErroDoBanco = { message?: string; code?: string | null; details?: string | null; detail?: string | null } | null | undefined;
 
 /** O termo que o gatilho recusou, ou `null` quando o erro é outro. */
 export function termoRecusadoPeloBanco(erro: ErroDoBanco): string | null {
@@ -61,7 +61,7 @@ export function mensagemDoTermo(termo: string, t: (texto: string) => string): st
 }
 
 /** Para quem devolve `message` em vez de resposta de API (tela do agente e conector). */
-export function mensagemDoErroDeTexto(erro: (ErroDoBanco & { message?: string }) | null | undefined): string | undefined {
+export function mensagemDoErroDeTexto(erro: ErroDoBanco): string | undefined {
   const termo = termoRecusadoPeloBanco(erro);
   return termo === null ? erro?.message : mensagemDoTermo(termo, (texto) => texto);
 }

@@ -161,6 +161,16 @@ const LEITURAS_LEGITIMAS: ReadonlyArray<{
       "quem já atendia: a proteção que existe para não mexer no webhook de " +
       "ninguém passaria a autorizar exatamente isso.",
   },
+  {
+    arquivo: "lib/channels/social/store.ts",
+    funcao: "contaAtendeOutraEmpresa",
+    filtros: ["zernio_account_id", "archived_at"],
+    motivo:
+      "A pergunta É 'esta conta atende OUTRA empresa?', feita antes de conectar e " +
+      "antes de apagar a conta no provedor. A resposta é sim/não e nada da outra " +
+      "empresa sai daqui. Filtrar por organization_id responderia sempre 'não', e " +
+      "desconectar numa empresa voltaria a apagar a conta que atende a outra.",
+  },
 ];
 
 /** A consulta é EXATAMENTE a declarada (arquivo + função + conjunto de filtros)? */

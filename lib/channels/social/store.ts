@@ -27,26 +27,31 @@ export async function readSocialIntegration(db: SupabaseClient, org: string) {
   return { profileId: data.profile_id as string, key };
 }
 /**
- * A conta (ou o perfil) já serve a outra empresa desta instalação? Uma conta
- * externa pertence a uma empresa só: em 27/12/2026 desconectar numa empresa
- * apagou a conta da outra. A leitura é por fora da organização de propósito e
- * devolve só sim ou não: quem chama nunca diz de quem é.
+ * Uma conta externa pertence a uma empresa só: em 27/12/2026 desconectar numa
+ * empresa apagou a conta que atendia a outra. As duas leituras abaixo atravessam
+ * a organização de propósito e devolvem só sim ou não: quem chama nunca diz de
+ * quem é a conta.
  */
-async function emOutraEmpresa(
-  db: SupabaseClient,
-  org: string,
-  alvo: { conta: string } | { perfil: string },
-): Promise<boolean> {
-  const { data, error } =
-    "conta" in alvo
-      ? await db
-          .from("channel_sessions")
-          .select("organization_id")
-          .eq("zernio_account_id", alvo.conta)
-          .is("archived_at", null)
-      : await db.from("channel_integrations").select("organization_id").eq("profile_id", alvo.perfil);
-  if (error) throw new SocialError("Não foi possível conferir se a conta é de outra empresa.", 500);
-  return ((data ?? []) as { organization_id?: string }[]).some(
+async function contaAtendeOutraEmpresa(db: SupabaseClient, org: string, conta: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_sessions")
+    .select("organization_id")
+    .eq("zernio_account_id", conta)
+    .is("archived_at", null);
+  return haOutraEmpresa(data, error, org);
+}
+
+async function perfilServeOutraEmpresa(db: SupabaseClient, org: string, perfil: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_integrations")
+    .select("organization_id")
+    .eq("profile_id", perfil);
+  return haOutraEmpresa(data, error, org);
+}
+
+function haOutraEmpresa(linhas: unknown, erro: unknown, org: string): boolean {
+  if (erro) throw new SocialError("Não foi possível conferir se a conta é de outra empresa.", 500);
+  return ((linhas ?? []) as { organization_id?: string }[]).some(
     (linha) => typeof linha.organization_id === "string" && linha.organization_id !== org,
   );
 }
@@ -81,7 +86,7 @@ export async function configureSocialIntegration(
       409,
     );
   // Só na primeira vez: quem já estava ligado continua podendo trocar a chave.
-  if (!existing && (await emOutraEmpresa(db, org, { perfil: profileId })))
+  if (!existing && (await perfilServeOutraEmpresa(db, org, profileId)))
     throw new SocialError(
       "Este perfil já é usado por outra empresa deste CRM. Crie um perfil próprio para esta empresa.",
       409,
@@ -190,7 +195,7 @@ export async function connectSocialInbox(
   const existing = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (existing?.metadata.social_webhook_id && existing.status === "WORKING")
     return { channel_id: existing.id, already_connected: true };
-  if (await emOutraEmpresa(db, org, { conta: accountId }))
+  if (await contaAtendeOutraEmpresa(db, org, accountId))
     throw new SocialError(
       "Esta conta já atende outra empresa deste CRM. Conecte aqui a conta desta empresa.",
       409,
@@ -546,7 +551,7 @@ export async function disconnectSocialAccount(
   if (!listed && !channel) throw new SocialError("Conta não encontrada neste perfil.", 404);
   // Apagar no provedor derruba a conta para todos: outra empresa que a usa ficaria
   // sem atendimento. Antes de qualquer efeito, para nada ficar pela metade.
-  if (removeAccount && listed && (await emOutraEmpresa(db, org, { conta: accountId })))
+  if (removeAccount && listed && (await contaAtendeOutraEmpresa(db, org, accountId)))
     throw new SocialError(
       "Outra empresa deste CRM usa esta conta. Use Remover do atendimento, que tira só desta empresa.",
       409,

@@ -125,9 +125,9 @@ function Conteudo({ onOpenChange, origens, filtroDaTela }: Props) {
   }
 
   const recortes: { valor: Recorte; rotulo: string }[] = [
-    { valor: "todos", rotulo: "Todos os contatos" },
-    ...(filtroDaTela ? [{ valor: "filtrado" as const, rotulo: "O que está filtrado na lista" }] : []),
-    { valor: "escolher", rotulo: "Escolher por categoria e outros filtros" },
+    { valor: "todos", rotulo: t("Todos os contatos") },
+    ...(filtroDaTela ? [{ valor: "filtrado" as const, rotulo: t("O que está filtrado na lista") }] : []),
+    { valor: "escolher", rotulo: t("Escolher por categoria e outros filtros") },
   ];
 
   return (
@@ -152,7 +152,7 @@ function Conteudo({ onOpenChange, origens, filtroDaTela }: Props) {
                 checked={recorte === r.valor}
                 onChange={() => setRecorte(r.valor)}
               />
-              {t(r.rotulo)}
+              {r.rotulo}
             </label>
           ))}
         </fieldset>
@@ -228,8 +228,8 @@ function Conteudo({ onOpenChange, origens, filtroDaTela }: Props) {
           <legend className="mb-1 text-sm font-medium">{t("Formato")}</legend>
           {(
             [
-              ["csv", "Planilha (CSV)"],
-              ["vcf", "Agenda do celular (vCard)"],
+              ["csv", t("Planilha (CSV)")],
+              ["vcf", t("Agenda do celular (vCard)")],
             ] as const
           ).map(([valor, rotulo]) => (
             <label key={valor} className="flex items-center gap-2 text-sm">
@@ -240,7 +240,7 @@ function Conteudo({ onOpenChange, origens, filtroDaTela }: Props) {
                 checked={formato === valor}
                 onChange={() => setFormato(valor)}
               />
-              {t(rotulo)}
+              {rotulo}
             </label>
           ))}
         </fieldset>

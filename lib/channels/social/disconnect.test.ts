@@ -169,3 +169,14 @@ it("closes the pause alert AFTER archiving, so a paused account does not leave i
   // With the row already archived the rule only resolves (`canal_arquivado`).
   expect(arquivadasNaHora).toBe(1);
 });
+
+it("conta que atende outra empresa não é apagada no provedor, e nada muda aqui", async () => {
+  provider({});
+  const { db, updates } = fakeDb([channel, { ...channel, id: "ch-2", organization_id: "org-2" }]);
+  await expect(disconnectSocialAccount(db, org, account, true)).rejects.toMatchObject({ status: 409 });
+  expect(deletes()).toEqual([]);
+  expect(updates).toEqual([]);
+  // Tirar só do atendimento desta empresa continua valendo.
+  await disconnectSocialAccount(db, org, account, false);
+  expect(deletes()).toEqual(["webhooks/settings?webhookId=wh-1"]);
+});

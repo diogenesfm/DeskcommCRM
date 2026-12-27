@@ -7676,6 +7676,7 @@ export const DICIONARIO: Traducoes = {
   "Não citar outra empresa": { es: "No mencionar otra empresa" },
   "Barra a resposta que cita um nome da lista de termos de outras empresas, em Configurações › Organização. O assistente refaz sem citar; se insistir, chama a equipe.": { es: "Bloquea la respuesta que menciona un nombre de la lista de términos de otras empresas, en Configuración › Organización. El asistente la rehace sin mencionarlo; si insiste, llama al equipo." },
   "Quem decide é a lista: vazia, nada é barrado. Regra fixa, sem custo.": { es: "Decide la lista: vacía, no se bloquea nada. Regla fija, sin costo." },
+  "citava outra empresa": { es: "mencionaba otra empresa" },
   "Falar em nome de outra empresa": { es: "Hablar en nombre de otra empresa" },
   "A resposta citava outra empresa. Gere de novo — se repetir, ajuste o texto do agente.": { es: "La respuesta mencionaba otra empresa. Genérala de nuevo; si se repite, ajusta el texto del agente." },
   "Exportar contatos": { es: "Exportar contactos" },
