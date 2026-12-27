@@ -123,6 +123,14 @@ beforeEach(() => {
         };
         return cadeia;
       }
+      if (tabela === "organizations") {
+        const cadeia = {
+          select: () => cadeia,
+          eq: () => cadeia,
+          maybeSingle: () => Promise.resolve({ data: { settings: {} }, error: null }),
+        };
+        return cadeia;
+      }
       if (tabela === "ai_chunks") {
         return {
           // O lote chega como ARRAY, e é atômico: basta uma linha recusada
