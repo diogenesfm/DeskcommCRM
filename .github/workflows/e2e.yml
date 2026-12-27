@@ -1592,6 +1592,7 @@ jobs:
         mcp-oauth-chatgpt.spec.ts
         permissoes-por-cargo.spec.ts
         mensagens-agendadas-tela.spec.ts
+        renovacoes-busca-e-status.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #
