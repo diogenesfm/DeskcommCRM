@@ -97,6 +97,16 @@ export function calcularSaldo(l: LinhaDeSaldo, recusado: boolean, agora: Date): 
   };
 }
 
+/**
+ * Os provedores que pedem a faixa do administrador. Quem já recusou por falta de
+ * crédito fica de fora: a faixa de saldo insuficiente já fala dele.
+ */
+export function saldosQuePedemAviso<T extends Pick<SaldoDoProvedor, "situacao" | "recusado_por_credito">>(
+  saldos: readonly T[],
+): T[] {
+  return saldos.filter((s) => (s.situacao === "baixo" || s.situacao === "acabou") && !s.recusado_por_credito);
+}
+
 /** O que a tela manda. `cotacao` = quantos reais custa um dólar. */
 export const registroDeSaldoSchema = z
   .object({

@@ -9,9 +9,14 @@ import { apiClient } from "@/lib/api/client";
 
 const CHAVE = ["ai", "saldo"] as const;
 
-export function useSaldoDosProvedores() {
+/** `orgId` separa o cache de quem fica montado enquanto a pessoa troca de empresa (a faixa). */
+export function useSaldoDosProvedores(
+  opcoes: { orgId?: string; enabled?: boolean; refetchInterval?: number } = {},
+) {
   return useQuery({
-    queryKey: CHAVE,
+    queryKey: opcoes.orgId ? [...CHAVE, opcoes.orgId] : CHAVE,
+    enabled: opcoes.enabled ?? true,
+    refetchInterval: opcoes.refetchInterval ?? false,
     queryFn: async () => (await apiClient.get<{ data: SaldoDoProvedor[] }>("/api/v1/ai/saldo")).data,
     staleTime: 30_000,
   });

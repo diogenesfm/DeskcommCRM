@@ -35,6 +35,7 @@ Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, trans
 - **Informar** ou **corrigir** o saldo recomeça a conta a partir daquele momento. **Recarga** soma ao que há.
 - **Dias restantes** = saldo ÷ gasto médio por dia dos últimos 7 dias. Com menos de 7 dias de uso, divide pelos dias que existem. Sem gasto no período, mostra "sem gasto recente", não um número.
 - **Aviso:** cartão amarelo com 7 dias ou menos; vermelho com saldo zerado ou quando o provedor já recusou por falta de crédito (sinal que o CRM já tem). O cartão não bloqueia a IA: é só informação.
+- **Faixa do administrador:** com 7 dias ou menos, ou sem saldo, uma faixa no alto de todas as telas diz o provedor e os dias, com atalho para Uso de IA. Só administrador vê. O provedor que já recusou por crédito não se repete ali: a faixa de saldo insuficiente fala dele.
 - **Saldo estimado abaixo de zero** aparece como zero, com o pedido para corrigir.
 - **Chamada sem custo conhecido:** o cartão diz quantas ficaram fora da conta.
 - **Moeda:** o CRM calcula em dólar. Quem paga em real digita o valor em R$ e a cotação; o CRM guarda os dois e converte.
