@@ -28,7 +28,7 @@ const FILTROS: { id: FiltroDeRenovacao; rotulo: string }[] = [
   { id: "30", rotulo: "Próximos 30 dias" },
   { id: "60", rotulo: "60 dias" },
   { id: "90", rotulo: "90 dias" },
-  { id: "sem_telefone", rotulo: "Sem telefone" },
+  { id: "sem_numero", rotulo: "Sem telefone" },
   { id: "a_conferir", rotulo: "Prazo a conferir" },
   { id: "encerradas", rotulo: "Encerradas" },
   { id: "todas", rotulo: "Todas" },

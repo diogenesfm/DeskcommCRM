@@ -89181,6 +89181,29 @@ begin
 end$$;
 revoke all on function public.fn_followup_mensagem_contato_apto() from public, anon, authenticated;
 
+-- ---- renovações: função da anonimização (migration 9653); tabela e gatilho no fim ----
+-- LGPD: a venda fica, a pessoa sai. Alcança também a linha ainda sem contato ligado, pelo telefone ou e-mail.
+create or replace function public.fn_renovacoes_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.renovacoes
+     set nome = '[redigido]', telefone = null, email = null, equipamento = null, observacao = null,
+         situacao = case when situacao in ('ativa', 'avisada') then 'nao_renovou' else situacao end,
+         -- A chave é um resumo do nome e do telefone: troca-se também.
+         chave_importacao = 'redigida-' || id::text,
+         updated_at = now()
+   where organization_id = new.organization_id
+     and (contact_id = new.id
+          or (contact_id is null and telefone = old.phone_number)
+          or (contact_id is null and lower(email) = lower(old.email)));
+  return new;
+end$$;
+revoke all on function public.fn_renovacoes_contato_anonimizado() from public, anon, authenticated;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -96336,28 +96359,7 @@ alter table public.renovacoes enable row level security;
 revoke all on table public.renovacoes from public, anon, authenticated;
 grant all on table public.renovacoes to service_role;
 
--- LGPD: a venda fica, a pessoa sai. Alcança também a linha ainda sem contato ligado, pelo telefone ou e-mail.
-create or replace function public.fn_renovacoes_contato_anonimizado()
-  returns trigger
-  language plpgsql
-  security definer
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  update public.renovacoes
-     set nome = '[redigido]', telefone = null, email = null, equipamento = null, observacao = null,
-         situacao = case when situacao in ('ativa', 'avisada') then 'nao_renovou' else situacao end,
-         -- A chave é um resumo do nome e do telefone: troca-se também.
-         chave_importacao = 'redigida-' || id::text,
-         updated_at = now()
-   where organization_id = new.organization_id
-     and (contact_id = new.id
-          or (contact_id is null and telefone = old.phone_number)
-          or (contact_id is null and lower(email) = lower(old.email)));
-  return new;
-end$$;
-revoke all on function public.fn_renovacoes_contato_anonimizado() from public, anon, authenticated;
-
+-- A função da anonimização está ACIMA da varredura de anon.
 drop trigger if exists trg_contacts_anonimizado_renovacoes on public.contacts;
 create trigger trg_contacts_anonimizado_renovacoes
   after update of is_anonymized on public.contacts

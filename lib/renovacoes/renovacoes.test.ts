@@ -63,7 +63,7 @@ describe("lista de renovações", () => {
     );
     expect(cabeNoFiltro(vencida!, "vencidas")).toBe(true);
     expect(perto!.dias).toBe(12);
-    expect([cabeNoFiltro(perto!, "30"), cabeNoFiltro(perto!, "sem_telefone"), cabeNoFiltro(perto!, "vencidas")]).toEqual([true, true, false]);
+    expect([cabeNoFiltro(perto!, "30"), cabeNoFiltro(perto!, "sem_numero"), cabeNoFiltro(perto!, "vencidas")]).toEqual([true, true, false]);
     expect([cabeNoFiltro(renovada!, "vencidas"), cabeNoFiltro(renovada!, "encerradas")]).toEqual([false, true]);
   });
 

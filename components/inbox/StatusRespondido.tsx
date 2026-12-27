@@ -32,7 +32,7 @@ export function StatusRespondido({ status, dono, saida }: { status: RespostaAoSt
         </span>
       </span>
       {status.miniatura && (
-        <img src={status.miniatura} alt={t("Miniatura do status")} className="size-14 shrink-0 rounded object-cover" />
+        <img src={status.miniatura} alt={t("Miniatura do status")} className="size-14 shrink-0 rounded-md object-cover" />
       )}
     </div>
   );

@@ -18,7 +18,7 @@ const venda = {
   id: "v1", contact_id: null, nome: "Ana Souza", telefone: "+5562981890001", email: null, produto: "Antivírus X", quantidade: 1, valor_centavos: null, comprado_em: "2025-01-10",
   vence_em: "2026-01-10", prazo_estimado: true, vendedor: null, equipamento: null, observacao: null, situacao: "ativa", preparada_em: null, dias: -10, comprou_de_novo_em: null,
 };
-const contagem = { vencidas: 1, "30": 0, "60": 0, "90": 0, sem_telefone: 0, a_conferir: 1, encerradas: 0, todas: 1 };
+const contagem = { vencidas: 1, "30": 0, "60": 0, "90": 0, sem_numero: 0, a_conferir: 1, encerradas: 0, todas: 1 };
 const abrir = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

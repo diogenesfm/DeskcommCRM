@@ -9,7 +9,7 @@ const TRECHO = /(\*\*[^*]+\*\*|`[^`]+`|\[\[[^\]]+\]\]|\[[^\]]+\]\([^)\s]+\))/g;
 function emLinha(texto: string): ReactNode[] {
   return texto.split(TRECHO).map((p, i) => {
     if (p.startsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
-    if (p.startsWith("`")) return <code key={i} className="rounded bg-muted px-1">{p.slice(1, -1)}</code>;
+    if (p.startsWith("`")) return <code key={i} className="rounded-sm bg-muted px-1">{p.slice(1, -1)}</code>;
     if (p.startsWith("[[")) {
       const [pagina, nome] = p.slice(2, -2).split("|");
       const alvo = pagina!.split("#")[0]!.split("/").pop()!;

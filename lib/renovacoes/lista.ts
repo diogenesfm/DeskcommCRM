@@ -3,7 +3,7 @@ import { phoneLookupVariants } from "@/lib/channels/phone-variants";
 
 export const SITUACOES = ["ativa", "avisada", "renovada", "nao_renovou"] as const;
 export type SituacaoDaRenovacao = (typeof SITUACOES)[number];
-export const FILTROS = ["vencidas", "30", "60", "90", "sem_telefone", "a_conferir", "encerradas", "todas"] as const;
+export const FILTROS = ["vencidas", "30", "60", "90", "sem_numero", "a_conferir", "encerradas", "todas"] as const;
 export type FiltroDeRenovacao = (typeof FILTROS)[number];
 
 export interface Renovacao {
@@ -66,7 +66,7 @@ export function cabeNoFiltro(r: RenovacaoDaLista, filtro: FiltroDeRenovacao): bo
       return !emAberto(r);
     case "vencidas":
       return emAberto(r) && r.dias < 0;
-    case "sem_telefone":
+    case "sem_numero":
       return emAberto(r) && !r.telefone && !r.contact_id;
     case "a_conferir":
       return emAberto(r) && r.prazo_estimado;
