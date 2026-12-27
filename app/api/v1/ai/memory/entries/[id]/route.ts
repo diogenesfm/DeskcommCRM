@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * Épico Operação Visível (F1) — PATCH: arquiva/reativa uma entrada de memória
@@ -105,6 +106,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     .eq("organization_id", authz.organizationId)
     .select("id, status, valid_until")
     .single();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error || !data) {
     return fail("internal_error", t("Não foi possível atualizar a entrada de memória."), 500, {
       requestId,

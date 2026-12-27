@@ -57,6 +57,7 @@ export type UpdateAdInsightsConnectionResult =
         | "forbidden_role"
         | "mfa_required"
         | "cifra_indisponivel"
+        | "conta_de_outra_empresa"
         | "erro_ao_gravar";
       details?: unknown;
     };
@@ -131,6 +132,19 @@ export async function updateAdInsightsConnection(
       error: "validation_failed",
       details: { access_token: ["obrigatório na primeira conexão"] },
     };
+  }
+
+  // Uma conta de anúncios, uma empresa: o gasto de uma não pode aparecer na outra.
+  if (parsed.data.default_account_id) {
+    const { data: usos, error: erroDosUsos } = await admin
+      .from("ad_insights_connections")
+      .select("organization_id")
+      .eq("platform", parsed.data.platform)
+      .eq("default_account_id", parsed.data.default_account_id);
+    if (erroDosUsos) return { ok: false, error: "erro_ao_gravar", details: erroDosUsos.message };
+    if ((usos ?? []).some((uso) => uso.organization_id !== activeOrg.orgId)) {
+      return { ok: false, error: "conta_de_outra_empresa" };
+    }
   }
 
   const valores: Record<string, unknown> = {

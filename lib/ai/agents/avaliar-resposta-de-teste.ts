@@ -89,6 +89,10 @@ const NAO_AVALIAVEIS_SEM_TURNO: ReadonlyArray<{ gate: string; porque: string }> 
     porque:
       "depende de a escrita de registro ter produzido efeito neste turno — não há turno real no teste",
   },
+  {
+    gate: "outra_empresa",
+    porque: "depende da lista de termos de outras empresas desta organização; a prévia do motor aplica",
+  },
   { gate: "disclosure", porque: "depende de esta ser a primeira mensagem ao contato" },
   {
     gate: "clinical_claim",

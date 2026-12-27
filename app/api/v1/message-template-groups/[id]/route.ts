@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * PATCH  /api/v1/message-template-groups/[id] — renomeia o grupo (#3245).
@@ -70,6 +71,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
     .eq("organization_id", organizationId)
     .select(COLS)
     .maybeSingle();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error) {
     if (error.code === "23505") {
       return fail("conflict", t("Já existe um grupo com esse nome."), 409, { requestId });

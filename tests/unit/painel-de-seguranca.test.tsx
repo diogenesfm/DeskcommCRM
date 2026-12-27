@@ -178,6 +178,7 @@ describe("painel de segurança — o que se confere antes de enviar", () => {
       "agenda_stall",
       "horario_da_agenda",
       "registro_sem_efeito",
+      "outra_empresa",
       "disclosure",
     ]);
     for (const c of fixas) {

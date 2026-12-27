@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
@@ -182,6 +183,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const { error } = await admin.from("proposal_templates").insert({ ...linha, organization_id: orgId });
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error) {
     if ((error as { code?: string }).code === "23505") return fail("state_conflict", t("Já existe um modelo ativo com este nome."), 409, { requestId });
     return fail("internal_error", t("Falha ao salvar o modelo."), 500, { requestId });

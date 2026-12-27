@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET   /api/v1/ai/agents/:id/versions/:vid  — fetch (manager+).
@@ -187,6 +188,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     .select(VERSION_COLUMNS)
     .single();
 
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error || !data) {
     return fail("internal_error", "Erro ao atualizar version.", 500, { requestId });
   }

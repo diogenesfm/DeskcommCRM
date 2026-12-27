@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa, TextoDeOutraEmpresa, termoCitado } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * PATCH  /api/v1/ai/knowledge/sources/[id]  — update knowledge source
@@ -340,6 +341,17 @@ export async function PATCH(
     );
   }
 
+  // Antes de qualquer escrita: os pares são apagados e regravados, e a recusa do
+  // banco no meio deixaria o material vazio.
+  if (input.items !== undefined) {
+    const citado = await termoCitado(
+      admin,
+      activeOrg.orgId,
+      input.items.map((item) => `${item.question} ${item.answer}`).join("\n"),
+    );
+    if (citado !== null) return new TextoDeOutraEmpresa(citado).resposta(t, requestId);
+  }
+
   if (Object.keys(updatePayload).length > 0) {
     const { error: updateErr } = await admin
       .from("ai_knowledge_sources")
@@ -347,6 +359,8 @@ export async function PATCH(
       .eq("id", sourceId)
       .eq("organization_id", activeOrg.orgId);
 
+    const deOutraEmpresa = recusaPorOutraEmpresa(updateErr, t, requestId);
+    if (deOutraEmpresa) return deOutraEmpresa;
     if (updateErr) {
       console.error("[ai-knowledge-sources] PATCH update failed:", updateErr.message);
       return fail("internal_error", "Erro ao atualizar fonte.", 500, { requestId });
@@ -381,6 +395,8 @@ export async function PATCH(
 
       const { error: insertErr } = await admin.from("ai_faq_items").insert(rows);
 
+      const deOutraEmpresa = recusaPorOutraEmpresa(insertErr, t, requestId);
+      if (deOutraEmpresa) return deOutraEmpresa;
       if (insertErr) {
         console.error("[ai-knowledge-sources] PATCH insert items failed:", insertErr.message);
         return fail("internal_error", "Erro ao inserir novos itens FAQ.", 500, { requestId });

@@ -69,13 +69,17 @@ const SELECT_COLS =
  * nulas juntas, e a cifra só se abre em `decrypt_cpf`. Comparar por CPF é do
  * servidor (`idsDeContatosPorCpf`, `erroDeConflitoUnico`).
  */
-type LinhaDeContato = Omit<Contact, "cpf_available"> & { cpf_encrypted: unknown };
+type LinhaDeContato = Omit<Contact, "cpf_available"> & {
+  cpf_encrypted: unknown;
+  /** Só vem quando a lista filtra por conexão; não faz parte da ficha. */
+  conversations?: unknown;
+};
 
 /**
  * A ficha que sai deste módulo: o sinal de que há CPF, nunca a coluna. Toda
  * saída de `SELECT_COLS` passa aqui — os handlers servem à REST e ao MCP.
  */
-function fichaDaResposta({ cpf_encrypted, ...ficha }: LinhaDeContato): Contact {
+function fichaDaResposta({ cpf_encrypted, conversations: _conversas, ...ficha }: LinhaDeContato): Contact {
   return { ...ficha, cpf_available: !!cpf_encrypted };
 }
 
@@ -156,6 +160,8 @@ export interface ListContactsResult {
   contacts: Contact[];
   cursor: string | null;
   has_more: boolean;
+  /** Preenchido só no pedido de contagem. */
+  total?: number;
 }
 
 export async function listContactsHandler(
@@ -168,6 +174,8 @@ export async function listContactsHandler(
    * antes do limite.
    */
   soContato?: string,
+  /** Só o total do filtro, sem trazer as fichas (a contagem da exportação). */
+  soTotal = false,
 ): Promise<ListContactsResult> {
   const q: ContactListQuery = contactListQuerySchema.parse(raw);
 
@@ -191,15 +199,19 @@ export async function listContactsHandler(
   // `"(a"` consultar `%a%` — a lista inteira de volta pela porta do parêntese.
   const termoDeTexto = q.search ? q.search.replace(/[()]/g, " ") : undefined;
   if (termoDeTexto !== undefined && !buscaValeConsulta(termoDeTexto)) {
-    return { contacts: [], cursor: null, has_more: false };
+    return { contacts: [], cursor: null, has_more: false, ...(soTotal ? { total: 0 } : {}) };
   }
 
   const sortCol = q.order_by;
   const asc = q.order_dir === "asc";
 
-  let query = supabase
-    .from("contacts")
-    .select(SELECT_COLS)
+  // A conexão mora na conversa: o `!inner` deixa só quem tem conversa nela, uma
+  // linha por contato, sem mudar a paginação.
+  const colunas: string = q.conexao
+    ? `${SELECT_COLS}, conversations!conversations_contact_id_fkey!inner(id)`
+    : SELECT_COLS;
+  const contatos = supabase.from("contacts");
+  let query = (soTotal ? contatos.select(colunas, { count: "exact", head: true }) : contatos.select(colunas))
     .eq("organization_id", ctx.organization_id)
     // O placeholder de GRUPO (`kind='whatsapp_group'`) não é uma pessoa da
     // base: é o registro técnico que a conversa do grupo pendura para caber no
@@ -346,6 +358,9 @@ export async function listContactsHandler(
   // `yes` responde "quem pediu para não ser incomodado"; `no`, quem não pediu
   // opt-out. Só o opt-out: exclusão de campanha e anonimizados não entram aqui.
   if (q.blocked) query = query.eq("is_blocked", q.blocked === "yes");
+  if (q.categoria) query = query.in("contact_type", q.categoria);
+  if (q.conexao) query = query.eq("conversations.channel_session_id", q.conexao);
+  if (q.responsavel) query = query.eq("carteira_user_id", q.responsavel);
   if (soContato) query = query.eq("id", soContato);
   // Pessoal fora da lista por padrão; `?pessoais=true` lista SÓ pessoais
   // (spec 21, etapa 13 — a tela do filtro e o desmarcar). Sem esta linha a
@@ -380,12 +395,13 @@ export async function listContactsHandler(
     }
   }
 
-  const { data, error } = await query;
+  const { data, error, count } = await query;
   if (error) {
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
   }
+  if (soTotal) return { contacts: [], cursor: null, has_more: false, total: count ?? 0 };
 
-  const rows = ((data ?? []) as LinhaDeContato[]).map(fichaDaResposta);
+  const rows = ((data ?? []) as unknown as LinhaDeContato[]).map(fichaDaResposta);
   const hasMore = rows.length > q.limit;
   const page = hasMore ? rows.slice(0, q.limit) : rows;
   const last = page[page.length - 1];

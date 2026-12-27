@@ -288,20 +288,15 @@ test("duas abas no mesmo cookie: a que ficou em A recebe o aviso no foco e a esc
   // SESSÃO (a B), que é a que ninguém na tela pediu. É a prova, contra o
   // servidor de verdade, de que o 409 de cima vem da divergência declarada e
   // não de a escrita estar falhando por qualquer outro motivo (papel, slug
-  // repetido, validação). Um fetch comum, sem o header, é o mundo de ANTES do
-  // fix — e é o que a sabotagem deste teste removeria.
+  // repetido, validação). O pedido sai pelo `page.request`, com os cookies da sessão
+  // e FORA do documento: dentro da página, até o `fetch` escrito na mão leva o
+  // carimbo (`instalarCarimboDaAba`), e não há mais escrita sem declarar a aba.
   const nomeControle = `Controle E2E ${Date.now().toString().slice(-6)}`;
-  const controle = await page.evaluate(async (corpo) => {
-    const r = await fetch("/api/v1/agenda/tipos", {
-      method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify(corpo),
-      credentials: "same-origin",
-    });
-    return { status: r.status };
-  }, { name: nomeControle, category: "retorno", duration_minutes: 15, location_kind: "in_person" });
+  const controle = await page.request.post("/api/v1/agenda/tipos", {
+    data: { name: nomeControle, category: "retorno", duration_minutes: 15, location_kind: "in_person" },
+  });
   expect(
-    controle.status,
+    controle.status(),
     "sem o header da aba a MESMA escrita foi recusada — então o que esta spec mede não é a divergência",
   ).toBe(201);
 

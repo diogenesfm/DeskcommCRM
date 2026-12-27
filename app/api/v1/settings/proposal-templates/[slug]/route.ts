@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
@@ -125,6 +126,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     })
     .eq("organization_id", authz.organizationId)
     .eq("id", copia.id);
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error) return fail("internal_error", t("Falha ao salvar o modelo."), 500, { requestId });
 
   void audit({

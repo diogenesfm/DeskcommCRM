@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * Épico Operação Visível (F1) — POST: cria entrada manual de memória da org
@@ -72,6 +73,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     })
     .select("id")
     .single();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error || !data) {
     return fail("internal_error", t("Erro ao criar entrada de memória."), 500, { requestId });
   }

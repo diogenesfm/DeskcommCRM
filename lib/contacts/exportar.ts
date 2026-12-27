@@ -28,11 +28,14 @@
  */
 import type { ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { marcadoresEscolhidos } from "@/lib/inbox/marcador-da-conversa";
+import { COLUNA_DA_EMPRESA } from "@/lib/contacts/csv";
+import type { Categoria } from "@/lib/contacts/categorias";
 
 /**
- * As colunas que o importer reconhece (`HEADER_ALIASES` em
- * `lib/contacts/csv.ts`) — nesta ordem, sem nenhuma a mais: uma coluna que o
- * import não lê seria promessa de round-trip que não fecha.
+ * Primeiro as colunas que o importer reconhece (`HEADER_ALIASES` em
+ * `lib/contacts/csv.ts`), que vão e voltam. As do fim são só de leitura: o
+ * import as ignora, menos `empresa_do_crm`, que ele usa para recusar o arquivo
+ * de outra empresa (`empresaDoArquivo`).
  */
 export const COLUNAS_DO_CSV = [
   "name",
@@ -42,6 +45,11 @@ export const COLUNAS_DO_CSV = [
   "cpf",
   "birthdate",
   "tags",
+  "categoria",
+  "origem",
+  "bloqueado",
+  "data_de_cadastro",
+  COLUNA_DA_EMPRESA,
 ] as const;
 
 export type FormatoDeExport = "csv" | "vcf";
@@ -62,6 +70,11 @@ export interface ContatoParaExportar {
   /** Data de calendário `YYYY-MM-DD`, no mesmo formato que o importador lê. */
   birthdate?: string | null;
   tags?: readonly string[] | null;
+  categoria?: string | null;
+  origem?: string | null;
+  bloqueado?: string | null;
+  data_de_cadastro?: string | null;
+  empresa_do_crm?: string | null;
 }
 
 function neutralizarFormula(trecho: string): string {
@@ -106,6 +119,11 @@ export function linhaDoCsv(contato: ContatoParaExportar): string {
     contato.cpf,
     contato.birthdate,
     tags,
+    contato.categoria,
+    contato.origem,
+    contato.bloqueado,
+    contato.data_de_cadastro,
+    contato.empresa_do_crm,
   ]
     .map(csvEscape)
     .join(",");
@@ -159,12 +177,18 @@ export function vcardsDosContatos(contatos: readonly ContatoParaExportar[]): str
 }
 
 /**
- * `contatos-YYYY-MM-DD.csv|vcf` — o MESMO formato do export de auditoria
- * (`audit-YYYY-MM-DD.csv`), só muda o prefixo: o nome do arquivo diz QUANDO a
- * base foi tirada, que é a metade da prova que a LGPD pede.
+ * `contatos-<empresa>-YYYY-MM-DD.csv|vcf`: o nome diz de QUEM é a base e quando
+ * ela foi tirada. Sem empresa, fica o formato do export de auditoria.
  */
-export function nomeDoArquivo(formato: FormatoDeExport, hoje: Date = new Date()): string {
-  return `contatos-${hoje.toISOString().slice(0, 10)}.${formato}`;
+export function nomeDoArquivo(formato: FormatoDeExport, empresa?: string | null, hoje: Date = new Date()): string {
+  const dono = (empresa ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return `contatos-${dono ? `${dono}-` : ""}${hoje.toISOString().slice(0, 10)}.${formato}`;
 }
 
 /** Filtros da tela de Contatos, na forma em que eles saem dela. */
@@ -174,6 +198,10 @@ export interface FiltrosDaTela {
   tagMode?: ModoDeEtiqueta;
   source?: string;
   pessoais?: boolean;
+  categorias?: readonly Categoria[];
+  conexao?: string;
+  responsavel?: string;
+  bloqueados?: "yes" | "no";
   order_by?: string;
   order_dir?: "asc" | "desc";
 }
@@ -197,6 +225,10 @@ export function queryDaExportacao(
   if (filtros.tagMode === "ou") qs.set("modo", "ou");
   if (filtros.source) qs.set("source", filtros.source);
   if (filtros.pessoais) qs.set("pessoais", "true");
+  for (const categoria of filtros.categorias ?? []) qs.append("categoria", categoria);
+  if (filtros.conexao) qs.set("conexao", filtros.conexao);
+  if (filtros.responsavel) qs.set("responsavel", filtros.responsavel);
+  if (filtros.bloqueados) qs.set("blocked", filtros.bloqueados);
   if (filtros.order_by) qs.set("order_by", filtros.order_by);
   if (filtros.order_dir) qs.set("order_dir", filtros.order_dir);
   return qs.toString();

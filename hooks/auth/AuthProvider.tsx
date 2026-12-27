@@ -9,7 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { Providers } from "@/app/providers";
-import { definirOrgDaAba } from "@/lib/auth/org-da-aba";
+import { mostrarAvisoOrgDivergente } from "@/lib/auth/aviso-org-divergente";
+import { definirOrgDaAba, instalarCarimboDaAba, orgDaAba, semCarimboDaAba } from "@/lib/auth/org-da-aba";
 import { encerrarPushDesteAparelho } from "@/lib/notifications/push_client";
 import { createClient, resetRealtimeAuthentication } from "@/lib/supabase/browser";
 import type { AuthUser, ActiveOrg, Role } from "@/lib/auth/types";
@@ -48,6 +49,10 @@ export function AuthProvider({
   // divergência. É estado POR DOCUMENTO, e por isso não pode morar no cookie —
   // duas abas do mesmo navegador discordam justamente nele.
   useEffect(() => {
+    instalarCarimboDaAba((daSessao) => {
+      const aba = orgDaAba();
+      mostrarAvisoOrgDivergente({ daAba: aba?.nome ?? null, daSessao, idioma: aba?.idioma ?? null });
+    });
     definirOrgDaAba(
       activeOrg ? { orgId: activeOrg.orgId, nome: activeOrg.name, idioma: user.idioma } : null,
     );
@@ -96,7 +101,7 @@ export function AuthProvider({
         // apaga. `encerrarPushDesteAparelho` nunca lança, então não segura a saída.
         await encerrarPushDesteAparelho();
         const { signOut } = await import("@/app/actions/auth/signOut");
-        await signOut();
+        await semCarimboDaAba(() => signOut());
       },
     }),
     [user, activeOrg, refreshing],

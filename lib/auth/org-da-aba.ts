@@ -19,11 +19,11 @@
  * - Rotas `/api/v1/**`: o `apiClient` carimba `X-Org-Da-Aba` nas mutações e
  *   `requireRole` valida. As leituras de detalhe e histórico da Inbox também
  *   enviam o header explicitamente (#4508). O 409 dessas rotas usa o mesmo aviso.
- * - Server actions: PARÂMETRO explícito, como no #2068
- *   (`requireOnboardingCtx(orgIdDaAba)`) — server action não recebe header
- *   custom do cliente. Esta PR declara a escolha; o amortecimento das server
- *   actions que ainda não recebem o parâmetro é cobertura declarada, não
- *   inventada aqui.
+ * - Todo o resto que grava (importação, envio de arquivo, `fetch` escrito na
+ *   mão e server actions): `instalarCarimboDaAba` põe o mesmo header no `fetch`
+ *   do navegador, e `portaDaAba` (`lib/auth/porta-da-aba.ts`), no `proxy.ts`,
+ *   recusa a divergência antes de qualquer rota ou ação. O `requireRole`
+ *   continua conferindo por conta própria.
  */
 import { ApiErrorCodes } from "@/lib/api/errors";
 import type { Idioma } from "@/lib/i18n/idiomas";
@@ -57,4 +57,69 @@ export function definirOrgDaAba(org: OrgDaAba | null): void {
 
 export function orgDaAba(): OrgDaAba | null {
   return orgDaAbaAtual;
+}
+
+/** Sair e trocar de empresa têm de funcionar também na aba que ficou para trás. */
+let carimboSuspenso = 0;
+
+export async function semCarimboDaAba<T>(acao: () => Promise<T>): Promise<T> {
+  carimboSuspenso += 1;
+  try {
+    return await acao();
+  } finally {
+    carimboSuspenso -= 1;
+  }
+}
+
+/**
+ * A tela de extensões declara a empresa neste header, e a rota confere
+ * (`requireExtensionOrganization`) com um código próprio, que faz a tela se
+ * recarregar sozinha. O carimbo por cima responderia antes dela.
+ */
+const HEADER_COM_CONFERENCIA_PROPRIA = "X-Expected-Organization-Id";
+
+const SEM_ESCRITA = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Os headers com o carimbo desta aba, ou `null` quando a requisição não é uma
+ * gravação do próprio CRM (outro endereço, leitura, aba sem empresa).
+ */
+export function headersComCarimbo(entrada: RequestInfo | URL, init: RequestInit | undefined, origem: string): Headers | null {
+  if (!orgDaAbaAtual || carimboSuspenso > 0) return null;
+  const pedido = typeof Request !== "undefined" && entrada instanceof Request ? entrada : null;
+  const metodo = (init?.method ?? pedido?.method ?? "GET").toUpperCase();
+  if (SEM_ESCRITA.has(metodo)) return null;
+  let url: URL;
+  try {
+    url = new URL(pedido ? pedido.url : String(entrada), origem);
+  } catch {
+    return null;
+  }
+  if (url.origin !== new URL(origem).origin) return null;
+  const headers = new Headers(init?.headers ?? pedido?.headers);
+  if (!url.pathname.startsWith("/api/v1/") && !headers.has("next-action")) return null;
+  if (headers.has(HEADER_COM_CONFERENCIA_PROPRIA)) return null;
+  if (!headers.has(HEADER_ORG_DA_ABA)) headers.set(HEADER_ORG_DA_ABA, orgDaAbaAtual.orgId);
+  return headers;
+}
+
+let instalado = false;
+
+/** Uma vez por documento. `aoDivergir` recebe o nome da empresa da sessão quando o servidor recusa. */
+export function instalarCarimboDaAba(aoDivergir: (daSessao: string | null) => void): void {
+  if (instalado || typeof window === "undefined") return;
+  instalado = true;
+  const original = window.fetch.bind(window);
+  window.fetch = async (entrada, init) => {
+    const headers = headersComCarimbo(entrada, init, window.location.origin);
+    if (!headers) return original(entrada, init);
+    const resposta = await original(entrada, { ...init, headers });
+    if (resposta.status === 409) {
+      const corpo = (await resposta.clone().json().catch(() => null)) as {
+        error?: { code?: string; details?: { organization_name?: string } };
+      } | null;
+      if (corpo?.error?.code === CODIGO_ORG_DIVERGENTE) aoDivergir(corpo.error.details?.organization_name ?? null);
+    }
+    return resposta;
+  };
 }

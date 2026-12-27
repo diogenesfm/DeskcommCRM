@@ -56,6 +56,7 @@ import {
 } from "@/lib/ai/rag/version";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { termoDeOutraEmpresa, termosDaOrganizacao } from "@/lib/empresa/termos";
 import { NuvemshopApiClient } from "@/lib/nuvemshop/api-client";
 
 const DEBOUNCE_TTL_SEC = 30;
@@ -493,6 +494,16 @@ export async function indexarFonte(
     }
   }
 
+  // O arquivo só vira texto aqui: o gatilho do banco (migration 9655) confere o
+  // que é digitado, e esta é a mesma regra para o PDF e o site.
+  const { data: empresa } = await createAdminClient()
+    .from("organizations")
+    .select("settings")
+    .eq("id", fonte.organization_id)
+    .maybeSingle();
+  const termos = termosDaOrganizacao((empresa as { settings?: unknown } | null)?.settings);
+  const citado = termos.length === 0 ? null : termoDeOutraEmpresa(pedacos.map((p) => p.content).join("\n"), termos);
+
   const { versionId, versionNumber } = await createKnowledgeVersion({
     organizationId: fonte.organization_id,
     knowledgeSourceId: fonte.id,
@@ -504,6 +515,11 @@ export async function indexarFonte(
   console.warn(
     `[rag-indexer] "${fonte.name}" → versão ${versionNumber} (${versionId}), ${pedacos.length} trecho(s)`,
   );
+
+  if (citado !== null) {
+    await markVersionFailed(versionId, fonte.organization_id, `O material cita outra empresa (${citado}) e não foi usado.`);
+    return { tipo: "erro", detalhe: "texto_de_outra_empresa" };
+  }
 
   const admin = createAdminClient();
   let gravados = 0;

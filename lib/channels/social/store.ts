@@ -27,6 +27,56 @@ export async function readSocialIntegration(db: SupabaseClient, org: string) {
   return { profileId: data.profile_id as string, key };
 }
 /**
+ * Uma conta externa pertence a uma empresa só: em 27/12/2026 desconectar numa
+ * empresa apagou a conta que atendia a outra. As duas leituras abaixo atravessam
+ * a organização de propósito e devolvem só sim ou não: quem chama nunca diz de
+ * quem é a conta.
+ */
+async function contaAtendeOutraEmpresa(db: SupabaseClient, org: string, conta: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_sessions")
+    .select("organization_id")
+    .eq("zernio_account_id", conta)
+    .neq("organization_id", org)
+    .is("archived_at", null)
+    .limit(1);
+  if (error) throw new SocialError("Não foi possível conferir se a conta é de outra empresa.", 500);
+  return (data ?? []).length > 0;
+}
+
+const nomeDoCanal = (conta: { platform: string; _id: string; username?: string | null; displayName?: string | null }) =>
+  `${conta.platform} · ${conta.username ?? conta.displayName ?? conta._id}`;
+
+/**
+ * O mesmo perfil da rede, ligado por outro login do provedor, chega com outro
+ * código de conta (aconteceu em 27/12/2026): só o nome de usuário o reconhece.
+ */
+async function perfilDaRedeAtendeOutraEmpresa(db: SupabaseClient, org: string, nome: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_sessions")
+    .select("organization_id")
+    .eq("provider", "zernio_social")
+    .eq("display_name", nome)
+    .is("archived_at", null);
+  return haOutraEmpresa(data, error, org);
+}
+
+async function perfilServeOutraEmpresa(db: SupabaseClient, org: string, perfil: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_integrations")
+    .select("organization_id")
+    .eq("profile_id", perfil);
+  return haOutraEmpresa(data, error, org);
+}
+
+function haOutraEmpresa(linhas: unknown, erro: unknown, org: string): boolean {
+  if (erro) throw new SocialError("Não foi possível conferir se a conta é de outra empresa.", 500);
+  return ((linhas ?? []) as { organization_id?: string }[]).some(
+    (linha) => typeof linha.organization_id === "string" && linha.organization_id !== org,
+  );
+}
+
+/**
  * Salva a chave do perfil e ressincroniza a cópia por canal (spec 22, D1).
  *
  * O update abaixo NÃO filtra arquivamento de propósito: ele alcança ativas E
@@ -53,6 +103,12 @@ export async function configureSocialIntegration(
   if (existing && existing.profile_id !== profileId)
     throw new SocialError(
       "Este CRM já está vinculado a outro perfil. Preserve as conexões existentes.",
+      409,
+    );
+  // Só na primeira vez: quem já estava ligado continua podendo trocar a chave.
+  if (!existing && (await perfilServeOutraEmpresa(db, org, profileId)))
+    throw new SocialError(
+      "Este perfil já é usado por outra empresa deste CRM. Crie um perfil próprio para esta empresa.",
       409,
     );
   const encrypted = await encryptWebhookSecret(db, key);
@@ -159,6 +215,15 @@ export async function connectSocialInbox(
   const existing = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (existing?.metadata.social_webhook_id && existing.status === "WORKING")
     return { channel_id: existing.id, already_connected: true };
+  // Pelo nome, só ao ligar uma conta nova: a que já é desta empresa precisa poder religar.
+  if (
+    (await contaAtendeOutraEmpresa(db, org, accountId)) ||
+    (!existing && account.username && (await perfilDaRedeAtendeOutraEmpresa(db, org, nomeDoCanal(account))))
+  )
+    throw new SocialError(
+      "Esta conta já atende outra empresa deste CRM. Conecte aqui a conta desta empresa.",
+      409,
+    );
   let token = randomBytes(24).toString("hex");
   let secret = randomBytes(32).toString("hex");
   if (existing) {
@@ -213,7 +278,7 @@ export async function connectSocialInbox(
         zernio_token_encrypted: keyEnc,
         webhook_secret_encrypted: secretEnc,
         webhook_path_token: token,
-        display_name: `${account.platform} · ${account.username ?? account.displayName ?? accountId}`,
+        display_name: nomeDoCanal(account),
         status: "STARTING",
         metadata,
       })
@@ -491,29 +556,6 @@ export async function apagarAssinaturaSocial(
   return "apagada";
 }
 /**
- * A conta do provedor também recebe mensagens em outra empresa desta instalação?
- *
- * Duas empresas podem usar a mesma chave, e removê-la do provedor derruba as
- * duas. Foi o que aconteceu em 27/12/2026: a limpeza feita em uma empresa tirou
- * do ar o Instagram e o Facebook da outra. Erro de leitura LANÇA: na dúvida, não
- * se remove.
- */
-async function contaUsadaPorOutraEmpresa(db: SupabaseClient, org: string, accountId: string) {
-  const { data, error } = await db
-    .from("channel_sessions")
-    .select("id")
-    .eq("zernio_account_id", accountId)
-    .neq("organization_id", org)
-    .is("archived_at", null)
-    .limit(1);
-  if (error)
-    throw new SocialError(
-      "Não foi possível conferir se outra empresa usa esta conta. Tente novamente.",
-      500,
-    );
-  return (data ?? []).length > 0;
-}
-/**
  * Stops the inbox for one account and, with `removeAccount`, disconnects it from the provider.
  * Provider calls run first: if one fails the channel stays intact and the action can be retried.
  * Conversations are kept; the channel is archived, never deleted (issue #1314).
@@ -532,7 +574,7 @@ export async function disconnectSocialAccount(
   const channel = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (!listed && !channel) throw new SocialError("Conta não encontrada neste perfil.", 404);
   // Antes de qualquer chamada que apague: recusar depois deixaria o canal pela metade.
-  if (removeAccount && listed && (await contaUsadaPorOutraEmpresa(db, org, accountId)))
+  if (removeAccount && listed && (await contaAtendeOutraEmpresa(db, org, accountId)))
     throw new SocialError(
       "Esta conta também atende outra empresa neste CRM, e desconectá-la aqui derrubaria o atendimento de lá. Para tirá-la só desta empresa, use Remover do atendimento ou desvincule o perfil.",
       409,

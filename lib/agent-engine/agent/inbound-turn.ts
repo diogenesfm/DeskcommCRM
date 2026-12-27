@@ -5946,7 +5946,10 @@ async function executarTurnoDoAgente(
           if (chain.status === 'vetoed' && chain.code === 'commercial_requires_human') {
             return passarComercialParaEquipe(chain.code);
           }
-          if (chain.status === 'vetoed' && chain.code === 'clinical_claim') {
+          if (chain.status === 'vetoed' && (chain.code === 'clinical_claim' || chain.code === 'outra_empresa')) {
+            // `outra_empresa` segue a mesma regra: a frase barrada nunca sai, e a
+            // insistência chama a equipe em vez de deixar o cliente sem resposta.
+            const outraEmpresa = chain.code === 'outra_empresa';
             // Fail-safe do gate de afirmação clínica. Ao contrário do vocabulário interno,
             // este NUNCA solta o envio: não existe "frase com diagnóstico, mas melhor que
             // silêncio". O que muda na insistência é que o sistema chama a equipe — abre um
@@ -5968,24 +5971,31 @@ async function executarTurnoDoAgente(
                   agentId: agentConfig?.agentId ?? null,
                 },
                 {
-                  title: 'Pergunta clínica que precisa de um profissional',
+                  title: outraEmpresa
+                    ? 'Resposta que citava outra empresa'
+                    : 'Pergunta clínica que precisa de um profissional',
                   summary: body, // a mensagem que o assistente tentou enviar e foi barrada
-                  blocker:
-                    'Aberto automaticamente: o assistente insistiu numa afirmação clínica ' +
-                    '(diagnóstico, remédio, promessa de resultado ou câncer) e o envio foi barrado.',
+                  blocker: outraEmpresa
+                    ? 'Aberto automaticamente: o assistente insistiu em citar outra empresa e o envio foi barrado.'
+                    : 'Aberto automaticamente: o assistente insistiu numa afirmação clínica ' +
+                      '(diagnóstico, remédio, promessa de resultado ou câncer) e o envio foi barrado.',
                   source: 'guardrail_autofallback',
                   contextSnapshot: buildCaseContextSnapshot(),
                 },
               );
               if (auto.ok) {
                 openedCaseThisTurn = true;
-                moverParaHandoffBestEffort('clinical_claim_autofallback');
+                moverParaHandoffBestEffort(
+                  outraEmpresa ? 'outra_empresa_autofallback' : 'clinical_claim_autofallback',
+                );
                 return {
                   ok: false,
                   error: {
                     code: chain.code,
-                    message:
-                      'A mensagem continua barrada. A equipe já foi acionada: diga à pessoa, ' +
+                    message: outraEmpresa
+                      ? 'A mensagem continua barrada. A equipe já foi acionada: diga à pessoa, em uma ' +
+                        'frase, que alguém da equipe vai falar com ela, sem citar outra empresa.'
+                      : 'A mensagem continua barrada. A equipe já foi acionada: diga à pessoa, ' +
                       'em uma frase, que um profissional da equipe vai falar com ela, sem ' +
                       'repetir nada sobre diagnóstico, remédio ou resultado.',
                   },

@@ -1,3 +1,5 @@
+import { termoRecusadoPeloBanco } from "@/lib/empresa/termos";
+import { TextoDeOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET  /api/v1/message-templates — lista os templates visíveis (pessoais + compartilhados
@@ -218,6 +220,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       })
       .select(COLS)
       .single();
+    const termo = termoRecusadoPeloBanco(error);
+    if (termo !== null) throw new TextoDeOutraEmpresa(termo);
     if (error || !data) throw new Error("Erro ao criar template.");
 
     void audit({
@@ -238,7 +242,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (chave === null) {
     try {
       return ok(await criar(), { requestId, status: 201 });
-    } catch {
+    } catch (erro) {
+      if (erro instanceof TextoDeOutraEmpresa) return erro.resposta(t, requestId);
       return fail("internal_error", "Erro ao criar template.", 500, { requestId });
     }
   }
@@ -280,7 +285,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     // declara — repassar o `number` do desfecho afrouxaria o tipo de TODAS as
     // rotas por causa de uma.
     return ok(desfecho.resposta, { requestId, status: 201 });
-  } catch {
+  } catch (erro) {
+    if (erro instanceof TextoDeOutraEmpresa) return erro.resposta(t, requestId);
     return fail("internal_error", "Erro ao criar template.", 500, { requestId });
   }
 }

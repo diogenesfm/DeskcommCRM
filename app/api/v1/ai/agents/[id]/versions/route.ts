@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET  /api/v1/ai/agents/:id/versions  — list (manager+).
@@ -219,6 +220,8 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
       });
       return ok(data, { status: 201, requestId });
     }
+    const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+    if (deOutraEmpresa) return deOutraEmpresa;
     if (error?.code !== "23505") {
       return fail("internal_error", "Erro ao criar version.", 500, { requestId });
     }

@@ -29,6 +29,8 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   mfa_required: "Confirme o segundo fator para salvar esta mudança.",
   cifra_indisponivel:
     "Esta instalação está sem a chave mestra de criptografia, e o token não foi gravado. Quem instalou o sistema precisa configurá-la — refazer o cadastro aqui não resolve.",
+  conta_de_outra_empresa:
+    "Esta conta de anúncios já está ligada a outra empresa deste CRM. Escolha a conta desta empresa.",
   erro_ao_gravar: "Não consegui gravar agora. Tente de novo em instantes.",
 };
 

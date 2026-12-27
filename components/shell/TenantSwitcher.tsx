@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
+import { semCarimboDaAba } from "@/lib/auth/org-da-aba";
 
 export function TenantSwitcher() {
   const t = useT();
@@ -29,7 +30,7 @@ export function TenantSwitcher() {
       transition.begin(t("Carregando organização…"));
     });
     try {
-      const result = await setActiveOrg(orgId);
+      const result = await semCarimboDaAba(() => setActiveOrg(orgId));
       if (!result.ok) throw new Error(result.error);
       // Novo documento elimina QueryClient, subscriptions e respostas em voo.
       window.location.assign("/app/inbox");
@@ -43,7 +44,24 @@ export function TenantSwitcher() {
   };
 
   const agencia = !!active && !user.support && (user.agency_org_ids ?? []).includes(active.orgId);
-  if (user.organizations.length <= 1 && !user.is_platform_admin && !agencia) return null;
+  if (user.organizations.length <= 1 && !user.is_platform_admin && !agencia) {
+    // Uma empresa só: não há o que trocar, mas a pessoa precisa ver em qual está
+    // (docs/specs/separacao-entre-empresas.md). No celular fica só o ícone, pelo
+    // mesmo limite de largura do botão abaixo.
+    if (!active) return null;
+    return (
+      <span
+        className="flex min-w-0 items-center gap-2 px-2 text-sm font-medium"
+        aria-label={`${t("Organização")}: ${active.name}`}
+        title={active.name}
+        role="img"
+        data-testid="empresa-atual"
+      >
+        <Storefront size={16} weight="duotone" aria-hidden />
+        <span className="hidden max-w-[200px] truncate md:inline">{active.name}</span>
+      </span>
+    );
+  }
 
   return (
     <DropdownMenu>

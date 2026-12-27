@@ -15,6 +15,8 @@ import { InboxDaEmpresaForm } from "./_inbox";
 import { TenantForm } from "./_form";
 import { InterfaceDaEmpresaForm } from "./_interface";
 import { PerfisDoTextoRetidoForm } from "./_permissoes";
+import { TermosDeOutrasEmpresasForm } from "./_termos";
+import { termosDaOrganizacao } from "@/lib/empresa/termos";
 import { perfisDoTextoRetido } from "@/lib/messaging/texto-retido";
 import { camposDoNegocioDosFunis } from "@/lib/leads/compras-do-contato";
 import { capacidadesLigadas } from "@/lib/organizacao/capacidades";
@@ -132,6 +134,7 @@ export default async function TenantSettingsPage() {
           }}
         />
       )}
+      {row && <TermosDeOutrasEmpresasForm inicial={termosDaOrganizacao(row.settings)} />}
       {row && <ZonaDePerigoDaOrganizacao displayName={row.display_name} />}
     </div>
   );

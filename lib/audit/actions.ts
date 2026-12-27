@@ -1372,6 +1372,7 @@ export const AUDIT_ACTIONS = [
   // A chave Pix da empresa: para onde vai o dinheiro do cliente. Guarda a anterior e a nova.
   "settings.pix_key_updated",
   "settings.category_colors_updated",
+  "settings.termos_de_outras_empresas_alterados",
 
   // A identidade da Página/WABA que a Meta exige no Purchase de clique-para-WhatsApp
   // (#2098): gravada pela tela de Conversões, em `organizations.settings.conversions`.

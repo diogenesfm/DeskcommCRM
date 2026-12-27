@@ -35,6 +35,7 @@ import type { FotosPreparadas, MidiaPreparada } from './fotos-do-produto';
 import type { AnexoDeMaterial, MaterialPreparado } from './materiais-da-empresa';
 import { formatoDeImagemPorUrl } from './imagem-por-url';
 import { countPayloadTokens } from '@/lib/ai/estimativa-de-tokens';
+import { lerTermosPelaConexao } from '@/lib/empresa/termos';
 import { renderNotesIndexBlock } from './lead-notes';
 
 export interface TurnPreview {
@@ -255,6 +256,7 @@ export async function previewGateContext(
     // outro sistema — o mesmo motivo do `agenda` logo acima.
     clinicalClaimEnforced: camadaLigada((await lerCamadasDaOrg(db, org)).afirmacao_clinica, false),
     commercialRestrictionEnforced: await comercialExigeHumano(db, org),
+    termosDeOutrasEmpresas: (await lerTermosPelaConexao(db, org)) ?? [],
   };
 }
 export const SCENARIO_READS = new Set([

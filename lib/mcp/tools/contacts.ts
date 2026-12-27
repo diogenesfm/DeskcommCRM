@@ -68,7 +68,16 @@ async function telefonesDaFichaParaIa(
 }
 
 const searchInputShape = {
-  query: z.string().min(1).max(200).describe("Termo de busca (nome, email ou telefone)."),
+  query: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Termo de busca (nome, email ou telefone). Pode faltar quando `category` vier."),
+  category: z
+    .enum(CATEGORIAS)
+    .optional()
+    .describe("Só contatos desta categoria: cliente, fornecedor, spam ou equipe (equipe e parceiros)."),
   limit: z.number().int().min(1).max(50).default(10),
   cursor: z.string().optional(),
 };
@@ -84,6 +93,9 @@ export const crmSearchContacts: McpToolDefinition<typeof searchInputShape> = {
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
     const doTurno = ctx.contatoDoTurno;
+    if (!input.query && !input.category) {
+      return { erro: "busca_vazia", mensagem: "Informe `query`, `category` ou os dois." };
+    }
     const result = await listContactsHandler(
       ctx.supabase,
       {
@@ -93,6 +105,7 @@ export const crmSearchContacts: McpToolDefinition<typeof searchInputShape> = {
       },
       {
         search: input.query,
+        categoria: input.category,
         limit: input.limit,
         cursor: input.cursor,
       },
@@ -135,6 +148,7 @@ export const crmSearchContacts: McpToolDefinition<typeof searchInputShape> = {
         phone: c.phone_number,
         email: c.email,
         tags: c.tags ?? [],
+        category: c.contact_type ?? null,
         is_blocked: c.is_blocked,
         is_anonymized: c.is_anonymized,
         // Espelha a coluna como os outros selos: a lista já exclui pessoais por
@@ -218,6 +232,7 @@ export const crmGetContact: McpToolDefinition<typeof getInputShape> = {
       phone: contact.phone_number,
       ...telefones,
       tags: contact.tags ?? [],
+      category: contact.contact_type ?? null,
       source: contact.source,
       consent: contact.consent ?? {},
       is_blocked: contact.is_blocked,
