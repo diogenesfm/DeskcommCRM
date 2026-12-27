@@ -1,7 +1,8 @@
 /**
  * O SALDO ESTIMADO DE CADA PROVEDOR DE IA — a conta, sem banco e sem rede.
  *
- * Google e Anthropic não informam o crédito restante pela chave. O administrador
+ * OpenRouter e DeepSeek informam o saldo pela chave (`leitura-no-provedor.ts`), e
+ * esse número vale quando a leitura dá certo. Google e Anthropic não informam. O administrador
  * informa o saldo e as recargas; o CRM desconta o custo que já grava em
  * `llm_calls`. É estimativa: o uso da mesma chave fora do CRM não aparece aqui, e
  * "Corrigir saldo" recomeça a conta. Desenho: docs/specs/saldo-dos-provedores-de-ia.md.
@@ -43,9 +44,11 @@ export type SituacaoDoSaldo = "sem_saldo_informado" | "ok" | "baixo" | "acabou";
 export interface SaldoDoProvedor {
   provider: string;
   situacao: SituacaoDoSaldo;
+  /** De onde veio `saldo_cents`: lido na conta do provedor ou informado à mão. */
+  fonte: "provedor" | "informado";
   /** Nulo enquanto ninguém informou o saldo. Nunca negativo. */
   saldo_cents: number | null;
-  /** O saldo informado mais as recargas. */
+  /** O saldo informado mais as recargas. Nulo no saldo lido no provedor. */
   total_cents: number | null;
   gasto_desde_cents: number;
   gasto_30d_cents: number;
@@ -59,9 +62,16 @@ export interface SaldoDoProvedor {
   recusado_por_credito: boolean;
 }
 
-export function calcularSaldo(l: LinhaDeSaldo, recusado: boolean, agora: Date): SaldoDoProvedor {
-  const total = l.informado_cents === null ? null : l.informado_cents + l.recargas_cents;
-  const bruto = total === null ? null : total - l.gasto_desde_cents;
+/** `lidoCents` = o saldo lido na conta do provedor; nulo cai no informado à mão. */
+export function calcularSaldo(
+  l: LinhaDeSaldo,
+  recusado: boolean,
+  agora: Date,
+  lidoCents: number | null = null,
+): SaldoDoProvedor {
+  const lido = lidoCents !== null;
+  const total = lido || l.informado_cents === null ? null : l.informado_cents + l.recargas_cents;
+  const bruto = total === null ? lidoCents : total - l.gasto_desde_cents;
   const saldo = bruto === null ? null : Math.max(0, bruto);
 
   // Provedor em uso há menos de 7 dias divide pelos dias que existem: dividir por
@@ -72,7 +82,7 @@ export function calcularSaldo(l: LinhaDeSaldo, recusado: boolean, agora: Date): 
   const ritmo = l.gasto_7d_cents / Math.min(7, Math.max(1, desdeOPrimeiro));
   const dias = saldo === null || ritmo <= 0 ? null : Math.floor(saldo / ritmo);
 
-  const idadeEmDias = l.informado_em
+  const idadeEmDias = !lido && l.informado_em
     ? (agora.getTime() - new Date(l.informado_em).getTime()) / DIA_MS
     : 0;
 
@@ -84,6 +94,7 @@ export function calcularSaldo(l: LinhaDeSaldo, recusado: boolean, agora: Date): 
   return {
     provider: l.provider,
     situacao,
+    fonte: lido ? "provedor" : "informado",
     saldo_cents: saldo,
     total_cents: total,
     gasto_desde_cents: l.gasto_desde_cents,

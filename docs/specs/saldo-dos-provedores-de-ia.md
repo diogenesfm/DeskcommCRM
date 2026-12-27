@@ -38,6 +38,7 @@ Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, trans
 - **Faixa do administrador:** com 7 dias ou menos, ou sem saldo, uma faixa no alto de todas as telas diz o provedor e os dias, com atalho para Uso de IA. Só administrador vê. O provedor que já recusou por crédito não se repete ali: a faixa de saldo insuficiente fala dele.
 - **Saldo estimado abaixo de zero** aparece como zero, com o pedido para corrigir.
 - **Chamada sem custo conhecido:** o cartão diz quantas ficaram fora da conta.
+- **Saldo lido no provedor (OpenRouter e DeepSeek):** quando a chave permite, o cartão mostra o saldo da própria conta, lido no máximo a cada 5 minutos, e some com os botões de registro. Sem permissão (conta de empresa do OpenRouter pede chave de administração), sem resposta em 4 segundos, com duas chaves ativas do mesmo provedor, com endereço próprio ou com saldo da DeepSeek em yuan, volta para o saldo informado à mão.
 - **Moeda:** o CRM calcula em dólar. Quem paga em real digita o valor em R$ e a cotação; o CRM guarda os dois e converte.
 - **Duas chaves do mesmo provedor na empresa** contam como um saldo só, porque a chamada não grava qual chave usou.
 - O histórico de uso fica 400 dias. Saldo informado há mais de 365 dias pede correção.
@@ -50,7 +51,6 @@ Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, trans
 
 ## Fora desta entrega
 
-- Saldo automático do OpenRouter e do DeepSeek, que informam o saldo por API.
 - ElevenLabs (conta por caracteres), Jev e assinatura do ChatGPT: não têm saldo em dólar.
 - Saldo somado entre empresas.
 - Aviso por WhatsApp ou e-mail.

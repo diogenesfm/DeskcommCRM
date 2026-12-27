@@ -5680,6 +5680,8 @@ export const DICIONARIO: Traducoes = {
   "sem saldo": { es: "sin saldo" },
   "deve durar": { es: "debería durar" },
   "Ver saldo": { es: "Ver saldo" },
+  "na conta": { es: "en la cuenta" },
+  "Lido direto na conta do provedor.": { es: "Leído directamente en la cuenta del proveedor." },
   "restantes de": { es: "restantes de" },
   "Saldo restante": { es: "Saldo restante" },
   "Gasto desde": { es: "Gasto desde" },
