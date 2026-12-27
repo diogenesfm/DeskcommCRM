@@ -57,6 +57,8 @@ export const FUNCOES: readonly FuncaoDoSistema[] = [
   { nome: "Marcar venda como ganha ou perdida", onde: "Funis: abra o negócio e escolha ganho ou perdido, com o motivo.", tela: "/app/kanban", termos: "fechar motivo desqualificado perda ganho" },
   { nome: "Marcar agendamento", onde: "Agenda: clique no horário livre.", tela: "/app/agenda", termos: "compromisso consulta visita remarcar cancelar" },
   { nome: "Etapa nova no funil", onde: "Etapas do funil: criar, renomear e ordenar.", tela: "/app/settings/tenant/pipelines", termos: "coluna kanban" },
+  { nome: "Renovação de antivírus", onde: "Renovações: licenças vencidas e a vencer, com a mensagem pronta para enviar.", tela: "/app/renovacoes", termos: "licença vencimento kaspersky assinatura cobrar" },
+  { nome: "Importar planilha de licenças", onde: "Renovações: Importar planilha. As chaves de licença não são lidas.", tela: "/app/renovacoes", termos: "antivírus vendas excel" },
   // Follow-up
   { nome: "Preparar follow-up com 6 mensagens", onde: "Follow-up: botão Preparar follow-up no cartão do contato. Você confere e envia.", tela: "/app/followup-de-anuncios", termos: "sequência retomada cadência" },
   { nome: "Clientes sem resposta", onde: "Follow-up: grupo Responder agora.", tela: "/app/followup-de-anuncios", termos: "pendentes aguardando atrasados esperando" },
