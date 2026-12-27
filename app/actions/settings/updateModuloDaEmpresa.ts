@@ -13,6 +13,7 @@ import {
   empresaExiste,
 } from "@/lib/instalacao/modulos-por-empresa";
 import { MODULOS_AINDA_NAO_LIGAVEIS, modulosLigados } from "@/lib/instalacao/modulos";
+import { FUNCOES_DE_NEGOCIO, MODULOS_DE_NEGOCIO } from "@/lib/instalacao/modulos-de-negocio";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -24,12 +25,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 export type UpdateModuloDaEmpresaResult = { ok: true } | { ok: false; error: string };
 
+const DE_NEGOCIO: readonly string[] = [...MODULOS_DE_NEGOCIO, ...FUNCOES_DE_NEGOCIO];
+
 const entradaSchema = z.object({
   // `uuid()` e não `string()`: identificador de organização chega da tela, mas
   // quem chama uma Server Action é o navegador. UUID malformado = recusa nomeada,
   // nunca 500 da FK nem consulta com string arbitrária.
   organizationId: z.string().uuid(),
-  modulo: z.enum(MODULOS_POR_EMPRESA),
+  modulo: z.enum([...MODULOS_POR_EMPRESA, ...MODULOS_DE_NEGOCIO, ...FUNCOES_DE_NEGOCIO]),
   estado: z.enum(ESTADOS_DO_MODULO_NA_EMPRESA),
 });
 
@@ -104,7 +107,8 @@ export async function updateModuloDaEmpresa(
     return { ok: false, error: "write_failed" };
   }
 
-  if (estado === "ligado") {
+  // Módulo de negócio não tem teto da instalação: só existe por empresa.
+  if (estado === "ligado" && !DE_NEGOCIO.includes(modulo)) {
     const naInstalacao = await modulosLigados(db);
     if (!naInstalacao.includes(modulo)) {
       return { ok: false, error: "modulo_desligado_na_instalacao" };

@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { normalizePhoneBR } from "@/lib/channels/phone-variants";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { funcaoFechada } from "@/lib/instalacao/funcao-fechada";
 import { SITUACOES } from "@/lib/renovacoes/lista";
 import { lerData, semChave } from "@/lib/renovacoes/planilha";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -31,6 +32,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   const requestId = randomUUID();
   const auth = await requireRole("manager", { requestId, resource: "renovacoes" });
   if (!auth.ok) return auth.response;
+  const fechada = await funcaoFechada("renovacoes", auth.org.orgId, requestId);
+  if (fechada) return fechada;
   const { id } = await ctx.params;
   const lido = corpo.safeParse(await req.json().catch(() => null));
   if (!z.uuid().safeParse(id).success) return fail("not_found", "Venda não encontrada.", 404, { requestId });
@@ -73,6 +76,8 @@ export async function DELETE(_req: NextRequest, ctx: Ctx): Promise<Response> {
   const requestId = randomUUID();
   const auth = await requireRole("admin", { requestId, resource: "renovacoes" });
   if (!auth.ok) return auth.response;
+  const fechada = await funcaoFechada("renovacoes", auth.org.orgId, requestId);
+  if (fechada) return fechada;
   const { id } = await ctx.params;
   if (!z.uuid().safeParse(id).success) return fail("not_found", "Venda não encontrada.", 404, { requestId });
   const { data, error } = await createAdminClient().from("renovacoes").delete().eq("organization_id", auth.org.orgId).eq("id", id).select("id").maybeSingle();

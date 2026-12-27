@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { normalizePhoneBR } from "@/lib/channels/phone-variants";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { funcaoFechada } from "@/lib/instalacao/funcao-fechada";
 import { gravarRenovacoes } from "@/lib/renovacoes/banco";
 import { lerData, semChave } from "@/lib/renovacoes/planilha";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -43,6 +44,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const auth = await requireRole("manager", { requestId, resource: "renovacoes" });
   if (!auth.ok) return auth.response;
+  const fechada = await funcaoFechada("renovacoes", auth.org.orgId, requestId);
+  if (fechada) return fechada;
   const lido = corpo.safeParse(await req.json().catch(() => null));
   if (!lido.success) return fail("validation_failed", "Confira as vendas: nome, produto, compra e vencimento são obrigatórios.", 422, { requestId });
   try {

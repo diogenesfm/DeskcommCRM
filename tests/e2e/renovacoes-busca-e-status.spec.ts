@@ -35,6 +35,11 @@ async function inserir(tabela: string, valor: Record<string, unknown>): Promise<
   return data.id as string;
 }
 
+async function modulo(id: string, estado: "ligado" | "desligado"): Promise<void> {
+  const { error } = await db.from("organization_modules").upsert({ organization_id: org, modulo: id, estado }, { onConflict: "organization_id,modulo" });
+  if (error) throw new Error(error.message);
+}
+
 async function entrar(page: Page, quem: Pessoa): Promise<void> {
   await page.context().clearCookies();
   await page.goto("/login");
@@ -46,6 +51,7 @@ async function entrar(page: Page, quem: Pessoa): Promise<void> {
 
 test.beforeAll(async () => {
   org = await inserir("organizations", { slug: `renov-${randomUUID()}`, display_name: "Renovações", legal_name: "Renovações", onboarded_at: new Date().toISOString() });
+  await modulo("assistencia_tecnica", "ligado");
   for (const papel of ["manager", "agent"] as const) {
     const email = `renov-${papel}-${randomUUID()}@invariant.test`;
     const { data, error } = await db.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { full_name: `${papel} Teste` } });
@@ -102,6 +108,24 @@ test("o gestor importa a planilha sem as chaves e abre a conversa com o convite 
   // Preparar não envia: a conversa segue só com a mensagem do cliente.
   const { count } = await db.from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", conversa);
   expect(count).toBe(1);
+});
+
+test("com a Assistência Técnica desligada, Renovações some e o servidor recusa; religar devolve as vendas", async ({ page }) => {
+  await entrar(page, pessoas.manager);
+  await modulo("assistencia_tecnica", "desligado");
+  expect((await page.request.get("/api/v1/renovacoes")).status()).toBe(403);
+  await page.goto("/app/renovacoes");
+  await expect(page.getByRole("button", { name: "Importar planilha" })).toHaveCount(0);
+  await page.goto("/app/crm");
+  await expect(page.getByRole("link", { name: /Contatos/ }).first()).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByRole("link", { name: /Renovações/ })).toHaveCount(0);
+
+  await modulo("assistencia_tecnica", "ligado");
+  await page.reload();
+  await expect(page.getByRole("link", { name: /Renovações/ }).first()).toBeVisible({ timeout: ESPERA });
+  await page.goto("/app/renovacoes");
+  await page.getByRole("button", { name: /^Todas/ }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ana Souza" })).toBeVisible({ timeout: ESPERA });
 });
 
 test("a resposta ao status mostra a publicação", async ({ page }) => {

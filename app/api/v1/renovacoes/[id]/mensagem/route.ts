@@ -10,6 +10,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { samePhone } from "@/lib/channels/phone-variants";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { funcaoFechada } from "@/lib/instalacao/funcao-fechada";
 import { criarRascunho } from "@/lib/inbox/rascunho-sugerido";
 import { hojeEmSaoPaulo, textoDoConvite } from "@/lib/renovacoes/lista";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +26,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const requestId = randomUUID();
   const auth = await requireRole("manager", { requestId, resource: "renovacoes" });
   if (!auth.ok) return auth.response;
+  const fechada = await funcaoFechada("renovacoes", auth.org.orgId, requestId);
+  if (fechada) return fechada;
   const org = auth.org.orgId;
   const { id } = await ctx.params;
   const lido = corpo.safeParse(await req.json().catch(() => null));

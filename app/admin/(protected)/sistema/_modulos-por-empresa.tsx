@@ -21,7 +21,10 @@ import type {
   ModuloNaEmpresa,
 } from "@/lib/instalacao/modulos-por-empresa";
 
+import type { NegocioNaEmpresa } from "@/lib/instalacao/modulos-de-negocio";
+
 import { MODULOS_NA_TELA } from "./_form";
+import { ModulosDeNegocio } from "./_modulos-de-negocio";
 
 /** O valor do Select para "nenhuma empresa escolhida" — o Radix não aceita string vazia. */
 const NENHUMA = "nenhuma";
@@ -49,12 +52,14 @@ export function FormularioDeModulosPorEmpresa({
   empresas,
   empresaId,
   modulos,
+  negocio = null,
 }: {
   /** `null` = a lista não pôde ser lida; o seletor fica travado em vez de mentir. */
   empresas: readonly EmpresaDosModulos[] | null;
   empresaId: string | null;
   /** `null` = nenhuma empresa escolhida, ou a leitura dela falhou. */
   modulos: readonly ModuloNaEmpresa[] | null;
+  negocio?: readonly NegocioNaEmpresa[] | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -155,6 +160,8 @@ export function FormularioDeModulosPorEmpresa({
             {t("Não deu para ler os módulos desta empresa agora. Recarregue a página em instantes.")}
           </p>
         )}
+
+        {empresaId !== null && negocio !== null && <ModulosDeNegocio empresaId={empresaId} inicial={negocio} />}
 
         {modulos !== null && (
           <ul className="space-y-3">

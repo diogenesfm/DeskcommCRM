@@ -23,6 +23,7 @@ import type { HandlerCtx } from "@/lib/api/handlers/types";
 import { chaveDaRequisicao } from "@/lib/api/idempotency";
 import { ApiError } from "@/lib/api/types";
 import { fail, ok } from "@/lib/api/wrappers";
+import { funcaoFechada } from "@/lib/instalacao/funcao-fechada";
 
 import { gravarBloqueios, ocuparSchema } from "./_bloqueios";
 import { gravar, gravarSchema, lerCatalogo, lerMudancas, lerMudancasSchema } from "./_handler";
@@ -53,6 +54,8 @@ async function autenticar(
       recusa: fail("forbidden", "Esta rota é só para a integração. Use a tela da Agenda.", 403, { requestId }),
     };
   }
+  const fechada = await funcaoFechada("agenda_da_clinica", authz.organizationId, requestId);
+  if (fechada) return { recusa: fechada };
   return {
     authz,
     ctx: {

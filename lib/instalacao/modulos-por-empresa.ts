@@ -23,6 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ehOperante } from "@/lib/organizacao/operante";
 import { logger } from "@/lib/logger";
 
+import { resolverNegocio, type NegocioNaEmpresa } from "./modulos-de-negocio";
 import { MODULOS_POR_EMPRESA, type ModuloOpcional, type ModuloPorEmpresa } from "./modulos";
 
 /** A lista vem de `modulos.ts`: a decisão de QUEM entra na camada por empresa mora
@@ -115,7 +116,7 @@ export async function lerModulosDaEmpresa(
   db: SupabaseClient,
   organizationId: string,
   ligadosNaInstalacao: readonly ModuloOpcional[],
-): Promise<ModuloNaEmpresa[] | null> {
+): Promise<{ modulos: ModuloNaEmpresa[]; negocio: NegocioNaEmpresa[] } | null> {
   try {
     const [org, linhas] = await Promise.all([
       db.from("organizations").select("id").eq("id", organizationId).maybeSingle(),
@@ -139,7 +140,8 @@ export async function lerModulosDaEmpresa(
       });
       return null;
     }
-    return resolverModulosDaEmpresa(ligadosNaInstalacao, (linhas.data ?? []) as LinhaDaEmpresa[]);
+    const daEmpresa = (linhas.data ?? []) as LinhaDaEmpresa[];
+    return { modulos: resolverModulosDaEmpresa(ligadosNaInstalacao, daEmpresa), negocio: resolverNegocio(daEmpresa) };
   } catch (erro) {
     logger.warn("módulos por empresa: leitura falhou", {
       organization_id: organizationId,
