@@ -110,7 +110,7 @@ export const CAMPOS_ALTERAVEIS_DO_NEGOCIO: Record<
   owner_user_id: "Responsável",
   owner_agent_id: "Agente responsável",
   expected_close_date: "Data prevista de fechamento",
-  tags: "Tags",
+  tags: "Etiquetas",
   custom_fields: "Campos personalizados",
 };
 

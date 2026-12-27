@@ -229,7 +229,7 @@ const CREDENTIAL_PATH =
   /(\/api\/v1\/webhooks\/[^/?#\s]+\/|\/team\/accept-invite\/)[^/?#\s]+/g;
 
 /** Parâmetro de query (ou de fragmento) que carrega credencial: `token_hash`, `code`… */
-const CREDENTIAL_PARAM = /token|code|secret|password|otp|^sig$/i;
+const CREDENTIAL_PARAM = /token|code|secret|password|otp|^sig$|^invite$/i;
 
 /**
  * A URL carrega credencial: no path (as rotas acima) ou num parâmetro com nome de
@@ -244,8 +244,12 @@ export function urlComCredencial(input: string): boolean {
   } catch {
     return false;
   }
-  const nomes = [...url.searchParams.keys(), ...new URLSearchParams(url.hash.slice(1)).keys()];
-  return nomes.some((nome) => CREDENTIAL_PARAM.test(nome));
+  const parametros = [...url.searchParams, ...new URLSearchParams(url.hash.slice(1))];
+  // O VALOR também conta: `/login?next=/team/accept-invite/<token>` leva o convite
+  // codificado, que a busca no texto cru acima não enxerga.
+  return parametros.some(
+    ([nome, valor]) => CREDENTIAL_PARAM.test(nome) || valor.search(CREDENTIAL_PATH) >= 0,
+  );
 }
 
 /**

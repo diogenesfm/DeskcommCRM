@@ -54,6 +54,15 @@ vi.mock("@/lib/audit", async (orig) => ({
   audit: vi.fn(async () => undefined),
 }));
 
+const aplicarConvite = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/aplicar-convite", () => ({ aplicarConvite }));
+
+/** A linha de `team_invites` que o convite do e-mail consulta antes de criar a conta. */
+function linhaDoConvite(linha: { revoked_at: string | null } | null) {
+  const consulta = { select: () => consulta, eq: () => consulta, maybeSingle: async () => ({ data: linha, error: null }) };
+  admin.from.mockReturnValue(consulta);
+}
+
 const signUpDoProvedor = vi.fn();
 
 /** Um e-mail novo por caso: o teto de `signup` é por IP e por janela. */
@@ -312,6 +321,9 @@ describe("signUp — instalação que só aceita convidados", () => {
  */
 describe("signUp — convite com o cadastro público do GoTrue fechado (#1653)", () => {
   const resend = vi.fn();
+  const entrar = vi.fn();
+  /** Quem está logado no navegador que abriu o convite: em geral, ninguém. */
+  const sessao: { usuario: object | null; acompanhamento: object | null } = { usuario: null, acompanhamento: null };
 
   function goTrueCom(disableSignup: boolean) {
     vi.stubGlobal(
@@ -320,10 +332,11 @@ describe("signUp — convite com o cadastro público do GoTrue fechado (#1653)",
     );
   }
 
-  async function conviteValido() {
+  async function conviteValido(extra: { entrega?: "email" } = {}) {
     const { signInviteToken, INVITE_TTL_SECONDS } = await import("@/lib/auth/invite-token");
     const dados = entrada();
     const token = signInviteToken({
+      ...extra,
       invite_id: "00000000-0000-4000-8000-000000000004",
       email: dados.email,
       organization_id: "00000000-0000-4000-8000-000000000001",
@@ -347,11 +360,16 @@ describe("signUp — convite com o cadastro público do GoTrue fechado (#1653)",
     admin.createUser.mockReset();
     admin.deleteUser.mockReset();
     resend.mockReset();
+    entrar.mockReset();
+    sessao.usuario = null;
+    sessao.acompanhamento = null;
+    aplicarConvite.mockReset();
     vi.mocked(headers).mockResolvedValue({
       get: (k: string) => (k === "x-forwarded-for" ? `192.0.2.${(n % 250) + 1}` : null),
     } as never);
     vi.mocked(createClient).mockResolvedValue({
-      auth: { signUp: signUpDoProvedor, resend },
+      auth: { signUp: signUpDoProvedor, resend, signInWithPassword: entrar, getUser: async () => ({ data: { user: sessao.usuario } }) },
+      rpc: async () => ({ data: sessao.acompanhamento, error: null }),
     } as never);
     vi.mocked(modoDeCadastro).mockResolvedValue("so_convite");
   });
@@ -382,6 +400,99 @@ describe("signUp — convite com o cadastro público do GoTrue fechado (#1653)",
     // O caminho que o GoTrue recusa quando `disable_signup` está ligado não é
     // nem chamado — quem cria a conta é o client admin.
     expect(signUpDoProvedor).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "⭐ convite aberto pelo e-mail (disable_signup=%s): entra direto, sem confirmar de novo",
+    async (fechado) => {
+      goTrueCom(fechado);
+      linhaDoConvite({ revoked_at: null });
+      aplicarConvite.mockResolvedValue({ ok: true, membershipId: "m-1", mudou: true });
+      admin.createUser.mockResolvedValue({ data: { user: { id: "u-11" } }, error: null });
+      entrar.mockResolvedValue({ data: { session: { access_token: "t" } }, error: null });
+      const { token, entrada: corpo } = await conviteValido({ entrega: "email" });
+
+      const { signUp } = await import("./signUp");
+      expect(await signUp(corpo, token)).toEqual({ ok: true, sessao_ativa: true, convite_aceito: true });
+      // O vínculo nasce aqui: ninguém depende de achar o botão "Aceitar convite".
+      expect(aplicarConvite).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "u-11", payload: expect.objectContaining({ email: corpo.email }) }),
+      );
+      expect(admin.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ email: corpo.email, email_confirm: true }),
+      );
+      expect(resend).not.toHaveBeenCalled();
+      expect(signUpDoProvedor).not.toHaveBeenCalled();
+    },
+  );
+
+  it("⭐ marcar `entrega` à mão quebra a assinatura: o link copiado não se promove a link do e-mail", async () => {
+    goTrueCom(true);
+    const { token, entrada: corpo } = await conviteValido();
+    const [parte, assinatura] = token.split(".") as [string, string];
+    const dados = JSON.parse(Buffer.from(parte, "base64url").toString("utf8")) as object;
+    const forjado = `${Buffer.from(JSON.stringify({ ...dados, entrega: "email" })).toString("base64url")}.${assinatura}`;
+
+    const { signUp } = await import("./signUp");
+    expect(await signUp(corpo, forjado)).toMatchObject({ ok: false, error: "validation_error" });
+    expect(admin.createUser).not.toHaveBeenCalled();
+  });
+
+  it("⭐ convite revogado: o link do e-mail não cria conta nenhuma", async () => {
+    goTrueCom(false);
+    linhaDoConvite({ revoked_at: "2026-12-24T00:00:00Z" });
+    const { token, entrada: corpo } = await conviteValido({ entrega: "email" });
+
+    const { signUp } = await import("./signUp");
+    expect(await signUp(corpo, token)).toEqual({
+      ok: false,
+      error: "validation_error",
+      details: { invite: ["convite_invalido"] },
+    });
+    expect(admin.createUser).not.toHaveBeenCalled();
+    expect(signUpDoProvedor).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["recusa", () => aplicarConvite.mockResolvedValue({ ok: false, motivo: "limite_do_plano" })],
+    ["exceção", () => aplicarConvite.mockRejectedValue(new Error("banco fora"))],
+  ])("o aceite falhou (%s): a conta vale e a tela de aceite explica", async (_nome, falhar) => {
+    goTrueCom(false);
+    linhaDoConvite(null);
+    falhar();
+    admin.createUser.mockResolvedValue({ data: { user: { id: "u-12" } }, error: null });
+    entrar.mockResolvedValue({ data: { session: { access_token: "t" } }, error: null });
+    const { token, entrada: corpo } = await conviteValido({ entrega: "email" });
+
+    const { signUp } = await import("./signUp");
+    expect(await signUp(corpo, token)).toEqual({ ok: true, sessao_ativa: true, convite_aceito: false });
+  });
+
+  it("em acompanhamento administrativo: não cria conta nem vínculo", async () => {
+    goTrueCom(false);
+    linhaDoConvite({ revoked_at: null });
+    const id = "00000000-0000-4000-8000-000000000009";
+    sessao.usuario = { id };
+    sessao.acompanhamento = {
+      id, organization_id: id, actor_user_id: id, auth_session_id: id, previous_organization_id: null,
+      expires_at: "2099-01-01T00:00:00Z", name: "Empresa", locale: null, access_mode: "full", status: "active",
+    };
+    const { token, entrada: corpo } = await conviteValido({ entrega: "email" });
+
+    const { signUp } = await import("./signUp");
+    expect(await signUp(corpo, token)).toEqual({ ok: false, error: "signup_failed" });
+    expect(admin.createUser).not.toHaveBeenCalled();
+    expect(aplicarConvite).not.toHaveBeenCalled();
+  });
+
+  it("link do e-mail não vale para OUTRO endereço", async () => {
+    goTrueCom(true);
+    const { token, entrada: corpo } = await conviteValido({ entrega: "email" });
+
+    const { signUp } = await import("./signUp");
+    const res = await signUp({ ...corpo, email: "outra-pessoa@exemplo.test" }, token);
+    expect(res).toMatchObject({ ok: false, error: "validation_error" });
+    expect(admin.createUser).not.toHaveBeenCalled();
   });
 
   it("CONTROLE — GoTrue aberto: o convite continua no signUp de sempre", async () => {

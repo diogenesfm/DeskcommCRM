@@ -30,6 +30,8 @@ const CHAMADORES: Record<string, string> = {
   "app/api/v1/messages/route.ts": "rota de API: o ApiError 403 org_suspended vira a resposta JSON de quem chamou",
   "app/api/v1/messages/[id]/retry/route.ts":
     "rota de API: requireRole já recusa a org parada; se a suspensão chegar no meio, o ApiError devolve a linha ao estado lido e vira a resposta JSON",
+  "app/api/v1/followup-de-anuncios/sequencias/mensagens/[id]/route.ts":
+    "rota de API: o ApiError 403 org_suspended devolve a mensagem a pendente e vira a resposta JSON; nada fica gravado como enviado",
   "app/api/v1/proposals/[id]/send/route.ts":
     "o catch devolve a proposta a rascunho; nada fica gravado como enviado, e a pessoa reenvia depois",
   "lib/ai/handoff/aviso-ao-lead.ts": "devolve avisado:false; é aviso de um instante, sem fila nem estado que sobreviva",

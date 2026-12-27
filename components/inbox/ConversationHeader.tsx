@@ -40,6 +40,7 @@ import {
 } from "@/hooks/contacts/usePersonalContact";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { AcoesExtrasDaConversa, SeloDaAssinaturaTemporaria } from "@/components/inbox/AcoesExtrasDaConversa";
+import { ConfirmarBloqueio } from "@/components/inbox/ConfirmarBloqueio";
 import { SoComQueryClient } from "@/components/inbox/SoComQueryClient";
 import {
   useArchiveConversation,
@@ -168,6 +169,7 @@ export function ConversationHeader({
    */
   const [devolverAoFechar, setDevolverAoFechar] = useState(true);
   const [confirmArquivarOpen, setConfirmArquivarOpen] = useState(false);
+  const [confirmBloqueioOpen, setConfirmBloqueioOpen] = useState(false);
   const [confirmPessoalOpen, setConfirmPessoalOpen] = useState(false);
   // O diálogo do convite é do CABEÇALHO, não do item do menu (#3003): um
   // `dialog` modal dentro de um `menu` modal deixa a página inteira aria-hidden
@@ -306,6 +308,12 @@ export function ConversationHeader({
     automaticoDaConversa: conversation.automatico_da_conversa ?? undefined,
   };
   const { comando, automaticoAtivo, travaVigente, motivo } = comandoDaConversa(fatosDoComando);
+  const rotuloDoMotivo =
+    motivo === null
+      ? ""
+      : motivo === "contato_descadastrado" && conversation.contacts?.blocked_reason === "manual"
+        ? t("Número bloqueado pela equipe")
+        : t(ROTULO_DO_MOTIVO[motivo]);
   /**
    * O QUE "LIBERAR" FAZ DEPENDE DO ESTADO, e a guia do botão (#3003) não pode
    * prometer o automático de volta quando ele não volta.
@@ -942,6 +950,7 @@ export function ConversationHeader({
               conversation={conversation}
               podeMarcarGestao={activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager}
               onMarcadaComoNaoLida={() => onAbrirConversa?.(null)}
+              onPedirBloqueio={() => setConfirmBloqueioOpen(true)}
             />
             </SoComQueryClient>
           </DropdownMenuContent>
@@ -954,8 +963,8 @@ export function ConversationHeader({
             `escalacao-ciclo.spec.ts` o clica. */}
         {motivo !== null && (
           <Badge variant="outline" className="h-4 w-fit max-w-full truncate px-1.5 text-[10px]"
-            title={t(ROTULO_DO_MOTIVO[motivo])} data-testid="badge-atendimento-humano">
-            {t(ROTULO_DO_MOTIVO[motivo])}
+            title={rotuloDoMotivo} data-testid="badge-atendimento-humano">
+            {rotuloDoMotivo}
           </Badge>
         )}
         {/* O modo ligado é informação, e informação dentro de um menu deixa de ser
@@ -1140,6 +1149,9 @@ export function ConversationHeader({
       {/* A confirmação diz o que ACONTECE ao marcar: a conversa fecha e sai do
           atendente, e o contato fica inutilizado para envio — sem apagar nada.
           Desmarcar é direto no botão porque só relista o que já está lá. */}
+      <SoComQueryClient>
+        <ConfirmarBloqueio conversaId={conversation.id} aberto={confirmBloqueioOpen} onAberto={setConfirmBloqueioOpen} />
+      </SoComQueryClient>
       <AlertDialog open={confirmPessoalOpen} onOpenChange={setConfirmPessoalOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

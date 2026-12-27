@@ -305,15 +305,15 @@ test.describe("atender pelo celular", () => {
     await page.getByRole("button", { name: "Ficha", exact: true }).tap();
     const ficha = page.getByRole("dialog");
     await expect(ficha.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible({ timeout: 20_000 });
-    await ficha.getByRole("button", { name: "Tags do contato", exact: true }).tap();
-    await expect(ficha.getByPlaceholder("Nova tag…").first()).toBeVisible();
+    await ficha.getByRole("button", { name: "Etiquetas do contato", exact: true }).tap();
+    await expect(ficha.getByPlaceholder("Nova etiqueta…").first()).toBeVisible();
 
     const alvos = [
-      { nome: "Tags do contato", local: ficha.getByRole("button", { name: "Tags do contato", exact: true }), largura: false },
+      { nome: "Etiquetas do contato", local: ficha.getByRole("button", { name: "Etiquetas do contato", exact: true }), largura: false },
       { nome: "Novo negócio", local: ficha.getByRole("button", { name: "Novo negócio", exact: true }), largura: false },
       { nome: "Ver contato", local: ficha.getByRole("link", { name: "Ver contato" }), largura: false },
-      { nome: "Adicionar tag", local: ficha.getByRole("button", { name: "Adicionar tag", exact: true }), largura: true },
-      { nome: "Nova tag…", local: ficha.getByPlaceholder("Nova tag…"), largura: false },
+      { nome: "Adicionar etiqueta", local: ficha.getByRole("button", { name: "Adicionar etiqueta", exact: true }), largura: true },
+      { nome: "Nova etiqueta…", local: ficha.getByPlaceholder("Nova etiqueta…"), largura: false },
     ];
     const pequenos: string[] = [];
     for (const alvo of alvos) {
@@ -496,7 +496,7 @@ test.describe("atender pelo celular", () => {
     // A busca nas mensagens só existe aberta: abre antes de varrer, senão o
     // campo dela passaria sem medida.
     await page.getByRole("button", { name: "Buscar nesta conversa", exact: true }).tap();
-    await expect(page.getByLabel("Buscar nas mensagens carregadas")).toBeVisible();
+    await expect(page.getByLabel("Buscar em toda a conversa")).toBeVisible();
     // Só o que está DENTRO da camada da conversa: a lista e a barra de cima
     // ficam por baixo dela (invisíveis ou cobertas) e não são alcançáveis.
     const campos = await fio(page).evaluate((fioEl) => {
@@ -518,7 +518,7 @@ test.describe("atender pelo celular", () => {
     });
     // A varredura enxergou os dois campos que se toca no dia a dia.
     expect(campos.map((c) => c.campo)).toEqual(
-      expect.arrayContaining(["Mensagem", "Buscar nas mensagens carregadas"]),
+      expect.arrayContaining(["Mensagem", "Buscar em toda a conversa"]),
     );
     expect(campos.filter((c) => c.px < 16), "campo com menos de 16px amplia a página no iPhone").toEqual([]);
   });

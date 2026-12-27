@@ -16,6 +16,9 @@ vi.mock("@/hooks/inbox/useAlterarMensagem", () => ({ useAlterarMensagem: () => (
 vi.mock("@/hooks/ai/useDebugToggle", () => ({ useDebugToggle: () => ({ enabled: false }) }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({ useActiveOrg: () => ({ role: "agent" }), useUser: () => ({ id: "u-1" }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
+vi.mock("@/hooks/inbox/useMensagensFavoritas", () => ({
+  useMensagensFavoritas: () => ({ itens: [], alternar: vi.fn() }),
+}));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 vi.mock("@/components/inbox/MessageBubble", () => ({ MessageBubble: ({ message }: { message: Message }) => <div>{message.body}</div> }));
 vi.mock("@/components/inbox/NoteCard", () => ({ NoteCard: () => null }));

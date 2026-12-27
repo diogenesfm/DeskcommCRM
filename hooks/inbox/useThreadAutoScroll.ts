@@ -113,6 +113,9 @@ export function useThreadAutoScroll(position: ThreadPosition, soNaCaixa = false)
     if (searching && !(newMessage && lastMessageIsOwn)) {
       interruptScroll();
       following.current = false;
+      // Conversa aberta já na busca: a posição é a do resultado. Sem isto, fechar
+      // a busca contava como a primeira abertura e levava ao fim.
+      anchored.current = true;
       if (newMessage) setHasNewMessages(true);
       return;
     }

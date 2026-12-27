@@ -45,8 +45,8 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // caminhos que emitem (recusa da plataforma e pré-voo), sem prometer que a
   // causa é sempre a mesma.
   "message.failed": "Quando uma mensagem não for entregue",
-  "lead.tag_added": "Quando um lead ganhar uma tag",
-  "contact.tag_added": "Quando um contato ganhar uma tag",
+  "lead.tag_added": "Quando um lead ganhar uma etiqueta",
+  "contact.tag_added": "Quando um contato ganhar uma etiqueta",
   // #2812 — a frase diz a TRANSIÇÃO (ficha que estava SEM número recebe um), e
   // não "contato atualizado": o que interessa a quem monta a regra é o fato
   // novo, e "atualizado" aconteceria em toda edição de ficha.
@@ -90,8 +90,8 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   // monta a regra escolhe. "E-mail" e não "correo": o rótulo é o do produto.
   send_email: "Enviar e-mail",
   send_ai_message: "Mensagem escrita pela IA",
-  add_tag: "Adicionar tag",
-  remove_tag: "Tirar tag",
+  add_tag: "Adicionar etiqueta",
+  remove_tag: "Tirar etiqueta",
   assign_owner: "Atribuir a um atendente",
   call_webhook: "Avisar outro sistema (webhook)",
   start_message_flow: "Iniciar fluxo de mensagem",

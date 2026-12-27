@@ -86,7 +86,7 @@ test.describe("Lote 12 — #955 o vocabulário de etiquetas", () => {
     await link.click();
     await page.waitForURL(/\/app\/settings\/tags/);
 
-    await expect(page.getByRole("heading", { name: "Tags", level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Etiquetas", level: 1 })).toBeVisible({ timeout: 30_000 });
     const linha = page.getByRole("row", { name: new RegExp(TAG_A) });
     await expect(linha).toBeVisible({ timeout: 30_000 });
     const celulas = await linha.locator("td").allInnerTexts();
@@ -157,7 +157,7 @@ test.describe("Lote 12 — #955 o vocabulário de etiquetas", () => {
       const contato = (numero: number) => page.getByRole("row", { name: new RegExp("Tagueado " + SUFIXO + " " + numero + "\\b") });
       // O controle sem etiqueta precisa existir ANTES e sumir DEPOIS do filtro.
       for (const numero of [1, 2, 3]) await expect(contato(numero)).toBeVisible();
-      await page.getByRole("button", { name: "Tag: todas", exact: true }).click();
+      await page.getByRole("button", { name: "Etiqueta: todas", exact: true }).click();
       const [filtro] = await Promise.all([
         page.waitForResponse((resposta) => {
           const url = new URL(resposta.url());

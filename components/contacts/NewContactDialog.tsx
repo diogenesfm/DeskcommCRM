@@ -368,7 +368,7 @@ export function NewContactDialog({
                 que a ficha deixou na #2732 e o funil na #2979. Aqui o mesmo
                 seletor da ficha: sugere o que já existe, reusa a grafia gravada
                 e colore com o tom do vocabulário. */}
-            <Label htmlFor="new-tags">{t("Tags")}</Label>
+            <Label htmlFor="new-tags">{t("Etiquetas")}</Label>
             <EtiquetasDoContato
               inputId="new-tags"
               value={tags}

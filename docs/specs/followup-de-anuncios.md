@@ -4,7 +4,7 @@ Pedido do dono em 02/12/2026: ter no CRM uma versão do acompanhamento que a ag�
 
 Destino: **núcleo**. Se nenhuma organização configurar nada, a tela só lê conversas e contatos que já existem. A leitura automática só grava a situação do contato e não mexe no funil enquanto `mover_no_funil` estiver desligado. A auditoria fica desligada de fábrica.
 
-## 1. Tela "Follow-up" (`/app/followup-de-anuncios`, gestor e admin)
+## 1. Tela "Follow-up" (`/app/followup-de-anuncios`)
 
 ### Aba Follow-up
 Conversas 1:1 com mensagem nos últimos `dias_para_sair` dias (15 por padrão). Ficam de fora: grupos, contatos pessoais, bloqueados e anonimizados, contato com situação final (Agendou, Fechou, Não fechou ou Só pediu informação) e contato com negócio ganho.
@@ -35,7 +35,7 @@ O filtro padrão mostra só quem veio de anúncio ou do site. "Todos" inclui que
 - "Copiar sugestão";
 - mudar a situação.
 
-Nada é enviado sozinho.
+Nada é enviado sozinho. O filtro por responsável, a lista do atendente e a sequência de mensagens estão em `followup-com-sequencia.md`.
 
 ### Aba Situações
 Mostra as colunas Em andamento, Orçamento enviado, Agendou, Fechou, Não fechou e Só pediu informação, com o período (30 ou 90 dias, ou um intervalo) e o canal.

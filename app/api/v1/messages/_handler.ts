@@ -771,7 +771,7 @@ export async function sendMessageHandler(
       "forbidden",
       undefined,
       ctx.requestId,
-      traduzir("Contato bloqueou o atendimento.", ctx.idioma ?? "pt-BR"),
+      traduzir("Contato bloqueado para mensagens.", ctx.idioma ?? "pt-BR"),
     );
   }
 

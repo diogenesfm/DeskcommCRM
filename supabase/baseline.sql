@@ -88405,6 +88405,190 @@ begin
 end $f$;
 revoke execute on function public.fn_revogar_tokens_de_quem_saiu() from public, anon, authenticated, service_role;
 
+-- ---- busca em todas as mensagens (migration 9649) ----
+create index if not exists idx_messages_corpo_sem_acento_trgm
+  on public.messages using gin (lower(public.f_unaccent(body)) public.gin_trgm_ops)
+  where body is not null;
+
+create or replace function public.fn_mensagens_da_busca(
+  p_org uuid,
+  -- A maior palavra, já em padrão de LIKE: é ela que usa o índice (`like all` não usa).
+  p_principal text,
+  -- Todas as palavras, em padrão de LIKE.
+  p_padroes text[],
+  p_conversa uuid default null,
+  -- As conexões em que procurar; null = sem esse corte (busca dentro de uma conversa).
+  p_canais uuid[] default null,
+  p_antes timestamptz default null,
+  p_antes_id uuid default null,
+  p_limite integer default 100
+) returns table (message_id uuid, sent_at timestamptz)
+language plpgsql stable
+set search_path = ''
+-- Cada chamada planeja com os valores dela: a busca em uma conversa anda pelo
+-- índice da conversa, e a geral pelo de trigrama. Um plano genérico não escolhe.
+set plan_cache_mode = 'force_custom_plan'
+as $$
+begin
+  return query
+  select m.id, m.sent_at
+    from public.messages m
+   where m.organization_id = p_org
+     and m.body is not null
+     and lower(public.f_unaccent(m.body)) like p_principal
+     and lower(public.f_unaccent(m.body)) like all (p_padroes)
+     and (p_conversa is null or m.conversation_id = p_conversa)
+     and (p_canais is null or m.channel_session_id = any (p_canais))
+     and m.revoked_at is null
+     and m.type <> 'reaction'
+     and m.metadata->>'crm_hidden_at' is null
+     and (p_antes is null or (m.sent_at, m.id) < (p_antes, p_antes_id))
+   order by m.sent_at desc, m.id desc
+   limit greatest(1, least(coalesce(p_limite, 100), 200));
+end;
+$$;
+
+revoke execute on function public.fn_mensagens_da_busca(uuid, text, text[], uuid, uuid[], timestamptz, uuid, integer) from public, anon, authenticated;
+grant execute on function public.fn_mensagens_da_busca(uuid, text, text[], uuid, uuid[], timestamptz, uuid, integer) to service_role;
+
+-- ---- favoritar mensagem e bloquear número: funções (migration 9650) ----
+-- O bloqueio manual leva o contato para o Spam e lembra a categoria de antes. No
+-- banco, e não na rota: vale para todo caminho que desbloqueia ou muda a categoria.
+create or replace function public.fn_contato_bloqueio_manual()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if not new.is_blocked then
+    if new.blocked_from_type is not null then
+      -- Trocar a categoria no mesmo comando vence a lembrada.
+      if new.contact_type is not distinct from old.contact_type then
+        new.contact_type := new.blocked_from_type;
+      end if;
+      new.blocked_from_type := null;
+    end if;
+  elsif new.blocked_reason = 'manual' and not old.is_blocked then
+    new.blocked_from_type := new.contact_type;
+    new.contact_type := 'spam';
+  elsif new.blocked_from_type is not null
+    and new.contact_type is distinct from old.contact_type then
+    -- Categoria escolhida durante o bloqueio: vale quando desbloquear.
+    new.blocked_from_type := new.contact_type;
+    new.contact_type := 'spam';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.fn_contato_bloqueio_manual() from public, anon, authenticated;
+
+-- A função da 0681, com uma diferença: mensagem de número bloqueado pela equipe
+-- não conta como não lida nem abre espera.
+create or replace function public.fn_mark_conversation_message(p_conv uuid,p_direction text,p_preview text,p_at timestamptz)
+returns void language plpgsql security definer set search_path=public as $$
+declare c public.conversations; pre_contact uuid; v_bloqueado boolean;
+begin
+ select * into c from public.conversations where id=p_conv;
+ if not found then return; end if;
+ pre_contact:=c.contact_id;
+ perform public.fn_service_lock(c.organization_id,c.contact_id);
+ -- ORDEM UNICA (issue #2884): o CONTATO antes da CONVERSA. O gatilho do
+ -- contato (trg_contato_atualiza_trava_nas_conversas, 0645) e AFTER UPDATE:
+ -- ele trava o contato no proprio UPDATE e so entao toca as conversas. Travar
+ -- a conversa antes do contato (a forma da 0267) fechava o ciclo AB-BA com a
+ -- passagem para humano e derrubava uma das transacoes com 40P01. Travar o
+ -- contato aqui, no mesmo modo `for no key update` que o UPDATE do gatilho
+ -- usa, poe as duas no MESMO sentido.
+ select is_blocked and blocked_reason='manual' into v_bloqueado from public.contacts
+   where id=pre_contact and organization_id=c.organization_id
+   for no key update;
+ select * into c from public.conversations where id=p_conv for no key update;
+ if c.contact_id is distinct from pre_contact then raise exception 'service_contact_changed' using errcode='40001'; end if;
+ if p_direction='inbound' and p_at<=c.service_closed_at then return; end if;
+ update public.conversations set
+  last_message_at=greatest(last_message_at,p_at),
+  last_message_preview=case when last_message_at is null or p_at>=last_message_at then p_preview else last_message_preview end,
+  last_inbound_at=case when p_direction='inbound' then greatest(last_inbound_at,p_at) else last_inbound_at end,
+  last_outbound_at=case when p_direction='outbound' then greatest(last_outbound_at,p_at) else last_outbound_at end,
+  -- Bloqueado pela equipe (9650): a mensagem fica gravada, mas não conta como
+  -- não lida nem abre espera.
+  unread_count_for_assignee=case when p_direction='inbound' and v_bloqueado then unread_count_for_assignee when p_direction='inbound' then unread_count_for_assignee+1 when p_direction='outbound' then 0 else unread_count_for_assignee end,
+  -- A régua da Fila (issue #990). Os três ramos do inbound, na ordem:
+  --   1. mensagem ATRASADA (escrita antes da última resposta) — já respondida,
+  --      não é espera: mantém o que havia;
+  --   2. a espera guardada é de uma mensagem SEM RESPOSTA deste atendimento —
+  --      o cliente insistiu: fica o começo da espera, o mais ANTIGO dos dois;
+  --   3. não havia espera (tudo respondido) ou ela é de um atendimento já
+  --      encerrado: a espera de agora começa nesta mensagem.
+  -- E o outbound: resposta anterior à espera guardada não a responde (fora de
+  -- ordem, mantém); qualquer outra responde tudo até aqui, e a coluna volta ao
+  -- last_inbound_at — "não há mensagem sem resposta".
+  awaiting_since=case
+    when p_direction='inbound' and v_bloqueado then c.awaiting_since
+    when p_direction='inbound' then
+      case
+        when p_at<=coalesce(c.last_outbound_at,'-infinity'::timestamptz) then
+          coalesce(c.awaiting_since,greatest(coalesce(c.last_inbound_at,'-infinity'::timestamptz),p_at))
+        when c.awaiting_since>coalesce(c.last_outbound_at,'-infinity'::timestamptz)
+         and c.awaiting_since>coalesce(c.service_closed_at,'-infinity'::timestamptz) then
+          least(c.awaiting_since,p_at)
+        else p_at
+      end
+    else
+      case
+        when c.awaiting_since is not null and p_at<c.awaiting_since then c.awaiting_since
+        else c.last_inbound_at
+      end
+  end
+ where id=p_conv and organization_id=c.organization_id;
+ update public.contacts set last_activity_at=greatest(last_activity_at,p_at)
+ where id=c.contact_id and organization_id=c.organization_id;
+end; $$;
+revoke execute on function public.fn_mark_conversation_message(uuid,text,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.fn_mark_conversation_message(uuid,text,text,timestamptz) to service_role;
+
+-- A função da 0397, com o motivo certo quando quem bloqueou foi a equipe.
+create or replace function public.fn_contato_encerra_roteiro_com_humano_ou_opt_out()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_motivo text;
+begin
+  if new.is_blocked = true and coalesce(old.is_blocked, false) = false then
+    v_motivo := case when new.blocked_reason = 'manual' then 'bloqueado_pela_equipe' else 'opt_out' end;
+  elsif new.force_human = true and coalesce(old.force_human, false) = false then
+    v_motivo := 'humano_assumiu';
+  else
+    return new;
+  end if;
+
+  with encerrados as (
+    update public.followup_enrollments
+       set status = 'cancelled',
+           cancel_reason = case v_motivo when 'opt_out' then 'Contato pediu para parar (opt-out)'
+                                         when 'bloqueado_pela_equipe' then 'Número bloqueado pela equipe'
+                                         else 'Humano assumiu o atendimento' end,
+           completed_at = now(),
+           updated_at = now()
+     where organization_id = new.organization_id
+       and contact_id = new.id
+       and status = 'coletando'
+    returning id, organization_id, current_node_id
+  )
+  insert into public.followup_enrollment_events
+    (organization_id, enrollment_id, node_id, event_type, payload, idempotency_key)
+  select organization_id, id, current_node_id, 'roteiro_cancelado',
+         jsonb_build_object('motivo', v_motivo), 'roteiro_cancelado:' || v_motivo
+    from encerrados
+  on conflict do nothing;
+  return new;
+end
+$$;
+revoke all on function public.fn_contato_encerra_roteiro_com_humano_ou_opt_out() from public, anon, authenticated;
+
 -- ---- saldo dos provedores de IA (migration 9647) ----
 create table if not exists public.saldos_de_provedor_de_ia (
   id                    uuid primary key default gen_random_uuid(),
@@ -88824,6 +89008,178 @@ as $$
 $$;
 revoke execute on function public.fn_registrar_contatos_conhecidos(uuid, text[], text) from public, anon, authenticated;
 grant execute on function public.fn_registrar_contatos_conhecidos(uuid, text[], text) to service_role;
+
+/*
+  Quem espera resposta agora: conversa 1:1 aberta cuja última fala é do cliente.
+  A mesma régua de fala de `fn_desempenho_do_atendimento` (automação, sistema,
+  reação e envio que falhou não respondem ninguém). `chegou` é a primeira
+  mensagem depois da última resposta; `textos` traz as últimas 20, cortadas, só
+  para o servidor reconhecer o "ok, obrigado". Quem é da equipe não é cliente.
+*/
+create or replace function public.fn_esperas_abertas(p_org uuid, p_desde timestamptz)
+returns table (
+  conversation_id uuid,
+  contact_id uuid,
+  channel_session_id uuid,
+  responsavel uuid,
+  nome text,
+  display_name text,
+  chegou timestamptz,
+  textos jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select c.id, ct.id, c.channel_session_id, c.assigned_to_user_id, ct.name, ct.display_name, f.chegou, f.textos
+    from public.conversations c
+    join public.contacts ct on ct.id = c.contact_id and ct.organization_id = c.organization_id
+    cross join lateral (
+      select max(m.sent_at) as em
+        from public.messages m
+       where m.conversation_id = c.id
+         and m.direction = 'outbound'
+         and m.sent_via in ('user', 'crm', 'external_device', 'ai')
+         and m.status <> 'failed'
+         and m.type not in ('reaction', 'system')
+    ) u
+    cross join lateral (
+      select min(r.sent_at) as chegou,
+             jsonb_agg(jsonb_build_object('tipo', r.type, 'texto', left(r.body, 120)) order by r.sent_at)
+               filter (where r.ordem <= 20) as textos
+        from (
+          select m.sent_at, m.type, m.body, row_number() over (order by m.sent_at desc) as ordem
+            from public.messages m
+           where m.conversation_id = c.id
+             and m.direction = 'inbound'
+             and m.type not in ('reaction', 'system')
+             and m.sent_at > coalesce(u.em, '-infinity'::timestamptz)
+        ) r
+    ) f
+   where c.organization_id = p_org
+     and not c.is_group
+     and c.status not in ('resolved', 'closed', 'archived')
+     and c.last_inbound_at >= p_desde
+     and (c.snooze_until is null or c.snooze_until <= now())
+     and not ct.is_personal and not ct.is_blocked and not ct.is_anonymized
+     and ct.contact_type = 'cliente'
+     and f.chegou >= p_desde
+     and not exists (
+       select 1 from public.equipe_avisos e
+        where e.organization_id = p_org
+          and e.arquivado_em is null
+          and (e.contact_id = ct.id or e.telefone = ct.phone_number)
+     );
+$$;
+revoke execute on function public.fn_esperas_abertas(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_esperas_abertas(uuid, timestamptz) to service_role;
+
+/*
+  Cancela as sequências que perderam o motivo. Chamada pelo cron (todas da
+  organização), ao abrir a lista e logo antes de cada envio (uma conversa).
+  Devolve quantas encerrou.
+*/
+create or replace function public.fn_encerrar_followups(p_org uuid, p_conversa uuid default null)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_total integer;
+begin
+  with motivos as (
+    select s.id,
+           case
+             when ct.is_anonymized or ct.is_blocked or ct.is_personal then 'contato_bloqueado'
+             when c.last_inbound_at > s.created_at then 'cliente_respondeu'
+             when st.situacao = 'fechou'
+               or exists (select 1 from public.crm_leads l
+                           where l.organization_id = s.organization_id and l.contact_id = s.contact_id
+                             and l.status = 'won' and l.closed_at >= s.created_at) then 'venda'
+             when st.situacao = 'agendou'
+               or exists (select 1 from public.calendar_appointments a
+                           where a.organization_id = s.organization_id and a.contact_id = s.contact_id
+                             and a.cancelled_at is null and a.created_at >= s.created_at) then 'agendou'
+             when st.situacao in ('nao_fechou', 'so_informacao') then 'encerrado'
+             when exists (select 1 from public.followup_enrollments e
+                           where e.organization_id = s.organization_id and e.contact_id = s.contact_id
+                             and e.status in ('active', 'waiting_reply', 'paused_handoff')) then 'fluxo_automatico'
+           end as motivo
+      from public.followup_sequencias s
+      join public.conversations c on c.id = s.conversation_id
+      join public.contacts ct on ct.id = s.contact_id
+      left join public.situacoes_dos_contatos st
+        on st.organization_id = s.organization_id and st.contact_id = s.contact_id
+     where s.organization_id = p_org
+       and s.status = 'ativa'
+       and (p_conversa is null or s.conversation_id = p_conversa)
+  ), encerradas as (
+    update public.followup_sequencias s
+       set status = 'cancelada', motivo = m.motivo, encerrada_em = now()
+      from motivos m
+     where s.id = m.id and m.motivo is not null and s.status = 'ativa'
+    returning s.id
+  ), mensagens as (
+    update public.followup_sequencia_mensagens g
+       set status = 'cancelada', updated_at = now()
+      from encerradas e
+     where g.sequencia_id = e.id and g.status = 'pendente'
+    returning g.id
+  )
+  select count(*)::integer into v_total from encerradas;
+  return v_total;
+end
+$$;
+revoke all on function public.fn_encerrar_followups(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_encerrar_followups(uuid, uuid) to service_role;
+
+-- LGPD: anonimizar o contato apaga os textos escritos para ele e cancela o que falta.
+create or replace function public.fn_followup_sequencias_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.followup_sequencia_mensagens
+     set texto = '[redigido]',
+         status = case when status in ('pendente', 'enviando') then 'cancelada' else status end,
+         updated_at = now()
+   where organization_id = new.organization_id
+     and contact_id = new.id;
+  update public.followup_sequencias
+     set status = 'cancelada', motivo = 'contato_anonimizado', encerrada_em = now()
+   where organization_id = new.organization_id
+     and contact_id = new.id
+     and status = 'ativa';
+  return new;
+end$$;
+revoke all on function public.fn_followup_sequencias_contato_anonimizado() from public, anon, authenticated;
+
+/*
+  Anonimizar o contato enquanto a IA escreve: sem esta trava, os textos entrariam
+  depois da redação. O `for share` espera a anonimização em curso; a que vier
+  depois espera esta gravação e redige o que ela deixou.
+*/
+create or replace function public.fn_followup_mensagem_contato_apto()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  perform 1 from public.contacts
+   where organization_id = new.organization_id and id = new.contact_id
+     and not is_anonymized and not is_blocked and not is_personal
+     for share;
+  if not found then
+    raise exception 'followup_contato_fora' using errcode = '23514';
+  end if;
+  return new;
+end$$;
+revoke all on function public.fn_followup_mensagem_contato_apto() from public, anon, authenticated;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
@@ -95562,11 +95918,11 @@ comment on column public.channel_sessions.integracoes_leem is
 
 notify pgrst, 'reload schema';
 
--- ---- integrações enviam pela conexão privada liberada (migration 9649) ----
+-- ---- integrações enviam pela conexão privada liberada (migration 9654) ----
 alter table public.channel_sessions
   add column if not exists integracoes_enviam boolean not null default false;
 comment on column public.channel_sessions.integracoes_enviam is
-  'Conexão privada pela qual o admin deixou as integrações (token, MCP, módulos) ENVIAREM (migration 9649). Falso por padrão, e só vale com integracoes_leem ligada. Ver docs/specs/permissao-por-canal.md.';
+  'Conexão privada pela qual o admin deixou as integrações (token, MCP, módulos) ENVIAREM (migration 9654). Falso por padrão, e só vale com integracoes_leem ligada. Ver docs/specs/permissao-por-canal.md.';
 
 notify pgrst, 'reload schema';
 
@@ -95696,6 +96052,262 @@ create policy tenant_isolation_contatos_conhecidos_all on public.contatos_conhec
   for all to authenticated
   using (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'admin'))
   with check (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'admin'));
+
+-- ---- favoritar mensagem e bloquear número: tabela, coluna e gatilhos (migration 9650) ----
+create table if not exists public.mensagens_favoritas (
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  message_id       uuid not null references public.messages(id) on delete cascade,
+  conversation_id  uuid not null references public.conversations(id) on delete cascade,
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  favorita_em      timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+create index if not exists idx_mensagens_favoritas_conversa
+  on public.mensagens_favoritas (conversation_id, user_id, favorita_em desc);
+
+alter table public.mensagens_favoritas enable row level security;
+
+drop policy if exists mensagens_favoritas_select on public.mensagens_favoritas;
+create policy mensagens_favoritas_select on public.mensagens_favoritas
+  for select to authenticated using (
+    organization_id in (select public.fn_user_org_ids())
+    and user_id = auth.uid()
+  );
+
+revoke all on table public.mensagens_favoritas from public, anon, authenticated;
+grant select on table public.mensagens_favoritas to authenticated;
+grant all on table public.mensagens_favoritas to service_role;
+
+comment on table public.mensagens_favoritas is
+  'Mensagens que cada pessoa marcou com estrela, só no CRM. Escrita pela rota /messages/[id]/favorita.';
+
+alter table public.contacts add column if not exists blocked_from_type text;
+comment on column public.contacts.blocked_from_type is
+  'Categoria do contato antes do bloqueio manual (blocked_reason = manual), devolvida ao desbloquear. Mantida por fn_contato_bloqueio_manual.';
+
+drop trigger if exists trg_contato_bloqueio_manual on public.contacts;
+create trigger trg_contato_bloqueio_manual
+  before update of is_blocked, blocked_reason, contact_type on public.contacts
+  for each row execute function public.fn_contato_bloqueio_manual();
+
+-- Sem `of contact_type`: o gatilho acima muda a categoria em comandos que não a
+-- citam, e `update of` olha só as colunas citadas.
+drop trigger if exists trg_contato_propaga_categoria on public.contacts;
+create trigger trg_contato_propaga_categoria
+  after update on public.contacts
+  for each row
+  when (old.contact_type is distinct from new.contact_type)
+  execute function public.fn_contato_propaga_categoria();
+
+-- ---- avisos de pendência à equipe (migration 9651) ----
+alter table public.equipe_avisos
+  add column if not exists user_id uuid references auth.users(id) on delete set null,
+  add column if not exists gestor boolean not null default false,
+  add column if not exists recebe_pendencias boolean not null default false;
+
+-- Um cadastro por usuário do CRM em cada empresa, entre os não arquivados.
+create unique index if not exists equipe_avisos_usuario_unico
+  on public.equipe_avisos (organization_id, user_id) where arquivado_em is null and user_id is not null;
+
+create table if not exists public.equipe_conexoes (
+  organization_id    uuid not null references public.organizations(id) on delete cascade,
+  membro_id          uuid not null,
+  channel_session_id uuid not null,
+  created_at         timestamptz not null default now(),
+  primary key (organization_id, membro_id, channel_session_id),
+  foreign key (organization_id, membro_id)
+    references public.equipe_avisos (organization_id, id) on delete cascade,
+  foreign key (organization_id, channel_session_id)
+    references public.channel_sessions (organization_id, id) on delete cascade
+);
+create index if not exists idx_equipe_conexoes_canal
+  on public.equipe_conexoes (organization_id, channel_session_id);
+
+create table if not exists public.avisos_de_pendencia_config (
+  organization_id    uuid primary key references public.organizations(id) on delete cascade,
+  ativo              boolean not null default false,
+  channel_session_id uuid,
+  sem_resposta       boolean not null default true,
+  abertura           boolean not null default true,
+  resumo_do_gestor   boolean not null default true,
+  -- Só esperas que começaram depois de ligar geram aviso: o acumulado não vira disparo.
+  ligado_em          timestamptz,
+  configurado_por    uuid references auth.users(id) on delete set null,
+  updated_at         timestamptz not null default now(),
+  constraint avisos_de_pendencia_ativo_completo
+    check (not ativo or ligado_em is not null),
+  foreign key (organization_id, channel_session_id)
+    references public.channel_sessions (organization_id, id) on delete set null (channel_session_id)
+);
+
+create table if not exists public.avisos_de_pendencia_envios (
+  id                    uuid primary key default gen_random_uuid(),
+  organization_id       uuid not null references public.organizations(id) on delete cascade,
+  membro_id             uuid not null,
+  tipo                  text not null check (tipo in ('sem_resposta', 'abertura', 'gestor', 'relatorio')),
+  -- O momento a que o aviso se refere: a chave única impede a segunda via.
+  chave                 text not null check (length(chave) between 1 and 40),
+  clientes              integer not null default 0 check (clientes >= 0),
+  tarefas               integer not null default 0 check (tarefas >= 0),
+  mensagem_agendada_id  uuid references public.mensagens_agendadas(id) on delete set null,
+  created_at            timestamptz not null default now(),
+  unique (organization_id, membro_id, tipo, chave),
+  foreign key (organization_id, membro_id)
+    references public.equipe_avisos (organization_id, id) on delete cascade
+);
+create index if not exists idx_avisos_de_pendencia_envios_recentes
+  on public.avisos_de_pendencia_envios (organization_id, created_at desc);
+create index if not exists idx_avisos_de_pendencia_envios_mensagem
+  on public.avisos_de_pendencia_envios (mensagem_agendada_id) where mensagem_agendada_id is not null;
+
+create table if not exists public.avisos_de_pendencia_clientes (
+  organization_id  uuid not null references public.organizations(id) on delete cascade,
+  membro_id        uuid not null,
+  conversation_id  uuid not null references public.conversations(id) on delete cascade,
+  desde            timestamptz not null,
+  created_at       timestamptz not null default now(),
+  primary key (organization_id, membro_id, conversation_id, desde),
+  foreign key (organization_id, membro_id)
+    references public.equipe_avisos (organization_id, id) on delete cascade
+);
+create index if not exists idx_avisos_de_pendencia_clientes_conversa
+  on public.avisos_de_pendencia_clientes (conversation_id);
+
+alter table public.relatorios_da_equipe_config
+  add column if not exists lembrete_horario text,
+  add column if not exists ultimo_lembrete date;
+do $$
+begin
+  alter table public.relatorios_da_equipe_config drop constraint if exists relatorios_da_equipe_lembrete_check;
+  alter table public.relatorios_da_equipe_config add constraint relatorios_da_equipe_lembrete_check
+    check (lembrete_horario is null or lembrete_horario ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');
+end
+$$;
+
+alter table public.equipe_conexoes enable row level security;
+alter table public.avisos_de_pendencia_config enable row level security;
+alter table public.avisos_de_pendencia_envios enable row level security;
+alter table public.avisos_de_pendencia_clientes enable row level security;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['equipe_conexoes', 'avisos_de_pendencia_config', 'avisos_de_pendencia_envios'] loop
+    execute format('drop policy if exists %I on public.%I', t || '_select', t);
+    execute format(
+      'create policy %I on public.%I for select to authenticated using ('
+      'organization_id in (select public.fn_user_org_ids()) '
+      'and public.fn_user_role_in_org(organization_id) = ''admin'')',
+      t || '_select', t
+    );
+  end loop;
+end
+$$;
+revoke all on table public.equipe_conexoes from public, anon, authenticated;
+grant select on table public.equipe_conexoes to authenticated;
+grant all on table public.equipe_conexoes to service_role;
+revoke all on table public.avisos_de_pendencia_config from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_config to authenticated;
+grant all on table public.avisos_de_pendencia_config to service_role;
+revoke all on table public.avisos_de_pendencia_envios from public, anon, authenticated;
+grant select on table public.avisos_de_pendencia_envios to authenticated;
+grant all on table public.avisos_de_pendencia_envios to service_role;
+
+-- O registro por conversa é só do servidor: ninguém lê pela API do banco.
+revoke all on table public.avisos_de_pendencia_clientes from public, anon, authenticated;
+grant all on table public.avisos_de_pendencia_clientes to service_role;
+
+-- ---- follow-up com sequência (migration 9652) ----
+alter table public.followup_de_anuncios_config
+  add column if not exists sequencia_horas integer[] not null default '{24,48,72,168,720,1440}',
+  add column if not exists sequencia_textos text[] not null default '{}',
+  add column if not exists sequencia_com_ia boolean not null default false,
+  add column if not exists preparar_sozinho boolean not null default false;
+do $$
+begin
+  alter table public.followup_de_anuncios_config drop constraint if exists followup_config_sequencia_check;
+  alter table public.followup_de_anuncios_config add constraint followup_config_sequencia_check
+    check (
+      cardinality(sequencia_horas) between 1 and 6
+      and array_position(sequencia_horas, null) is null
+      and 1 <= all (sequencia_horas) and 8760 >= all (sequencia_horas)
+      and cardinality(sequencia_textos) <= 6
+      and array_position(sequencia_textos, null) is null
+    );
+end
+$$;
+
+create table if not exists public.followup_sequencias (
+  id                uuid primary key default gen_random_uuid(),
+  organization_id   uuid not null references public.organizations(id) on delete cascade,
+  conversation_id   uuid not null references public.conversations(id) on delete cascade,
+  contact_id        uuid not null,
+  status            text not null default 'ativa' check (status in ('ativa', 'concluida', 'cancelada')),
+  motivo            text check (motivo in ('cliente_respondeu', 'venda', 'agendou', 'encerrado', 'contato_bloqueado', 'fluxo_automatico', 'pessoa', 'escrita_recusada', 'contato_anonimizado')),
+  origem            text not null default 'pessoa' check (origem in ('pessoa', 'sozinho')),
+  escrita           text not null check (escrita in ('ia', 'textos')),
+  playbook_versao   integer,
+  criada_por        uuid references auth.users(id) on delete set null,
+  created_at        timestamptz not null default now(),
+  encerrada_em      timestamptz,
+  unique (organization_id, id),
+  foreign key (organization_id, contact_id)
+    references public.contacts (organization_id, id) on delete cascade
+);
+create unique index if not exists followup_sequencias_uma_ativa
+  on public.followup_sequencias (conversation_id) where status = 'ativa';
+create index if not exists idx_followup_sequencias_org
+  on public.followup_sequencias (organization_id, created_at desc);
+create index if not exists idx_followup_sequencias_contato
+  on public.followup_sequencias (organization_id, contact_id);
+
+create table if not exists public.followup_sequencia_mensagens (
+  -- O mesmo id vira o da linha em `messages`: dois cliques em Enviar são um envio só.
+  id                uuid primary key default gen_random_uuid(),
+  organization_id   uuid not null references public.organizations(id) on delete cascade,
+  sequencia_id      uuid not null,
+  contact_id        uuid not null,
+  ordem             smallint not null check (ordem between 1 and 6),
+  apos_horas        integer not null check (apos_horas between 1 and 8760),
+  vence_em          timestamptz not null,
+  texto             text not null check (length(texto) between 1 and 4096),
+  status            text not null default 'pendente' check (status in ('pendente', 'enviando', 'enviada', 'pulada', 'cancelada')),
+  enviada_em        timestamptz,
+  enviada_por       uuid references auth.users(id) on delete set null,
+  updated_at        timestamptz not null default now(),
+  unique (sequencia_id, ordem),
+  foreign key (organization_id, sequencia_id)
+    references public.followup_sequencias (organization_id, id) on delete cascade,
+  foreign key (organization_id, contact_id)
+    references public.contacts (organization_id, id) on delete cascade
+);
+create index if not exists idx_followup_sequencia_mensagens_pendentes
+  on public.followup_sequencia_mensagens (organization_id, vence_em) where status in ('pendente', 'enviando');
+create index if not exists idx_followup_sequencia_mensagens_sequencia
+  on public.followup_sequencia_mensagens (organization_id, sequencia_id);
+create index if not exists idx_followup_sequencia_mensagens_contato
+  on public.followup_sequencia_mensagens (organization_id, contact_id);
+
+-- Livro do servidor: as rotas conferem papel e visibilidade antes de ler.
+alter table public.followup_sequencias enable row level security;
+alter table public.followup_sequencia_mensagens enable row level security;
+revoke all on table public.followup_sequencias from public, anon, authenticated;
+revoke all on table public.followup_sequencia_mensagens from public, anon, authenticated;
+grant all on table public.followup_sequencias to service_role;
+grant all on table public.followup_sequencia_mensagens to service_role;
+
+drop trigger if exists trg_followup_mensagem_contato_apto on public.followup_sequencia_mensagens;
+create trigger trg_followup_mensagem_contato_apto
+  before insert on public.followup_sequencia_mensagens
+  for each row execute function public.fn_followup_mensagem_contato_apto();
+
+drop trigger if exists trg_contacts_anonimizado_followup_sequencias on public.contacts;
+create trigger trg_contacts_anonimizado_followup_sequencias
+  after update of is_anonymized on public.contacts
+  for each row
+  when (new.is_anonymized is true and old.is_anonymized is distinct from true)
+  execute function public.fn_followup_sequencias_contato_anonimizado();
 
 -- ---- código pendente fecha os dados: políticas (migration 9644) ----
 -- ⚠️ POR ÚLTIMO: percorre as tabelas que existem neste ponto. Bloco novo que cria

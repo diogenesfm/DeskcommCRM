@@ -1,7 +1,7 @@
 /**
  * A FICHA DO CONTATO FALA O IDIOMA DA TELA (#4903).
  *
- * A aba "Timeline" e os rótulos "Email" e "Tags" estavam escritos direto no
+ * A aba "Timeline" e os rótulos "Email" e "Etiquetas" estavam escritos direto no
  * código: com a tela em espanhol, a aba vizinha "Visão geral" virava "Resumen"
  * e esses três ficavam como estavam. Este arquivo renderiza a ficha com o
  * dicionário de verdade (sem mock de `useT`) nos dois idiomas.
@@ -96,13 +96,12 @@ describe("a ficha do contato fala o idioma da tela", () => {
     expect(rotulos()).toContain("Correo");
     expect(rotulos()).toContain("Etiquetas");
     expect(rotulos()).not.toContain("Email");
-    expect(rotulos()).not.toContain("Tags");
   });
 
-  it("em português: a aba diz Linha do tempo, e Email e Tags continuam", () => {
+  it("em português: a aba diz Linha do tempo, e Email e Etiquetas continuam", () => {
     abrirFicha("pt-BR");
     expect(screen.getByRole("tab", { name: "Linha do tempo" })).toBeInTheDocument();
     expect(rotulos()).toContain("Email");
-    expect(rotulos()).toContain("Tags");
+    expect(rotulos()).toContain("Etiquetas");
   });
 });

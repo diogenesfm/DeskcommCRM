@@ -19,7 +19,7 @@ Hoje toda ação na conversa exige abri-la e achar o "⋯". O WhatsApp Web ensin
 3. **Fixar no topo / Desafixar** — já existe (`/fixar`), da organização.
 4. **Marcar como não lida** — já existe (`/mark-unread`).
 5. **Adicionar aos favoritos / Remover dos favoritos** — por pessoa. Estrela na linha e botão novo **Favoritas** na barra de filtros.
-6. **Adicionar à lista** (submenu) — as etiquetas da conversa (`conversations.tags`, as que sincronizam com o WhatsApp). Marca/desmarca uma etiqueta do vocabulário; o limite de 20 etiquetas vale.
+6. **Etiquetas** (submenu; até 26/12/2026 "Adicionar à lista", ver `caixa-de-entrada.md`) — as etiquetas da conversa (`conversations.tags`, as que sincronizam com o WhatsApp). Marca/desmarca uma etiqueta do vocabulário; o limite de 20 etiquetas vale.
 7. **Fechar conversa** — só na conversa aberta: fecha o painel. Não encerra o atendimento.
 8. **Limpar conversa** — gerente e administrador. Oculta no CRM, para toda a equipe, as mensagens **recebidas** que existem agora (a regra do "Ocultar no CRM" por mensagem: só recebidas, não apagadas). Não apaga nada no WhatsApp nem no banco. Pede confirmação. **Desfazer limpeza** aparece enquanto houver limpeza feita e restaura só o que a limpeza ocultou.
 9. **Sair do grupo** — só em grupo de WhatsApp (WAHA), gerente e administrador. Pede confirmação e sai de verdade do grupo no WhatsApp. Auditado. A conversa fica no CRM com o histórico.

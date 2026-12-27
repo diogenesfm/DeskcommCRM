@@ -21,6 +21,7 @@ interface Config {
   tz: string;
   telefone_do_resumo: string | null;
   ultima_checagem: string | null;
+  lembrete_horario: string | null;
 }
 
 interface Relatorio {
@@ -188,7 +189,7 @@ export function RelatoriosDaEquipe() {
       await chamar("/api/v1/relatorios-da-equipe/config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...config, telefone_do_resumo: config.telefone_do_resumo || null }),
+        body: JSON.stringify({ ...config, telefone_do_resumo: config.telefone_do_resumo || null, lembrete_horario: config.lembrete_horario || null }),
       });
       toast.success(t("Configuração salva."));
     } catch (e) {
@@ -255,6 +256,15 @@ export function RelatoriosDaEquipe() {
           <div className="space-y-1">
             <Label htmlFor="rel-horario">{t("Horário da checagem")}</Label>
             <Input id="rel-horario" type="time" value={config.horario} onChange={(e) => setConfig({ ...config, horario: e.target.value })} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="rel-lembrete">{t("Lembrar quem não mandou (opcional)")}</Label>
+            <Input
+              id="rel-lembrete"
+              type="time"
+              value={config.lembrete_horario ?? ""}
+              onChange={(e) => setConfig({ ...config, lembrete_horario: e.target.value || null })}
+            />
           </div>
           <div className="space-y-1">
             <Label>{t("Dias")}</Label>

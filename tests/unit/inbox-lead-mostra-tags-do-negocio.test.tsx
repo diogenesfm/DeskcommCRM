@@ -10,7 +10,7 @@ import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
  *
  * O defeito: um fluxo de acompanhamento ou uma automação pode decidir pela tag
  * do NEGÓCIO (a condição de etiqueta lê `crm_leads.tags`). Quem atendia abria a
- * conversa, via "Tags do contato" e "Tags da conversa" vazias e concluía que a
+ * conversa, via "Etiquetas do contato" e "Etiquetas da conversa" vazias e concluía que a
  * tag não existia — ela só aparecia no dossiê do quadro.
  */
 

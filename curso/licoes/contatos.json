@@ -54,7 +54,7 @@
     {
      "id": "p2",
      "titulo": "O que cada coluna mostra",
-     "texto": "Cada linha mostra o nome, o e-mail, o telefone e as etiquetas do cliente (aqui chamadas de \"Tags\"). \"Última atividade\" diz quando houve o último movimento com ele, como uma mensagem: hoje e ontem aparecem com a hora, os dias mais antigos com a data. A coluna \"Status\" usa selos: \"Ativo\" é o cliente normal e \"Bloqueado\" é quem pediu para não receber mais mensagens.",
+     "texto": "Cada linha mostra o nome, o e-mail, o telefone e as etiquetas do cliente (coluna \"Etiquetas\"). \"Última atividade\" diz quando houve o último movimento com ele, como uma mensagem: hoje e ontem aparecem com a hora, os dias mais antigos com a data. A coluna \"Status\" usa selos: \"Ativo\" é o cliente normal e \"Bloqueado\" é quem pediu para não receber mais mensagens.",
      "dica": "Outros selos que podem aparecer: \"Anonimizado\" (dados apagados a pedido do cliente, pela LGPD), \"Cliente\" (quando a empresa usa a regra de clientes pela agenda) e \"Pessoal\" (contato da vida pessoal, que só aparece com o filtro \"Pessoais\" ligado).",
      "destaques": [
       {
@@ -198,7 +198,7 @@
     {
      "id": "p2",
      "titulo": "Filtrar por etiqueta",
-     "texto": "Clique em \"Limpar filtros\" para apagar a busca. Depois clique no botão \"Tag: todas\" e marque uma etiqueta, como \"convenio\", para ver só os clientes marcados com ela. O menu fica aberto enquanto você marca.",
+     "texto": "Clique em \"Limpar filtros\" para apagar a busca. Depois clique no botão \"Etiqueta: todas\" e marque uma etiqueta, como \"convenio\", para ver só os clientes marcados com ela. O menu fica aberto enquanto você marca.",
      "dica": "As etiquetas do menu são as dos contatos que já estão na lista.",
      "antes": [
       {
@@ -217,7 +217,7 @@
        "acao": "click",
        "alvo": {
         "role": "button",
-        "nome": "Tag: todas",
+        "nome": "Etiqueta: todas",
         "exato": true
        }
       },
@@ -290,7 +290,7 @@
     {
      "id": "p4",
      "titulo": "O resultado do filtro",
-     "texto": "Fechamos o menu. O botão agora diz \"Tag: convenio +1\": a primeira etiqueta escolhida e quantas mais. Com \"Todas (E)\", só a Fernanda Oliveira tem as duas etiquetas.",
+     "texto": "Fechamos o menu. O botão agora diz \"Etiqueta: convenio +1\": a primeira etiqueta escolhida e quantas mais. Com \"Todas (E)\", só a Fernanda Oliveira tem as duas etiquetas.",
      "antes": [
       {
        "acao": "press",
@@ -305,7 +305,7 @@
       {
        "alvo": {
         "role": "button",
-        "nome": "^Tag: convenio",
+        "nome": "^Etiqueta: convenio",
         "regex": true
        },
        "rotulo": "Etiquetas escolhidas",
@@ -534,7 +534,7 @@
     {
      "id": "p2",
      "titulo": "Preencher o cadastro",
-     "texto": "Preencha o nome e pelo menos o e-mail ou o telefone. O telefone vai com DDD; não precisa digitar o +55. Em \"Tags\", escolha as etiquetas sugeridas ou digite uma por vez e aperte Enter. Se abrir a escolha de cor, confira e clique em \"Adicionar tag\" para confirmar. O CPF é opcional. Para cadastrar e já falar com a pessoa, use \"Salvar e iniciar conversa\": o contato é salvo e a conversa com ele abre em seguida.",
+     "texto": "Preencha o nome e pelo menos o e-mail ou o telefone. O telefone vai com DDD; não precisa digitar o +55. Em \"Etiquetas\", escolha as etiquetas sugeridas ou digite uma por vez e aperte Enter. Se abrir a escolha de cor, confira e clique em \"Adicionar etiqueta\" para confirmar. O CPF é opcional. Para cadastrar e já falar com a pessoa, use \"Salvar e iniciar conversa\": o contato é salvo e a conversa com ele abre em seguida.",
      "dica": "Se o telefone, o e-mail ou o CPF já pertencer a outro contato, o cadastro é recusado com um aviso.",
      "antes": [
       {
@@ -596,7 +596,7 @@
        "acao": "aguardar",
        "alvo": {
         "role": "dialog",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true
        }
       },
@@ -604,11 +604,11 @@
        "acao": "click",
        "alvo": {
         "role": "button",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true,
         "dentro": {
          "role": "dialog",
-         "nome": "Adicionar tag",
+         "nome": "Adicionar etiqueta",
          "exato": true
         }
        }
@@ -628,7 +628,7 @@
        "acao": "aguardar",
        "alvo": {
         "role": "dialog",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true
        }
       },
@@ -636,11 +636,11 @@
        "acao": "click",
        "alvo": {
         "role": "button",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true,
         "dentro": {
          "role": "dialog",
-         "nome": "Adicionar tag",
+         "nome": "Adicionar etiqueta",
          "exato": true
         }
        }
@@ -764,7 +764,7 @@
     {
      "id": "p2",
      "titulo": "Mudar os dados",
-     "texto": "Na janela \"Editar contato\" você muda nome, e-mail, telefone e data de nascimento. Para pôr uma etiqueta, digite no campo de baixo e aperte Enter, ou clique numa sugestão. Se abrir a escolha de cor, confirme em \"Adicionar tag\". Para tirar uma etiqueta, clique no X dela. Aqui pusemos a etiqueta \"nutricao\". No fim, clique em \"Salvar\".",
+     "texto": "Na janela \"Editar contato\" você muda nome, e-mail, telefone e data de nascimento. Para pôr uma etiqueta, digite no campo de baixo e aperte Enter, ou clique numa sugestão. Se abrir a escolha de cor, confirme em \"Adicionar etiqueta\". Para tirar uma etiqueta, clique no X dela. Aqui pusemos a etiqueta \"nutricao\". No fim, clique em \"Salvar\".",
      "antes": [
       {
        "acao": "click",
@@ -814,7 +814,7 @@
        "acao": "aguardar",
        "alvo": {
         "role": "dialog",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true
        }
       },
@@ -822,11 +822,11 @@
        "acao": "click",
        "alvo": {
         "role": "button",
-        "nome": "Adicionar tag",
+        "nome": "Adicionar etiqueta",
         "exato": true,
         "dentro": {
          "role": "dialog",
-         "nome": "Adicionar tag",
+         "nome": "Adicionar etiqueta",
          "exato": true
         }
        }

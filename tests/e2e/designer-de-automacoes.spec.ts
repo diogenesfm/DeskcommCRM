@@ -191,7 +191,7 @@ test.describe("designer de automações", () => {
       await escolher(page, "O que dispara a automação", "Quando um negócio for perdido");
       await expect(page.getByTestId("paleta-create_or_move_lead")).toBeDisabled();
       await expect(page.getByTestId("paleta-assign_owner")).toBeDisabled();
-      await escolher(page, "O que dispara a automação", "Quando um lead ganhar uma tag");
+      await escolher(page, "O que dispara a automação", "Quando um lead ganhar uma etiqueta");
       await expect(page.getByTestId("paleta-assign_owner")).toBeEnabled();
 
       // ── ENTÃO: duas ações pela paleta — cada clique entra no fim da fila ─
@@ -235,7 +235,7 @@ test.describe("designer de automações", () => {
       const gaveta = page.getByRole("dialog");
       await expect(gaveta.locator("#rule-name")).toHaveValue(RULE_NAME);
       const acoes = gaveta.locator("p.font-medium.text-text");
-      await expect(acoes.nth(0)).toHaveText("Adicionar tag");
+      await expect(acoes.nth(0)).toHaveText("Adicionar etiqueta");
       await expect(acoes.nth(1)).toHaveText("Criar tarefa interna (sem mensagem ao cliente)");
       await page.keyboard.press("Escape");
 

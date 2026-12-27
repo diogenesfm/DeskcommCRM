@@ -44,6 +44,37 @@ describe("horário comercial", () => {
     expect(abre.aberto(sp("12-25T10:00"))).toBe(true);
   });
 
+  it("recesso não conta: nem o primeiro nem o último dia, e a conta volta na reabertura", () => {
+    const comRecesso = new RelogioComercial(
+      { ...HORARIO, periodos_fechados: [{ de: "2026-12-24", ate: "2027-01-03" }] },
+      "America/Sao_Paulo",
+    );
+    const em = (texto: string) => Date.parse(`${texto}:00-03:00`);
+    expect(comRecesso.aberto(em("2026-12-23T17:59"))).toBe(true);
+    expect(comRecesso.aberto(em("2026-12-24T10:00"))).toBe(false);
+    expect(comRecesso.aberto(em("2026-12-30T10:00"))).toBe(false);
+    expect(comRecesso.aberto(em("2027-01-02T10:00"))).toBe(false);
+    expect(comRecesso.aberto(em("2027-01-04T09:00"))).toBe(true);
+    expect(comRecesso.segundosAbertos(em("2026-12-23T17:30"), em("2027-01-04T09:10"))).toBe(40 * 60);
+    expect(comRecesso.noExpediente(em("2026-12-28T10:00"))).toBe(em("2027-01-04T09:00"));
+
+    // Quem escreveu no recesso não pesa na meta; quem a IA respondeu também não.
+    const falas: Fala[] = [
+      { em: em("2026-12-28T10:00"), quem: "cliente", user: null },
+      { em: em("2027-01-04T11:00"), quem: "pessoa", user: "ana" },
+    ];
+    expect(esperas(falas, comRecesso, em("2027-01-05T10:00"))[0]).toMatchObject({ segundos: null, inicio: null, fora: true });
+  });
+
+  it("período fechado com data impossível ou invertida é recusado", () => {
+    const com = (de: string, ate: string) => lerHorarioComercial({ horario_comercial: { ...HORARIO, periodos_fechados: [{ de, ate }] } });
+    expect(com("2026-12-24", "2027-01-03")?.periodos_fechados).toEqual([{ de: "2026-12-24", ate: "2027-01-03" }]);
+    expect(com("2026-12-24", "2026-12-24")).not.toBeNull();
+    expect(com("2027-01-03", "2026-12-24")).toBeNull();
+    expect(com("2026-02-30", "2026-03-02")).toBeNull();
+    expect(com("", "")).toBeNull();
+  });
+
   it("sem configuração válida devolve null, nunca um expediente inventado", () => {
     expect(lerHorarioComercial(null)).toBeNull();
     expect(lerHorarioComercial({ horario_comercial: { dias: [] } })).toBeNull();

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import type { Categoria } from "@/lib/contacts/categorias";
 
 /** As ações em lote da Inbox — o mesmo discriminante da rota (#2484, F1). */
 export type AcaoEmLote =
@@ -14,7 +15,8 @@ export type AcaoEmLote =
   | "mark-unread"
   | "pause-ai"
   | "reactivate-bot"
-  | "transfer";
+  | "transfer"
+  | "categoria";
 
 /** Uma linha do relatório por item, como a rota devolve. */
 export interface ResultadoDoItem {
@@ -41,6 +43,8 @@ interface BulkArgs {
   /** Só na transferência: membro agent+ da org de destino. */
   to_user_id?: string;
   reason?: string;
+  /** Só na troca de categoria do contato. */
+  categoria?: Categoria;
 }
 
 /**
@@ -66,6 +70,7 @@ export function useBulkConversations() {
         ids: args.ids,
         ...(args.to_user_id ? { to_user_id: args.to_user_id } : {}),
         ...(args.reason ? { reason: args.reason } : {}),
+        ...(args.categoria ? { categoria: args.categoria } : {}),
       }),
     onError: (err) => {
       // 403/422 da CHAMADA (sem permissão, acima do teto): o lote nem começou.

@@ -62,7 +62,7 @@ interface BulkActionBarProps {
    */
   vocabulary?: PipelineVocabulary | null;
   /**
-   * Tags dos leads do quadro — sem isto o menu só oferecia "nova tag" (#852).
+   * Tags dos leads do quadro — sem isto o menu só oferecia "nova etiqueta" (#852).
    *
    * ⚠️ OBRIGATÓRIA, e sem default. Como opcional com `= []`, apagar a linha que
    * a liga em `app/app/pipelines/[id]/_client.tsx` — o ÚNICO ponto de uso do
@@ -139,7 +139,7 @@ export function BulkActionBar({
   // `manager` no `assign` (`app/api/v1/leads/bulk/route.ts`,
   // `roleDoLote`); para o `viewer` a escrita é recusada por desenho, ele é
   // read-only. Sem este gate o `viewer` via as etapas do "Mover para…",
-  // "Tag…", "Marcar como perdido…" e "Excluir": quatro cliques que morriam em
+  // "Etiqueta…", "Marcar como perdido…" e "Excluir": quatro cliques que morriam em
   // 403, e a barra parecendo quebrada para quem só queria olhar (#5232).
   // Some o controle, como já acontece em funil arquivado — desabilitar com dica
   // ainda prometeria uma ação que o servidor recusa.
@@ -337,7 +337,7 @@ export function BulkActionBar({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="outline" disabled={bulk.isPending}>
-                  Tag…
+                  {t("Etiqueta")}…
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
@@ -345,7 +345,7 @@ export function BulkActionBar({
                   <Input
                     value={tagInput}
                     onChange={(e) => setTagInput(e.target.value)}
-                    placeholder={t("nova tag")}
+                    placeholder={t("nova etiqueta")}
                     className="h-8 w-40"
                     onKeyDown={(e) => {
                       // ⚠️ O MENU DO RADIX FAZ TYPEAHEAD A CADA TECLA DE UM

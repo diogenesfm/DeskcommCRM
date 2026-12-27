@@ -1,5 +1,5 @@
 "use client";
-/** As três abas da tela: Novo aviso, Avisos e Equipe. */
+/** As abas da tela: Novo aviso, Avisos, Pendências, Relatórios e Equipe. */
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
@@ -10,6 +10,7 @@ import { api } from "./api";
 import { AvisosAgendados } from "./AvisosAgendados";
 import { CadastroDaEquipe } from "./CadastroDaEquipe";
 import { NovoAviso } from "./NovoAviso";
+import { PendenciasDaEquipe } from "./PendenciasDaEquipe";
 import { RelatoriosDaEquipe } from "./RelatoriosDaEquipe";
 
 export function PainelDeAvisos({ equipeInicial }: { equipeInicial: MembroDaEquipe[] }) {
@@ -35,6 +36,7 @@ export function PainelDeAvisos({ equipeInicial }: { equipeInicial: MembroDaEquip
       <TabsList className="self-start">
         <TabsTrigger value="novo">{t("Novo aviso")}</TabsTrigger>
         <TabsTrigger value="avisos">{t("Avisos")}</TabsTrigger>
+        <TabsTrigger value="pendencias">{t("Pendências")}</TabsTrigger>
         <TabsTrigger value="relatorios">{t("Relatórios")}</TabsTrigger>
         <TabsTrigger value="equipe">{t("Equipe")}</TabsTrigger>
       </TabsList>
@@ -47,6 +49,9 @@ export function PainelDeAvisos({ equipeInicial }: { equipeInicial: MembroDaEquip
         ) : (
           <AvisosAgendados lotes={lotes} aoMudar={() => void recarregarLotes()} />
         )}
+      </TabsContent>
+      <TabsContent value="pendencias">
+        <PendenciasDaEquipe aoIrParaEquipe={() => setAba("equipe")} />
       </TabsContent>
       <TabsContent value="relatorios">
         {aba === "relatorios" ? <RelatoriosDaEquipe /> : null}

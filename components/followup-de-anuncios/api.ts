@@ -2,8 +2,8 @@
  * Chamadas da tela de follow-up. Uma função por rota, com o erro da API virando
  * `Error` com a mensagem que a rota escreveu (já em português).
  */
-import type { Balde, Destino } from "@/lib/followup-de-anuncios/baldes";
-import type { CartaoDoFollowup, CartaoDoQuadro, LinhaDoRelatorio } from "@/lib/followup-de-anuncios/carregar";
+import type { Destino } from "@/lib/followup-de-anuncios/baldes";
+import type { CartaoDoQuadro, LinhaDoRelatorio, ListaDoFollowup } from "@/lib/followup-de-anuncios/carregar";
 import type { ConfigDoFollowup } from "@/lib/followup-de-anuncios/config";
 import type { Criterio } from "@/lib/followup-de-anuncios/criterios";
 import type { Canal, FiltroDeCanal, Situacao, TipoDeAchado } from "@/lib/followup-de-anuncios/vocabulario";
@@ -30,11 +30,7 @@ function qs(p: Record<string, string | undefined>): string {
   return u.toString();
 }
 
-export interface ListaDaApi {
-  contagem: Record<Balde, number>;
-  cartoes: CartaoDoFollowup[];
-  atualizada_em: string;
-}
+export type ListaDaApi = ListaDoFollowup;
 
 export interface RelatorioDaApi {
   resumo: { contatos: number; vendas: number; receita_cents: number };
@@ -83,6 +79,10 @@ export function corpoDaConfig(c: ConfigDaApi) {
     auditoria_ativa: c.auditoria_ativa,
     auditoria_dia: c.auditoria_dia,
     auditoria_origens: c.auditoria_origens,
+    sequencia_horas: c.sequencia_horas,
+    sequencia_textos: c.sequencia_horas.map((_, i) => c.sequencia_textos[i]?.trim() ?? ""),
+    sequencia_com_ia: c.sequencia_com_ia,
+    preparar_sozinho: c.preparar_sozinho,
   };
 }
 
@@ -96,7 +96,26 @@ export interface PlaybookDaApi {
 const BASE = "/api/v1/followup-de-anuncios";
 
 export const api = {
-  lista: (canal: FiltroDeCanal) => chamar<ListaDaApi>(`${BASE}?${qs({ canal })}`),
+  lista: (canal: FiltroDeCanal, responsavel?: string) => chamar<ListaDaApi>(`${BASE}?${qs({ canal, responsavel })}`),
+  prepararFollowup: (conversationId: string) =>
+    chamar<{ id: string }>(`${BASE}/sequencias`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ conversation_id: conversationId }),
+    }),
+  cancelarFollowup: (id: string) => chamar<{ cancelada: boolean }>(`${BASE}/sequencias/${id}`, { method: "DELETE" }),
+  enviarFollowup: (id: string, texto: string) =>
+    chamar<{ faltam: number }>(`${BASE}/sequencias/mensagens/${id}`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ acao: "enviar", texto }),
+    }),
+  pularFollowup: (id: string) =>
+    chamar<{ faltam: number }>(`${BASE}/sequencias/mensagens/${id}`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ acao: "pular" }),
+    }),
   quadro: (canal: FiltroDeCanal, p: Periodo) =>
     chamar<{ colunas: Record<Situacao, CartaoDoQuadro[]>; orcamento_em_aberto_cents: number }>(
       `${BASE}/quadro?${qs({ canal, de: p.de, ate: p.ate })}`,

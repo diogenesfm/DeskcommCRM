@@ -70,6 +70,10 @@ const JUSTIFICADAS: Record<string, string> = {
     "o `select` que a rota devolve não traz contato (`id, contact_id, organization_id, status, assigned_to_user_id, ...`); o contato é lido só para as marcas `force_human`, `ai_opt_out` e `is_blocked`.",
   "POST /api/v1/conversations/[id]/categoria":
     "lê só `contact_type` do contato para comparar com a categoria nova; a resposta é `{ contact_id, categoria }`, sem nome, telefone ou e-mail.",
+  "POST /api/v1/conversations/[id]/bloqueio":
+    "a rota só aceita sessão de pessoa (`requireRole`); a resposta é `{ bloqueado }`, sem contato.",
+  "GET /api/v1/conversations/[id]/mensagens-favoritas":
+    "a rota só aceita sessão de pessoa (`requireRole`, sem entrada em `PUBLIC_PATHS`); token de módulo não autentica ali.",
   "GET /api/v1/conversations/[id]/reply-address":
     "a rota só aceita sessão de pessoa (`requireRole`, sem entrada em `PUBLIC_PATHS`); token de módulo não autentica ali.",
 };

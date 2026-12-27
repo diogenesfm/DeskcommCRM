@@ -354,7 +354,7 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
               na OUTRA caixa — `crm_leads.tags` por `PATCH /api/v1/leads/{id}`,
               nunca o perfil do contato. Ele grava na hora; por isso o dossiê
               não carrega mais o campo de texto livre que substituía a lista. */}
-          <p className="text-sm font-medium">{t("Tags do negócio")}</p>
+          <p className="text-sm font-medium">{t("Etiquetas do negócio")}</p>
           <ContactTagsEditor
             entityType="lead"
             entityId={lead.id}

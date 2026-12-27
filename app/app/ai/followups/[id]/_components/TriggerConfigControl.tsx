@@ -680,7 +680,7 @@ export function TriggerConfigControl({ flowId, triggerConfig }: Props) {
                 )}
               </p>
               <div className="space-y-2">
-                <Label htmlFor="trigger-retorno-segments">{t("Segmentos (tags, opcional)")}</Label>
+                <Label htmlFor="trigger-retorno-segments">{t("Segmentos (etiquetas, opcional)")}</Label>
                 <Input
                   id="trigger-retorno-segments"
                   placeholder={t("ex: vip, carrinho-abandonado")}
@@ -729,7 +729,7 @@ export function TriggerConfigControl({ flowId, triggerConfig }: Props) {
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="trigger-segments">{t("Segmentos (tags, opcional)")}</Label>
+                <Label htmlFor="trigger-segments">{t("Segmentos (etiquetas, opcional)")}</Label>
                 <Input
                   id="trigger-segments"
                   placeholder={t("ex: vip, carrinho-abandonado")}

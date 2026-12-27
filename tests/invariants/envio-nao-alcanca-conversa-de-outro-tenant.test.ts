@@ -189,7 +189,7 @@ describe("a conversa da outra organização", () => {
   });
 });
 
-describe("a conexão PRIVADA da própria organização (migrations 9640 e 9649)", () => {
+describe("a conexão PRIVADA da própria organização (migrations 9640 e 9654)", () => {
   /** O mesmo contexto, agora como integração: o token carrega `api_token_id`. */
   const token = (): HandlerCtx => ({
     ...ctxDoTokenDeA(),

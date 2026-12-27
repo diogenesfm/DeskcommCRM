@@ -30,6 +30,7 @@ const corpoSchema = z.object({ categoria: z.enum(CATEGORIAS) }).strict();
 type ConversaComContato = {
   id: string;
   contact_id: string;
+  is_group: boolean | null;
   contacts: { contact_type: string | null } | null;
 };
 
@@ -49,12 +50,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const sessao = await createClient();
   const { data } = await sessao
     .from("conversations")
-    .select("id, contact_id, contacts:contact_id (contact_type)")
+    .select("id, contact_id, is_group, contacts:contact_id (contact_type)")
     .eq("id", id)
     .eq("organization_id", authz.org.orgId)
     .maybeSingle();
   const conversa = data as ConversaComContato | null;
   if (!conversa) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  // O menu da conversa já não oferece categoria em grupo; a seleção em lote
+  // alcança grupos, e a recusa tem de morar aqui.
+  if (conversa.is_group) {
+    return fail("state_conflict", t("Grupo não tem categoria de contato."), 409, { requestId });
+  }
 
   const anterior = conversa.contacts?.contact_type ?? "cliente";
   if (anterior === categoria) {

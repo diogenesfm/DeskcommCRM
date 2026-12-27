@@ -1,6 +1,6 @@
 "use client";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import { useRefetchDeSeguranca } from "@/hooks/realtime/useRefetchDeSeguranca";
 import { apiClient } from "@/lib/api/client";
@@ -20,7 +20,7 @@ export interface MessagesResponse {
 }
 
 export function lerPaginaDeMensagens(id: string, cursor: string | undefined, signal: AbortSignal, orgId?: string) {
-  const qs = new URLSearchParams({ limit: "50" });
+  const qs = new URLSearchParams({ limit: cursor ? "100" : "50" });
   if (cursor) qs.set("cursor", cursor);
   return apiClient.get<MessagesResponse>(`/api/v1/conversations/${id}/messages?${qs}`, {
     signal,
@@ -78,6 +78,22 @@ export function useMessagesRealtime(
   });
 
   /**
+   * Quem foi longe no histórico (a busca pode carregar dezenas de páginas) não
+   * paga isso de novo: toda recarga refaz TODAS as páginas guardadas. Ao sair da
+   * conversa, fica só a primeira.
+   */
+  useEffect(() => {
+    if (!conversationId) return;
+    return () => {
+      qc.setQueryData<InfiniteData<MessagesResponse>>(["messages", conversationId], (atual) =>
+        atual && atual.pages.length > 1
+          ? { pages: atual.pages.slice(0, 1), pageParams: atual.pageParams.slice(0, 1) }
+          : atual,
+      );
+    };
+  }, [qc, conversationId]);
+
+  /**
    * O EVENTO DE `messages` NÃO DECLARA O FIO VELHO (#4325 item 5).
    *
    * Antes: cada evento — inclusive os `UPDATE` de confirmação (enviada,
@@ -131,6 +147,7 @@ export function useMessagesRealtime(
         !dados?.pages[0]?.data.find((m) => m.id === linha.id)?.sent_by_user_name;
       const apagadaPeloContato =
         evento.tipo === "atualizacao" && linha?.revoked_at != null && linha.direction === "inbound";
+      if (apagadaPeloContato) void qc.invalidateQueries({ queryKey: ["mensagens-favoritas"] });
       if (semNome || apagadaPeloContato) {
         void qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       }

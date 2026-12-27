@@ -28,7 +28,8 @@ import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { orgTemAutomatico } from "@/lib/ai/agents/org-tem-automatico";
 import { comandosDaFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
 import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
-import { aplicarMarcadores, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
+import { aplicarMarcadores, aplicarSemEtiqueta, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
+import { soComMensagemDeHoje } from "@/lib/inbox/mensagem-de-hoje";
 import { createClient } from "@/lib/supabase/server";
 import { idsDeContatosPessoais, idsDeContatosPessoaisVisiveis } from "../_handler";
 
@@ -198,6 +199,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   // impedir, agora pelo caminho do marcador em vez do de canal.
   const marcadores = sp.getAll("tag");
   const modo = modoDeEtiqueta(sp.get("modo")) ?? "e";
+  const semEtiqueta = sp.get("sem_etiqueta") === "true";
+  const deHoje = sp.get("hoje") === "true";
 
   // ⚠️ TODA contagem nasce daqui, e daqui já sai com `organization_id` E com os
   // filtros auxiliares. Herdar tira a opção de esquecer: não existe o caminho
@@ -243,6 +246,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     for (const [coluna, valor] of filtrosDaAba) q = q.eq(coluna, valor);
     // O marcador entra pela régua da LISTA — a mesma função, não uma segunda.
     q = aplicarMarcadores(q, marcadores, modo);
+    if (semEtiqueta) q = aplicarSemEtiqueta(q);
+    if (deHoje) q = soComMensagemDeHoje(q);
     if (pessoalVisivel) q = q.in("contact_id", [...pessoalVisivel]);
     else if (pessoais.length > 0) q = q.not("contact_id", "in", `(${pessoais.join(",")})`);
     if (soNaoLidas) q = q.gt("unread_count_for_assignee", 0);

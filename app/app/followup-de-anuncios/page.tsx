@@ -3,7 +3,7 @@
  * o relatório por canal e a auditoria semanal do atendimento.
  * Desenho: docs/specs/followup-de-anuncios.md.
  *
- * Gestor e admin, a mesma régua das rotas e da RLS das tabelas da migration 9520.
+ * O atendente vê só a lista dele; relatório, auditoria e configuração são do gestor e do admin.
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -21,7 +21,7 @@ export default async function FollowupDeAnunciosPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) redirect("/403");
+  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.agent) redirect("/403");
 
   const config = await lerConfig(createAdminClient(), activeOrg.orgId);
   const t = (texto: string) => traduzir(texto, user.idioma);
@@ -33,7 +33,7 @@ export default async function FollowupDeAnunciosPage() {
           {t("Quem precisa de retorno, separado pelo que fazer. Contatos com venda, agendamento ou desfecho marcado saem da lista, e quem ficou sem conversa por mais tempo que o configurado também.")}
         </p>
       </header>
-      <PainelDoFollowup configInicial={{ ...config, pode_editar: activeOrg.role === "admin" }} />
+      <PainelDoFollowup configInicial={{ ...config, pode_editar: activeOrg.role === "admin" }} gestor={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>
   );
 }

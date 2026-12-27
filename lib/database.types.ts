@@ -6489,6 +6489,7 @@ export type Database = {
           birthdate: string | null;
           birthday_md: number | null;
           blocked_at: string | null;
+          blocked_from_type: string | null;
           blocked_reason: string | null;
           carteira_definida_em: string | null;
           carteira_origem: string | null;
@@ -6554,6 +6555,7 @@ export type Database = {
           birthdate?: string | null;
           birthday_md?: never;
           blocked_at?: string | null;
+          blocked_from_type?: string | null;
           blocked_reason?: string | null;
           carteira_definida_em?: string | null;
           carteira_origem?: string | null;
@@ -6618,6 +6620,7 @@ export type Database = {
           birthdate?: string | null;
           birthday_md?: never;
           blocked_at?: string | null;
+          blocked_from_type?: string | null;
           blocked_reason?: string | null;
           carteira_definida_em?: string | null;
           carteira_origem?: string | null;
@@ -17056,6 +17059,22 @@ export type Database = {
         Returns: string;
       };
       fn_logins_sem_vinculo: { Args: { p_users: string[] }; Returns: string[] };
+      fn_mensagens_da_busca: {
+        Args: {
+          p_antes?: string;
+          p_antes_id?: string;
+          p_canais?: string[];
+          p_conversa?: string;
+          p_limite?: number;
+          p_org: string;
+          p_padroes: string[];
+          p_principal: string;
+        };
+        Returns: {
+          message_id: string;
+          sent_at: string;
+        }[];
+      };
       fn_mark_conversation_message: {
         Args: { p_at: string; p_conv: string; p_direction: string; p_preview: string };
         Returns: undefined;

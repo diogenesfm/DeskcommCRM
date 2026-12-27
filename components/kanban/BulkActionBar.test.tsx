@@ -276,7 +276,7 @@ describe("BulkActionBar — \"Outro funil…\" só para quem a rota aceita (#502
     await montar();
 
     // Antes (#5024) o menu abria e só a opção sumia. Agora ele nem abre: o
-    // `viewer` não vê "Mover para…", "Tag…", "Marcar como perdido…" nem
+    // `viewer` não vê "Mover para…", "Etiqueta…", "Marcar como perdido…" nem
     // "Excluir", então "Outro funil…" — que mora dentro do menu — some junto.
     expect(screen.queryByRole("button", { name: "Mover para…" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("lote-outro-funil")).not.toBeInTheDocument();
@@ -309,8 +309,8 @@ describe('Funil: "promocao" sugere a etiqueta "Promoção"', () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Tag…" }));
-    const campo = await screen.findByPlaceholderText("nova tag");
+    await user.click(screen.getByRole("button", { name: "Etiqueta…" }));
+    const campo = await screen.findByPlaceholderText("nova etiqueta");
     await user.type(campo, "promocao");
 
     expect(await screen.findByRole("menuitem", { name: "Promoção" })).toBeInTheDocument();
@@ -330,8 +330,8 @@ describe('Funil: "promocao" sugere a etiqueta "Promoção"', () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Tag…" }));
-    const campo = await screen.findByPlaceholderText("nova tag");
+    await user.click(screen.getByRole("button", { name: "Etiqueta…" }));
+    const campo = await screen.findByPlaceholderText("nova etiqueta");
     await user.type(campo, "inverno");
 
     expect(screen.queryByRole("menuitem", { name: "Promoção" })).not.toBeInTheDocument();

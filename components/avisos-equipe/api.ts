@@ -15,6 +15,42 @@ async function chamar<T>(url: string, init?: RequestInit): Promise<T> {
   return json.data;
 }
 
+export interface PessoaDosAvisos {
+  id: string;
+  nome: string;
+  telefone: string;
+  user_id: string | null;
+  gestor: boolean;
+  recebe_pendencias: boolean;
+  conexoes: string[];
+}
+
+export interface AvisoDePendenciaEnviado {
+  id: string;
+  tipo: string;
+  clientes: number;
+  tarefas: number;
+  created_at: string;
+  nome: string | null;
+  situacao: string | null;
+}
+
+export interface PainelDePendencias {
+  config: {
+    ativo: boolean;
+    channel_session_id: string | null;
+    sem_resposta: boolean;
+    abertura: boolean;
+    resumo_do_gestor: boolean;
+  };
+  /** `null` = horário comercial ainda não preenchido. */
+  meta_minutos: number | null;
+  canais: { id: string; nome: string; conectada: boolean; envia: boolean }[];
+  usuarios: { id: string; nome: string | null }[];
+  membros: PessoaDosAvisos[];
+  envios: AvisoDePendenciaEnviado[];
+}
+
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export const api = {
@@ -33,6 +69,9 @@ export const api = {
       headers: JSON_HEADERS,
       body: JSON.stringify(corpo),
     }),
+  pendencias: () => chamar<PainelDePendencias>("/api/v1/avisos-de-pendencia"),
+  salvarPendencias: (corpo: PainelDePendencias["config"] & { membros: Omit<PessoaDosAvisos, "nome" | "telefone">[] }) =>
+    chamar<{ salvo: true }>("/api/v1/avisos-de-pendencia", { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(corpo) }),
   volumeDoDia: (data: string, tz: string) =>
     chamar<{ no_dia: number }>(`/api/v1/avisos-equipe/volume?data=${encodeURIComponent(data)}&tz=${encodeURIComponent(tz)}`),
   rascunho: (corpo: { pedido: string; tom: string; membros: string[] }) =>

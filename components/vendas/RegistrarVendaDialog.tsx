@@ -126,7 +126,7 @@ export function RegistrarVendaDialog({ open, onOpenChange, leadId, titulo, moeda
             <Input id="data-da-venda" type="date" value={data} onChange={(e) => setData(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tags-da-venda">{t("Tags (separe por vírgula)")}</Label>
+            <Label htmlFor="tags-da-venda">{t("Etiquetas (separe por vírgula)")}</Label>
             <Input
               id="tags-da-venda"
               placeholder={t("atacado, recompra")}

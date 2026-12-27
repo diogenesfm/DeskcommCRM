@@ -158,7 +158,7 @@
         {
           "id": "p2",
           "titulo": "A caixa \"A IA decide\"",
-          "texto": "No designer, cada caixa é um passo da regra. A caixa \"A IA decide\" lista as opções da IA: Nutrição, Fisioterapia ou Odontologia, cada uma pondo uma etiqueta no paciente. A caixa logo acima dela, \"Adicionar tag\", não usa IA e roda sempre. A frase \"Hoje este passo só se edita pela API\" quer dizer que ele foi criado por uma integração técnica: pela tela dá para ver o passo, mas não dá para criar nem mudar. Na lista da esquerda há também \"Mensagem pela IA\": é outro tipo de passo, e a chave de Automações não mexe nele.",
+          "texto": "No designer, cada caixa é um passo da regra. A caixa \"A IA decide\" lista as opções da IA: Nutrição, Fisioterapia ou Odontologia, cada uma pondo uma etiqueta no paciente. A caixa logo acima dela, \"Adicionar etiqueta\", não usa IA e roda sempre. A frase \"Hoje este passo só se edita pela API\" quer dizer que ele foi criado por uma integração técnica: pela tela dá para ver o passo, mas não dá para criar nem mudar. Na lista da esquerda há também \"Mensagem pela IA\": é outro tipo de passo, e a chave de Automações não mexe nele.",
           "antes": [
             {
               "acao": "click",

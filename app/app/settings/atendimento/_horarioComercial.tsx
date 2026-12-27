@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { apiClient } from "@/lib/api/client";
-import { horarioComercialSchema, type HorarioComercial } from "@/lib/horario-comercial/horario";
+import { horarioComercialSchema, type HorarioComercial, type PeriodoFechado } from "@/lib/horario-comercial/horario";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -55,14 +55,24 @@ export function HorarioComercialForm({
   const partida = inicial ?? SUGESTAO;
   const [dias, setDias] = useState(partida.dias);
   const [feriado, setFeriado] = useState(partida.fecha_em_feriado);
+  const [periodos, setPeriodos] = useState<PeriodoFechado[]>(partida.periodos_fechados ?? []);
   const [meta, setMeta] = useState(String(partida.meta_minutos));
   const [isPending, startTransition] = useTransition();
   const travado = isPending || !podeMudar;
 
-  const valido = horarioComercialSchema.safeParse({ dias, fecha_em_feriado: feriado, meta_minutos: meta.trim() === "" ? NaN : Number(meta) });
+  const valido = horarioComercialSchema.safeParse({
+    dias,
+    fecha_em_feriado: feriado,
+    periodos_fechados: periodos,
+    meta_minutos: meta.trim() === "" ? NaN : Number(meta),
+  });
 
   function mudarDia(dia: number, valor: HorarioComercial["dias"][number]) {
     setDias((atual) => atual.map((d, i) => (i === dia ? valor : d)));
+  }
+
+  function mudarPeriodo(indice: number, valor: Partial<PeriodoFechado>) {
+    setPeriodos((atual) => atual.map((p, i) => (i === indice ? { ...p, ...valor } : p)));
   }
 
   function salvar() {
@@ -139,6 +149,58 @@ export function HorarioComercialForm({
         <Label htmlFor="horario_feriado">{t("Fechado em feriado nacional")}</Label>
       </div>
 
+      <div className="mt-4 flex flex-col gap-2" data-testid="horario-periodos-fechados">
+        <p className="text-sm font-medium">{t("Recesso e férias coletivas")}</p>
+        <p className="max-w-2xl text-xs text-muted-foreground">
+          {t("Estes dias contam como fechados, do primeiro ao último, mesmo que a IA atenda neles.")}
+        </p>
+        {periodos.map((p, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <Input
+              type="date"
+              className="w-40"
+              aria-label={`${t("Período fechado")} ${i + 1}: ${t("primeiro dia")}`}
+              value={p.de}
+              disabled={travado}
+              onChange={(ev) => mudarPeriodo(i, { de: ev.target.value })}
+            />
+            <span className="text-xs text-muted-foreground">{t("até")}</span>
+            <Input
+              type="date"
+              className="w-40"
+              aria-label={`${t("Período fechado")} ${i + 1}: ${t("último dia")}`}
+              value={p.ate}
+              disabled={travado}
+              onChange={(ev) => mudarPeriodo(i, { ate: ev.target.value })}
+            />
+            {podeMudar && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={travado}
+                aria-label={`${t("Remover")}: ${t("Período fechado")} ${i + 1}`}
+                onClick={() => setPeriodos((atual) => atual.filter((_, j) => j !== i))}
+              >
+                {t("Remover")}
+              </Button>
+            )}
+          </div>
+        ))}
+        {podeMudar && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={travado || periodos.length >= 50}
+            onClick={() => setPeriodos((atual) => [...atual, { de: "", ate: "" }])}
+          >
+            {t("Adicionar período fechado")}
+          </Button>
+        )}
+      </div>
+
       <div className="mt-4 flex flex-col gap-1">
         <Label htmlFor="horario_meta">{t("Meta de resposta (minutos)")}</Label>
         <Input
@@ -155,7 +217,7 @@ export function HorarioComercialForm({
 
       {!valido.success && (
         <p role="alert" className="mt-3 text-xs text-destructive">
-          {t("Horário inválido: confira os dias, as horas e a meta.")}
+          {t("Horário inválido: confira os dias, as horas, os períodos fechados e a meta.")}
         </p>
       )}
       {podeMudar ? (

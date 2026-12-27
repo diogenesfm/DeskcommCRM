@@ -38,6 +38,7 @@ import { canonicalPhoneBR } from "@/lib/channels/phone-variants";
 import { estamparAtribuicaoDoContato, metadataDoAnuncio } from "@/lib/leads/atribuicao-de-anuncio";
 import { ancoraCtwaDaMensagem } from "@/lib/leads/prova-meta-lead-submitted";
 import { extrairAtribuicaoWaha } from "@/lib/waha/atribuicao-de-anuncio";
+import { ehTesteDoVigia } from "@/lib/waha/teste-do-vigia";
 import { extrairEEstamparAtribuicaoGoogle } from "@/lib/plataformas-de-anuncio/google/atribuicao";
 import { criarIngestDeGrupoDb, gravarMensagemDeGrupo } from "@/lib/grupos/ingest";
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
@@ -1214,6 +1215,9 @@ async function handleInbound(
     return;
   }
 
+  // O teste do vigia já cumpriu o papel ao chegar no arquivo do webhook.
+  if (await ehTesteDoVigia(admin as unknown as SupabaseClient, texto, identidadeDoRemetente(p, parsed).phone)) return;
+
   // ── O NÚMERO INTERNO DE AVISOS NÃO VIRA ATENDIMENTO ─────────────────────
   //
   // Aqui, e não em `pos-entrada`: é o INSERT da conversa (logo abaixo) que
@@ -1627,6 +1631,14 @@ async function handleOutboundFromUserPhone(
   // uma pessoa.
   if (!grupo && !ehEnderecavel(parsed)) {
     await avisarChatNaoReconhecido(admin, session.organization_id, session.id, chatId, "outbound");
+    return;
+  }
+
+  // O eco do teste no número que o enviou — ver `ehTesteDoVigia`.
+  if (
+    !grupo &&
+    (await ehTesteDoVigia(admin as unknown as SupabaseClient, p.body, identidadeDoRemetente(p, parsed).phone))
+  ) {
     return;
   }
 

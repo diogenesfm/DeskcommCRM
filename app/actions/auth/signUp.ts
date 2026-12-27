@@ -14,12 +14,14 @@ import {
   type SignupInput,
   type SignupComConviteInput,
 } from "@/lib/auth/schemas";
-import { verifyInviteToken } from "@/lib/auth/invite-token";
+import { verifyInviteToken, type InvitePayload } from "@/lib/auth/invite-token";
+import { aplicarConvite } from "@/lib/auth/aplicar-convite";
 import { criarContaDeConvite, lerConfigPublicaDoGoTrue } from "@/lib/auth/convite-no-gotrue";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { audit, hashEmail } from "@/lib/audit";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
 import { env } from "@/lib/env";
+import { permanentAccessError, readSupportContext } from "@/lib/impersonate/support";
 import {
   CHAVE_FUSO_DO_CADASTRO,
   CHAVE_IDIOMA_DO_CADASTRO,
@@ -54,6 +56,11 @@ export type SignUpResult =
        * Achado de @KIRAzinx566, com um cliente real travado nessa tela.
        */
       sessao_ativa: boolean;
+      /**
+       * Só no convite aberto pelo e-mail: a pessoa já é membro da equipe. `false`
+       * quando o aceite falhou, e a tela de aceite explica o motivo.
+       */
+      convite_aceito?: boolean;
     }
   | {
       ok: false;
@@ -140,6 +147,8 @@ export async function signUp(
   // aqui não é erro do usuário — é tentativa de entrar em organização alheia
   // colando um token que chegou para outra pessoa.
   let convite: string | null = null;
+  /** O convite aberto pelo link do E-MAIL: a caixa postal já está provada. */
+  let conviteDoEmail: InvitePayload | null = null;
   if (temConvite && inviteToken) {
     const payload = verifyInviteToken(inviteToken);
     if (!payload) {
@@ -149,6 +158,27 @@ export async function signUp(
       return { ok: false, error: "validation_error", details: { invite: ["email_divergente"] } };
     }
     convite = inviteToken;
+    if (payload.entrega === "email") {
+      // Este caminho cria conta CONFIRMADA e com sessão, então a revogação tem de
+      // ser lida antes, e não só no aceite. Sem linha, segue (`aplicarConvite`).
+      const { data: linha } = await createAdminClient()
+        .from("team_invites")
+        .select("revoked_at")
+        .eq("id", payload.invite_id)
+        .eq("organization_id", payload.organization_id)
+        .maybeSingle();
+      if (linha?.revoked_at) {
+        return { ok: false, error: "validation_error", details: { invite: ["convite_invalido"] } };
+      }
+      // Este caminho cria VÍNCULO: a mesma recusa de `acceptInviteAction` durante o
+      // acompanhamento. Só com alguém logado: visitante não tem contexto a ler.
+      const db = await createClient();
+      const { data: logado } = await db.auth.getUser();
+      if (logado.user && permanentAccessError(await readSupportContext(db))) {
+        return { ok: false, error: "signup_failed" };
+      }
+      conviteDoEmail = payload;
+    }
   }
 
   // ── A AUTORIDADE da política de cadastro ──────────────────────────────────
@@ -204,13 +234,20 @@ export async function signUp(
   //
   // A ordem em relação à trava de política acima continua sendo a mesma: sem
   // convite válido não se chega aqui.
-  if (convite !== null && (await lerConfigPublicaDoGoTrue())?.disable_signup === true) {
+  //
+  // O convite aberto pelo link do E-MAIL também vem por aqui, em qualquer modo:
+  // é a admin API que deixa a conta nascer confirmada.
+  if (
+    convite !== null &&
+    (conviteDoEmail !== null || (await lerConfigPublicaDoGoTrue())?.disable_signup === true)
+  ) {
     const criada = await criarContaDeConvite({
       email: parsed.data.email,
       password: parsed.data.password,
       inviteToken: convite,
       fullName: (parsed.data as SignupComConviteInput).full_name,
       emailRedirectTo: `${origin}/auth/confirm?type=signup`,
+      emailJaProvado: conviteDoEmail !== null,
     });
 
     if (!criada.ok) {
@@ -237,11 +274,26 @@ export async function signUp(
 
     await audit({
       action: "auth.signup_requested",
-      metadata: { email_hash: hashEmail(parsed.data.email), via: "admin_convite" },
+      metadata: {
+        email_hash: hashEmail(parsed.data.email),
+        via: "admin_convite",
+        email_provado_pelo_convite: conviteDoEmail !== null,
+      },
       requestId,
       ip,
       userAgent,
     });
+    if (conviteDoEmail && criada.user_id) {
+      // TERMINAR O SERVIÇO, como `/auth/confirm` faz: parar no botão "Aceitar
+      // convite" deixava convidado logado e sem equipe. Se falhar, a tela do
+      // botão continua lá e explica o motivo.
+      const aceite = await aplicarConvite({
+        userId: criada.user_id,
+        payload: conviteDoEmail,
+        requestId,
+      }).catch(() => null);
+      return { ok: true, sessao_ativa: true, convite_aceito: aceite?.ok === true };
+    }
     return { ok: true, sessao_ativa: criada.sessao_ativa };
   }
 

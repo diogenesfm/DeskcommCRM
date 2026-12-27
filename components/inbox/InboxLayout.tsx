@@ -8,6 +8,7 @@ import { useSectors } from "@/hooks/team/useSectors";
 import { roleAtLeast } from "@/lib/auth/types";
 import { useBulkConversations, type AcaoEmLote } from "@/hooks/inbox/useBulkConversations";
 import { useSelecaoEmLote } from "@/hooks/inbox/useSelecaoEmLote";
+import type { Categoria } from "@/lib/contacts/categorias";
 import { estadoDaJanela } from "@/lib/channels/janela";
 import { recusaNotaDeVoz } from "@/lib/channels/capabilities";
 import { motivoDaJanelaFechada, motivoDoContato } from "@/lib/inbox/motivo-do-envio-bloqueado";
@@ -26,6 +27,8 @@ import {
 import { useConversation, isNotFound } from "@/hooks/inbox/useConversation";
 import { useParticipantesDaConversa } from "@/hooks/inbox/useParticipantesDaConversa";
 import { filtrarListaProtegida, useRecuperacaoDaConversa } from "@/hooks/inbox/useRecuperacaoDaConversa";
+import { BuscaNaConversa } from "./BuscaNaConversa";
+import { MensagensEncontradas } from "./MensagensEncontradas";
 import { ConversationList } from "./ConversationList";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
@@ -48,7 +51,7 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, ClockCountdown, ClockCounterClockwise, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, ClockCountdown, ClockCounterClockwise, IdentificationCard } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -187,6 +190,8 @@ export function soltarFocoEscondido(lista: HTMLElement | null): void {
 
 /** Onde o aparelho lembra a ordem escolhida para a Fila (`recentes` | `espera`). */
 export const CHAVE_DA_ORDEM_DA_FILA = "inbox:ordem-da-fila";
+/** A mesma escolha para a aba Todas, em chave própria: lá o padrão é "Mais recentes". */
+export const CHAVE_DA_ORDEM_DE_TODAS = "inbox:ordem-de-todas";
 
 /**
  * O QUE CADA ABA SIGNIFICA. Exportada porque é a definição em si — o defeito
@@ -413,12 +418,6 @@ function InboxNoEscopo({
     [tab, searchParams, router, pathname],
   );
 
-  // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
-  // limpá-la junto a tiraria do lugar sem ela ter pedido.
-  const limparFiltrosAuxiliares = useCallback(() => {
-    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false, onlyFavoritas: false });
-  }, [tab, setFilterValue]);
-
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? idNaUrl);
   const ultimoIdNaUrl = useRef(idNaUrl);
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
@@ -469,7 +468,9 @@ function InboxNoEscopo({
    * Guardar o id junto fecha a busca em qualquer troca — clique, atalho j/k,
    * voltar do navegador — sem que cada caminho precise lembrar de limpá-la.
    */
-  const [busca, setBusca] = useState<{ conversaId: string; termo: string } | null>(null);
+  const [busca, setBusca] = useState<{ conversaId: string; termo: string; mensagemId: string | null; vez: number } | null>(null);
+  // Cresce sempre, inclusive entre conversas: é o que faz um salto repetido valer de novo.
+  const vezDoSalto = useRef(0);
   const buscaAberta = busca !== null && busca.conversaId === selectedId;
   const botaoBuscaRef = useRef<HTMLButtonElement | null>(null);
   const fecharBusca = useCallback(() => {
@@ -518,9 +519,11 @@ function InboxNoEscopo({
   // num efeito (nunca no `useState`), para o primeiro paint do servidor e do
   // navegador baterem.
   const [ordemDaFila, setOrdemDaFila] = useState<"recentes" | "espera">("espera");
+  const [ordemDeTodas, setOrdemDeTodas] = useState<"recentes" | "espera">("recentes");
   useEffect(() => {
     try {
       if (window.localStorage.getItem(CHAVE_DA_ORDEM_DA_FILA) === "recentes") setOrdemDaFila("recentes");
+      if (window.localStorage.getItem(CHAVE_DA_ORDEM_DE_TODAS) === "espera") setOrdemDeTodas("espera");
     } catch {
       // armazenamento bloqueado: fica o padrão
     }
@@ -533,6 +536,28 @@ function InboxNoEscopo({
       // armazenamento bloqueado: vale só nesta visita
     }
   }, []);
+  const escolherOrdemDeTodas = useCallback((ordem: "recentes" | "espera") => {
+    setOrdemDeTodas(ordem);
+    try {
+      window.localStorage.setItem(CHAVE_DA_ORDEM_DE_TODAS, ordem);
+    } catch {
+      // armazenamento bloqueado: vale só nesta visita
+    }
+  }, []);
+  // A faixa "Ordem:" é a mesma nas duas abas; muda de quem é a escolha.
+  const ordemDaAba =
+    tab === "unassigned"
+      ? { rotulo: t("Ordem da fila"), testid: "ordem-da-fila", atual: ordemDaFila, escolher: escolherOrdemDaFila }
+      : tab === "all"
+        ? { rotulo: t("Ordem da lista"), testid: "ordem-de-todas", atual: ordemDeTodas, escolher: escolherOrdemDeTodas }
+        : null;
+  // Desliga só os AUXILIARES e mantém a aba: a aba é onde a pessoa está, e
+  // limpá-la junto a tiraria do lugar sem ela ter pedido. A espera em Todas corta a
+  // lista, então conta como auxiliar e volta para "Mais recentes".
+  const limparFiltrosAuxiliares = useCallback(() => {
+    setFilterValue({ tab, search: "", onlyUnread: false, onlyGroups: false, onlyGestao: false, onlyFavoritas: false });
+    if (tab === "all") escolherOrdemDeTodas("recentes");
+  }, [tab, setFilterValue, escolherOrdemDeTodas]);
   const composerRef = useRef<ComposerHandle | null>(null);
   const respostaComFoco = useRef<string | null>(null);
   // Só a Inbox desta identidade pode manter rascunhos separados por conversa.
@@ -566,10 +591,16 @@ function InboxNoEscopo({
       is_group: filterValue.onlyGroups || undefined,
       gestao: filterValue.onlyGestao || undefined,
       favoritas: filterValue.onlyFavoritas || undefined,
+      hoje: filterValue.onlyHoje || undefined,
+      sem_etiqueta: filterValue.semEtiqueta || undefined,
       ...(filterValue.tab === "unassigned" ? { ordem_fila: ordemDaFila } : {}),
+      ...(filterValue.tab === "all" && ordemDeTodas === "espera" ? { esperando: true } : {}),
     }),
     [
       ordemDaFila,
+      ordemDeTodas,
+      filterValue.onlyHoje,
+      filterValue.semEtiqueta,
       filterValue.tab,
       automaticoDaOrg,
       filterValue.assigned_to,
@@ -705,6 +736,8 @@ function InboxNoEscopo({
     setSelectedId(proxima);
     setRespondendo(null);
     setEncaminhando(null);
+    // Voltar depois a esta conversa abre no fim, não no resultado antigo.
+    setBusca((b) => (b && b.conversaId !== proxima ? null : b));
   }, [selectedId, acessoEncerrado]);
   /**
    * O envio falhou com a pessoa já em outra conversa: o texto volta para a
@@ -812,17 +845,17 @@ function InboxNoEscopo({
   const lote = useBulkConversations();
 
   const rodarLote = useCallback(
-    (action: AcaoEmLote, toUserId?: string, reason?: string) => {
+    (action: AcaoEmLote, toUserId?: string, reason?: string, categoria?: Categoria) => {
       const ids = Array.from(selecao.selecionados).filter(podeAgir);
       if (ids.length === 0) return;
       lote.mutate(
-        { ids, action, to_user_id: toUserId, reason },
+        { ids, action, to_user_id: toUserId, reason, categoria },
         {
           // A seleção é limpa depois do lote, aconteça o que acontecer:
           // manter marcadas as conversas recusadas (de outra organização,
           // inexistentes) deixaria a barra no lugar mensageando um lote que
           // não existe mais.
-          onSuccess: () => selecao.limpar(),
+          onSuccess: () => selecao.sair(),
         },
       );
     },
@@ -860,6 +893,17 @@ function InboxNoEscopo({
       trocarSelecao(id);
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao]);
+  // Abrir um resultado da busca da lista: a conversa abre com a MESMA busca
+  // ligada, já na mensagem, e as setas seguem para as outras ocorrências dela.
+  const termoDaLista = filterValue.search;
+  const abrirMensagemEncontrada = useCallback(
+    (conversaId: string, mensagemId: string) => {
+      vezDoSalto.current += 1;
+      setBusca({ conversaId, termo: termoDaLista, mensagemId, vez: vezDoSalto.current });
+      handleSelect(conversaId);
+    },
+    [handleSelect, termoDaLista],
+  );
   const nomeDaConversaAberta = selectedConversation
     ? (nomeDoContato(selectedConversation.contacts) ?? selectedConversation.contacts?.phone_number ?? t("Conversa"))
     : "";
@@ -1187,7 +1231,9 @@ function InboxNoEscopo({
       <div
         ref={listaRef}
         className={cn(
-          "h-full min-h-0 flex-col border-r border-border md:flex",
+          // Rola a coluna quando a tela é baixa: as faixas de cima não podem
+          // tomar o lugar da lista, que tem altura mínima garantida abaixo.
+          "h-full min-h-0 flex-col overflow-y-auto border-r border-border md:flex",
           colunas.lista,
         )}
       >
@@ -1199,7 +1245,21 @@ function InboxNoEscopo({
           onChange={setFilterValue}
           filas={filasDaOrganizacao?.data ?? []}
           abasIniciais={abasDaInbox}
+          onSelecionar={podeAgirEmLote ? () => selecao.entrar() : undefined}
         />
+        {podeAgirEmLote && selecao.ativa && (
+          <div
+            className="flex items-center justify-between gap-2 border-b border-border bg-surface-elevated px-3 py-1.5"
+            data-testid="modo-de-selecao"
+          >
+            <span role="status" className="text-xs text-text-muted">
+              {t("Toque nas conversas para selecionar")}
+            </span>
+            <Button size="sm" variant="ghost" onClick={selecao.sair} data-testid="concluir-selecao">
+              {t("Concluir")}
+            </Button>
+          </div>
+        )}
         {podeAgirEmLote && (
           <BarraDeAcoesEmLote
             quantidade={selecao.quantidade}
@@ -1216,15 +1276,16 @@ function InboxNoEscopo({
             onPausarIa={() => rodarLote("pause-ai")}
             onDevolverAoAutomatico={() => rodarLote("reactivate-bot")}
             onTransferir={(toUserId, reason) => rodarLote("transfer", toUserId, reason)}
+            onMudarCategoria={(categoria) => rodarLote("categoria", undefined, undefined, categoria)}
             onLimpar={selecao.limpar}
           />
         )}
-        {filterValue.tab === "unassigned" && (
+        {ordemDaAba && !selecao.ativa && (
           <div
             className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-xs"
             role="group"
-            aria-label={t("Ordem da fila")}
-            data-testid="ordem-da-fila"
+            aria-label={ordemDaAba.rotulo}
+            data-testid={ordemDaAba.testid}
           >
             <span className="mr-1 text-text-muted">{t("Ordem:")}</span>
             {(
@@ -1236,15 +1297,15 @@ function InboxNoEscopo({
               <button
                 key={valor}
                 type="button"
-                aria-pressed={ordemDaFila === valor}
-                data-testid={`ordem-da-fila-${valor}`}
-                onClick={() => escolherOrdemDaFila(valor)}
+                aria-pressed={ordemDaAba.atual === valor}
+                data-testid={`${ordemDaAba.testid}-${valor}`}
+                onClick={() => ordemDaAba.escolher(valor)}
                 className={cn(
                   // Mesma altura de toque dos chips "Não lidos"/"Grupos" (32 px);
                   // o rótulo não quebra — quem quebra é a faixa, entre os botões.
                   "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  ordemDaFila === valor
+                  ordemDaAba.atual === valor
                     ? "bg-accent-soft font-medium text-accent"
                     : "text-text-muted hover:bg-surface-elevated hover:text-text",
                 )}
@@ -1255,7 +1316,7 @@ function InboxNoEscopo({
             ))}
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-72 flex-1 overflow-hidden">
           <ConversationList
             listQuery={listQ}
             filters={filters}
@@ -1268,9 +1329,10 @@ function InboxNoEscopo({
             onMaisAcoes={abrirMaisAcoes}
             onLimparFiltros={limparFiltrosAuxiliares}
             selecionados={selecao.selecionados}
-            onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
+            onIniciarSelecao={podeAgirEmLote ? selecao.entrar : undefined}
+            onAlternarSelecao={podeAgirEmLote && selecao.ativa ? selecao.alternar : undefined}
             onSelecionarTodosVisiveis={
-              podeAgirEmLote
+              podeAgirEmLote && selecao.ativa
                 ? () =>
                     selecao.selecionarTodos(
                       (dadosDaLista?.pages.flatMap((p) => p.data) ?? []).map((c) => c.id).filter(podeAgir),
@@ -1278,6 +1340,9 @@ function InboxNoEscopo({
                 : undefined
             }
             podeMarcarExemplo={podeMarcarExemplo}
+            mensagensEncontradas={
+              <MensagensEncontradas termo={filterValue.search} onAbrir={abrirMensagemEncontrada} />
+            }
           />
         </div>
       </div>
@@ -1383,7 +1448,7 @@ function InboxNoEscopo({
               onBuscar={() =>
                 buscaAberta
                   ? fecharBusca()
-                  : setBusca({ conversaId: selectedConversation.id, termo: "" })
+                  : setBusca({ conversaId: selectedConversation.id, termo: "", mensagemId: null, vez: 0 })
               }
               buscaAberta={buscaAberta}
               botaoBuscaRef={botaoBuscaRef}
@@ -1391,30 +1456,22 @@ function InboxNoEscopo({
               fichaAberta={fichaAberta}
             />
             {buscaAberta && (
-              <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
-                <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" aria-hidden />
-                <input
-                  type="search"
-                  autoFocus
-                  className="min-w-0 flex-1 bg-transparent py-1 text-base outline-hidden placeholder:text-muted-foreground md:text-sm"
-                  aria-label={t("Buscar nas mensagens carregadas")}
-                  placeholder={t("Buscar nas mensagens carregadas")}
-                  value={busca.termo}
-                  onChange={(e) => setBusca({ conversaId: busca.conversaId, termo: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") fecharBusca();
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-11 shrink-0 px-0 lg:w-8"
-                  aria-label={t("Fechar busca")}
-                  onClick={fecharBusca}
-                >
-                  <X size={16} aria-hidden />
-                </Button>
-              </div>
+              <BuscaNaConversa
+                // Prefixo próprio: o cabeçalho, irmão dela, já usa o id puro. Com a mesma
+                // `key` nos dois, trocar de conversa deixava o cabeçalho antigo na tela.
+                key={`busca:${selectedConversation.id}`}
+                conversaId={selectedConversation.id}
+                nomeDoContato={nomeDaConversaAberta}
+                termo={busca.termo}
+                mensagemAtual={busca.mensagemId}
+                onTermo={(termo) => setBusca((b) => b && { ...b, termo, mensagemId: null })}
+                onIr={(mensagemId) => {
+                  vezDoSalto.current += 1;
+                  const vez = vezDoSalto.current;
+                  setBusca((b) => b && { ...b, mensagemId, vez });
+                }}
+                onFechar={fecharBusca}
+              />
             )}
             <div className="min-h-0 flex-1 overflow-hidden">
               <ChatThread
@@ -1423,6 +1480,7 @@ function InboxNoEscopo({
                 onRestaurarAncora={recuperacao.soltarAncora}
                 onFalhaDaLeitura={registrarFalha}
                 searchTerm={buscaAberta ? busca.termo : ""}
+                irPara={buscaAberta && busca.mensagemId ? { id: busca.mensagemId, vez: busca.vez } : null}
                 provider={selectedConversation.channel_sessions?.provider ?? null}
                 onResponder={setRespondendo}
                 onEncaminhar={setEncaminhando}

@@ -51,6 +51,7 @@ interface Estado {
    * um no-op neles, como seria num tenant sem card.
    */
   leads: Linha[];
+  contatos: Linha[];
   /** Os patches que chegaram ao `crm_leads` — a conta exata do #3177. */
   escritasDeLead: Linha[];
   rpcs: Array<{ nome: string; params: Linha }>;
@@ -109,7 +110,9 @@ function clienteFalso(estado: Estado) {
           ? estado.membros
           : tabela === "crm_leads"
             ? estado.leads
-            : [];
+            : tabela === "contacts"
+              ? estado.contatos
+              : [];
     const casa = (l: Linha) => filtros.every(([c, v]) => l[c] === v);
     const q = {
       select: () => q,
@@ -138,8 +141,11 @@ function clienteFalso(estado: Estado) {
         }
         return { data: linhas().find(casa) ?? null, error: null };
       },
-      then: (comOk: (v: unknown) => unknown, comErro: (e: unknown) => unknown) =>
-        Promise.resolve({ data: linhas().filter(casa), error: null }).then(comOk, comErro),
+      then: (comOk: (v: unknown) => unknown, comErro: (e: unknown) => unknown) => {
+        // UPDATE sem `.select()` (a categoria do contato) resolve aqui.
+        if (patch) for (const l of linhas().filter(casa)) Object.assign(l, patch);
+        return Promise.resolve({ data: linhas().filter(casa), error: null }).then(comOk, comErro);
+      },
     };
     return q;
   }
@@ -227,6 +233,7 @@ beforeEach(() => {
       },
     ],
     leads: [],
+    contatos: [],
     escritasDeLead: [],
     rpcs: [],
     explodirEm: null,
@@ -556,6 +563,45 @@ describe("POST /api/v1/conversations/bulk", () => {
     });
     expect(corpo.data.resultados?.[2]).toMatchObject({ id: CONV_B, feito: false });
     expect(corpo.data.feitos).toBe(1);
+  });
+
+  it("⭐ categoria em lote muda o contato de cada conversa, recusa a de outra empresa e o grupo", async () => {
+    const CONTATO_A = "aaaaaaaa-5555-4000-8000-000000000009";
+    const CONTATO_DO_GRUPO = "aaaaaaaa-5555-4000-8000-000000000012";
+    const CONV_GRUPO = "aaaaaaaa-1111-4000-8000-000000000006";
+    estado.conversas = [
+      conversa(CONV_A, ORG_A),
+      conversa(CONV_A2, ORG_A, { contact_id: OUTRO_CONTATO }),
+      conversa(CONV_GRUPO, ORG_A, { contact_id: CONTATO_DO_GRUPO, is_group: true }),
+      conversa(CONV_B, ORG_B),
+    ];
+    estado.contatos = [CONTATO_A, OUTRO_CONTATO, CONTATO_DO_GRUPO].map((id) => ({
+      id, organization_id: ORG_A, contact_type: "cliente",
+    }));
+
+    const res = await POST(
+      req({ action: "categoria", ids: [CONV_A, CONV_A2, CONV_GRUPO, CONV_B], categoria: "fornecedor" }),
+    );
+
+    expect(res.status).toBe(200);
+    const corpo = await corpoDe(res);
+    expect(corpo.data.resultados?.map((r) => [r.id, r.feito, r.codigo])).toEqual([
+      [CONV_A, true, undefined],
+      [CONV_A2, true, undefined],
+      [CONV_GRUPO, false, "state_conflict"],
+      [CONV_B, false, "not_found"],
+    ]);
+    expect(estado.contatos.map((c) => c.contact_type)).toEqual(["fornecedor", "fornecedor", "cliente"]);
+    expect(audit).toHaveBeenCalledTimes(2);
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "contact.category_changed", resourceId: OUTRO_CONTATO }),
+    );
+  });
+
+  it("categoria fora da lista, ou ausente: 422 antes de qualquer subchamada", async () => {
+    expect((await POST(req({ action: "categoria", ids: [CONV_A], categoria: "vip" }))).status).toBe(422);
+    expect((await POST(req({ action: "categoria", ids: [CONV_A] }))).status).toBe(422);
+    expect(createClient).not.toHaveBeenCalled();
   });
 
   it("ação desconhecida e ids vazios: 422 antes de qualquer subchamada", async () => {

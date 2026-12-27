@@ -219,17 +219,19 @@ test.describe("busca dentro da conversa", () => {
       .toBe(barra.semLupa);
 
     await lupa.click();
-    const campo = page.getByRole("searchbox", { name: "Buscar nas mensagens carregadas" });
+    const campo = page.getByRole("searchbox", { name: "Buscar em toda a conversa" });
     await expect(campo).toBeVisible();
     await expect(campo, "o campo abre com o foco").toBeFocused();
     await expect(lupa).toHaveAttribute("aria-expanded", "true");
 
     // ── digitar o termo: contador e marca
     await campo.fill(TERMO);
-    const contador = page
-      .getByRole("status")
-      .filter({ hasText: "Resultados nas mensagens carregadas" });
-    await expect(contador).toHaveText(/Resultados nas mensagens carregadas:\s*2$/);
+    const contador = page.getByRole("status").filter({ hasText: /^(\d+\/)?2$/ });
+    await expect(contador).toHaveText("2");
+    const previas = page.getByRole("region", { name: "Mensagens encontradas" }).getByTestId("mensagem-encontrada");
+    await expect(previas).toHaveCount(2);
+    await previas.last().click();
+    await expect(contador).toHaveText("2/2");
     await expect(page.locator('[data-search-match="true"]')).toHaveCount(2);
 
     const medidas = await medirBolhas(page);

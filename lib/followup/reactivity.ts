@@ -141,6 +141,8 @@ export interface ReactivityAdminClient {
    * `createSupabaseReactivityClient`); ausente lê-se como "não é pessoal".
    */
   loadContactPersonal?(orgId: string, contactId: string): Promise<boolean>;
+  /** O bloqueio é da equipe, e não um pedido do cliente. Opcional como o de cima. */
+  loadBloqueioDaEquipe?(orgId: string, contactId: string): Promise<boolean>;
   /**
    * Lê o corpo completo da mensagem pelo `message_id` do payload, porque
    * `body_preview` vem truncado em 280 caracteres pelo gatilho do banco.
@@ -503,10 +505,11 @@ async function reactToInbound(
   }
 
   if (isBlocked) {
+    const daEquipe = (await db.loadBloqueioDaEquipe?.(row.organization_id, contactId)) ?? false;
     // STOP/opt-out (a regex já rodou em lib/waha/ingest.ts e setou is_blocked
     // ANTES de emitir este evento, na mesma request — ver header do arquivo).
     // Hard stop LGPD/anti-ban: cancela TUDO que está vivo, sem exceção de política.
-    const reacted = await cancelAll(db, row.organization_id, row.id, live, "opted_out", "stop_keyword", "reactivity_opted_out", clock);
+    const reacted = await cancelAll(db, row.organization_id, row.id, live, "opted_out", daEquipe ? "bloqueado_pela_equipe" : "stop_keyword", "reactivity_opted_out", clock);
     return { matched: true, reacted };
   }
 
@@ -775,6 +778,16 @@ export function createSupabaseReactivityClient(admin: SupabaseClient): Reactivit
         .maybeSingle();
       if (error) throw new Error(error.message);
       return data?.is_blocked ?? false;
+    },
+    async loadBloqueioDaEquipe(orgId, contactId) {
+      const { data, error } = await admin
+        .from("contacts")
+        .select("blocked_reason")
+        .eq("id", contactId)
+        .eq("organization_id", orgId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data?.blocked_reason === "manual";
     },
     async loadContactPersonal(orgId, contactId) {
       const { data, error } = await admin

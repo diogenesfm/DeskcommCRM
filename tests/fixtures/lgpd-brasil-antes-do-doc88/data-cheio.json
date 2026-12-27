@@ -44,6 +44,7 @@
   "channel_session_groups": [],
   "group_messages_authored": [],
   "conversation_drafts": [],
+  "followup_sequencias": [],
   "conversation_notes": [],
   "contact_field_proposals": [],
   "lead_attachments": [],

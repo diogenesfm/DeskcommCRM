@@ -379,7 +379,7 @@
         {
           "id": "p1",
           "titulo": "A barra de filtros",
-          "texto": "Acima das colunas fica a barra de filtros. A caixa de busca procura no título e na descrição dos negócios. Os botões ao lado filtram por responsável, por situação (\"Status\") e por etiqueta (\"Tag\"). \"Apenas atrasados\" mostra só os negócios abertos com data de fechamento prevista que já passou.",
+          "texto": "Acima das colunas fica a barra de filtros. A caixa de busca procura no título e na descrição dos negócios. Os botões ao lado filtram por responsável, por situação (\"Status\") e por etiqueta (\"Etiqueta\"). \"Apenas atrasados\" mostra só os negócios abertos com data de fechamento prevista que já passou.",
           "rota": "/app/kanban",
           "antes": [
             {
@@ -424,7 +424,7 @@
             {
               "alvo": {
                 "role": "button",
-                "nome": "Tag: todas",
+                "nome": "Etiqueta: todas",
                 "exato": true
               },
               "rotulo": "Por etiqueta",
@@ -847,7 +847,7 @@
         {
           "id": "p3",
           "titulo": "Preencha o negócio",
-          "texto": "Ao escolher o contato, o título vem com o nome dele; troque por algo que diga o que está sendo negociado. Em \"Etapa\" já vem a primeira etapa do funil. Preencha o \"Valor\" e, se quiser, a data de \"Fechamento previsto\" e etiquetas em \"Tags\", separadas por vírgula. Se quiser falar com o cliente logo depois, \"Salvar e iniciar conversa\" cria o negócio e abre a conversa com o contato.",
+          "texto": "Ao escolher o contato, o título vem com o nome dele; troque por algo que diga o que está sendo negociado. Em \"Etapa\" já vem a primeira etapa do funil. Preencha o \"Valor\" e, se quiser, a data de \"Fechamento previsto\" e etiquetas em \"Etiquetas\", separadas por vírgula. Se quiser falar com o cliente logo depois, \"Salvar e iniciar conversa\" cria o negócio e abre a conversa com o contato.",
           "antes": [
             {
               "acao": "click",
@@ -876,7 +876,7 @@
             {
               "acao": "fill",
               "alvo": {
-                "rotulo": "Tags (separadas por vírgula)",
+                "rotulo": "Etiquetas (separadas por vírgula)",
                 "exato": true
               },
               "valor": "odontologia"
@@ -901,7 +901,7 @@
             },
             {
               "alvo": {
-                "rotulo": "Tags (separadas por vírgula)",
+                "rotulo": "Etiquetas (separadas por vírgula)",
                 "exato": true
               },
               "rotulo": "Etiquetas",
@@ -1275,7 +1275,7 @@
         {
           "id": "p7",
           "titulo": "A barra de ações em grupo",
-          "texto": "Com cartões marcados, aparece uma barra embaixo. \"Mover para…\" muda todos de etapa, \"Responsável…\" passa todos para alguém, \"Tag…\" põe uma etiqueta, \"Marcar como perdido…\" fecha todos com um motivo e \"Excluir\" apaga. \"Cancelar\", ou a tecla Esc, desmarca tudo.",
+          "texto": "Com cartões marcados, aparece uma barra embaixo. \"Mover para…\" muda todos de etapa, \"Responsável…\" passa todos para alguém, \"Etiqueta…\" põe uma etiqueta, \"Marcar como perdido…\" fecha todos com um motivo e \"Excluir\" apaga. \"Cancelar\", ou a tecla Esc, desmarca tudo.",
           "antes": [],
           "destaques": [
             {

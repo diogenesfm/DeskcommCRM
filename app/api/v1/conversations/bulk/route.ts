@@ -3,7 +3,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * POST /api/v1/conversations/bulk — a camada de lote da Inbox (#2484, fatia F1).
  *
  * UMA rota para todas as ações em lote (`close`, `archive`, `mark-read`,
- * `pause-ai`, `reactivate-bot`, `transfer`), discriminada por `action`.
+ * `pause-ai`, `reactivate-bot`, `transfer`, `categoria`), discriminada por `action`.
  *
  * ── O desenho, e por que ele NÃO é o do `leads/bulk` ─────────────────────
  *
@@ -69,6 +69,7 @@ import { POST as marcarComoNaoLida } from "../[id]/mark-unread/route";
 import { POST as pausarAutomatico } from "../[id]/pause-ai/route";
 import { POST as devolverAoAutomatico } from "../[id]/reactivate-bot/route";
 import { POST as transferirUmaConversa } from "../[id]/transfer/route";
+import { POST as mudarCategoria } from "../[id]/categoria/route";
 import { PATCH as atualizarUmaConversa } from "../[id]/route";
 
 export const dynamic = "force-dynamic";
@@ -150,6 +151,7 @@ async function executarNoItem(
   id: string,
   toUserId: string | undefined,
   reason: string | undefined,
+  categoria: string | undefined,
 ): Promise<Response> {
   switch (acao) {
     case "close":
@@ -181,6 +183,8 @@ async function executarNoItem(
         }),
         ctxDoItem(id),
       );
+    case "categoria":
+      return mudarCategoria(requestDoItem(id, "/categoria", "POST", { categoria }), ctxDoItem(id));
   }
 }
 
@@ -230,6 +234,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         id,
         "to_user_id" in input ? input.to_user_id : undefined,
         "reason" in input ? input.reason : undefined,
+        "categoria" in input ? input.categoria : undefined,
       );
       resultados.push(await classificar(res, id));
     } catch (err) {

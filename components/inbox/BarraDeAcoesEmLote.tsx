@@ -30,7 +30,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowRight, Archive, Check, EnvelopeSimple, Pause, Robot, X } from "@/lib/ui/icons";
+import { CATEGORIAS, ROTULO_DA_CATEGORIA, type Categoria } from "@/lib/contacts/categorias";
+import { ArrowRight, Archive, Check, EnvelopeSimple, Pause, Robot, Tag, X } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface Props {
@@ -46,6 +47,8 @@ interface Props {
   onDevolverAoAutomatico: () => void;
   /** Abre o diálogo de destino e devolve `(to_user_id, reason)`. */
   onTransferir: (toUserId: string, reason?: string) => void;
+  /** Muda a categoria do contato de cada conversa marcada. */
+  onMudarCategoria?: (categoria: Categoria) => void;
   onLimpar: () => void;
 }
 
@@ -75,6 +78,7 @@ export function BarraDeAcoesEmLote({
   onPausarIa,
   onDevolverAoAutomatico,
   onTransferir,
+  onMudarCategoria,
   onLimpar,
 }: Props) {
   const t = useT();
@@ -167,6 +171,24 @@ export function BarraDeAcoesEmLote({
             <ArrowRight size={14} className="mr-2" aria-hidden />
             {t("Transferir para…")}
           </DropdownMenuItem>
+          {onMudarCategoria && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11px] font-medium text-text-muted">
+                {t("Categoria do contato")}
+              </DropdownMenuLabel>
+              {CATEGORIAS.map((categoria) => (
+                <DropdownMenuItem
+                  key={categoria}
+                  onSelect={() => onMudarCategoria(categoria)}
+                  data-testid={`lote-categoria-${categoria}`}
+                >
+                  <Tag size={14} className="mr-2" aria-hidden />
+                  {t(ROTULO_DA_CATEGORIA[categoria])}
+                </DropdownMenuItem>
+              ))}
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Button

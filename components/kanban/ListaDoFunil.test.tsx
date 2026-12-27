@@ -77,7 +77,7 @@ describe("a Lista e a barra de filtros", () => {
     montar({ owner: ANA, search: "pizzaria", tag: ["vip"], overdueOnly: true });
 
     const aviso = screen.getByTestId("lista-filtros-fora");
-    expect(aviso.textContent).toContain("Busca, Tag, Apenas atrasados");
+    expect(aviso.textContent).toContain("Busca, Etiqueta, Apenas atrasados");
     // O que ela aplica não entra no aviso — senão o aviso mentiria ao contrário.
     expect(aviso.textContent).not.toContain("Responsável");
   });

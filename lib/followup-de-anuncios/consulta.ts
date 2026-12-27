@@ -14,6 +14,8 @@ export const consultaSchema = z.object({
   de: z.string().regex(DATA).optional(),
   ate: z.string().regex(DATA).optional(),
   agrupar: z.enum(["dia", "semana", "mes"]).default("dia"),
+  /** `u:<usuário>`, `m:<pessoa da equipe>` ou `ninguem` (`donosDaConversa`). */
+  responsavel: z.string().regex(/^(ninguem|[um]:[0-9a-f-]{36})$/).optional(),
 });
 
 export function lerConsulta(url: string) {

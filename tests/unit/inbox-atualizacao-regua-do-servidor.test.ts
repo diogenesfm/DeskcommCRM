@@ -37,4 +37,15 @@ describe("julgarAtualizacao segue a régua da rota", () => {
     expect(julgarAtualizacao(cliente, { id: "c1", categoria_do_contato: "spam" }, {})).toBe("indecidivel");
     expect(julgarAtualizacao(cliente, { id: "c1", categoria_do_contato: "cliente" }, {})).toBe("fica");
   });
+
+  it("Sem etiqueta: as etiquetas do contato não vêm no evento, a rota decide", () => {
+    expect(julgarAtualizacao(base, { id: "c1", status: "pending" }, { sem_etiqueta: true })).toBe("indecidivel");
+  });
+
+  it("Esperando há mais tempo: respondida ou encerrada sai; quem ainda espera não", () => {
+    const espera = { ...base, awaiting_since: "2026-12-26T10:00:00Z" } as ConversationWithContact;
+    expect(julgarAtualizacao(espera, { id: "c1", awaiting_since: null }, { esperando: true })).toBe("sai");
+    expect(julgarAtualizacao(espera, { id: "c1", status: "closed" }, { esperando: true })).toBe("sai");
+    expect(julgarAtualizacao(espera, { id: "c1", status: "pending" }, { esperando: true })).not.toBe("sai");
+  });
 });

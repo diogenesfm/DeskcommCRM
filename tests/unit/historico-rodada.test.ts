@@ -198,9 +198,14 @@ function bancoDeMentira() {
         return { select: () => q };
       }
       if (tabela === "channel_sessions") {
+        let numeros: string[] = [];
         const q = {
           eq: () => q,
           maybeSingle: async () => ({ data: { waha_session_name: "nome-no-canal" }, error: null }),
+          // A pergunta do teste do vigia: "este telefone é de um número conectado?"
+          is: () => q,
+          in: (_c: string, v: string[]) => ((numeros = v), q),
+          limit: async () => ({ data: numeros.includes("5511900000001") ? [{ id: SESSAO }] : [], error: null }),
         };
         return { select: () => q };
       }
@@ -444,6 +449,17 @@ describe("rodarUmaRodada", () => {
     expect(contatos.every((c) => c.p_chat_id !== chat)).toBe(true);
     expect(espioes.dispatch).not.toHaveBeenCalled();
     expect(espioes.posEntrada).not.toHaveBeenCalled();
+  });
+
+  it("o teste do vigia guardado no celular não entra; o mesmo texto de um cliente entra", async () => {
+    const teste = "Teste automático do CRM · 14:05 · A1B2C3";
+    canal.mensagens[TEL]![0]!.body = teste; // TEL é número conectado
+    canal.mensagens[LID]![0]!.body = teste; // LID é cliente
+    const db = bancoDeMentira();
+    novaImportacao(db);
+
+    expect(await rodarUmaRodada(db.admin as never, IMP, SEM_TETO)).toMatchObject({ status: "concluida", gravadas: 3 });
+    expect(db.messages.map((m) => m.external_id).sort()).toEqual(["A2", `false_${LID}_B1`, "B2"].sort());
   });
 
   it("grava contato, conversa e mensagens marcadas como histórico, e conclui", async () => {

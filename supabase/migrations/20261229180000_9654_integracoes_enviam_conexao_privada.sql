@@ -3,6 +3,6 @@
 alter table public.channel_sessions
   add column if not exists integracoes_enviam boolean not null default false;
 comment on column public.channel_sessions.integracoes_enviam is
-  'Conexão privada pela qual o admin deixou as integrações (token, MCP, módulos) ENVIAREM (migration 9649). Falso por padrão, e só vale com integracoes_leem ligada. Ver docs/specs/permissao-por-canal.md.';
+  'Conexão privada pela qual o admin deixou as integrações (token, MCP, módulos) ENVIAREM (migration 9654). Falso por padrão, e só vale com integracoes_leem ligada. Ver docs/specs/permissao-por-canal.md.';
 
 notify pgrst, 'reload schema';

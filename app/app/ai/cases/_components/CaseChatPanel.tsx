@@ -183,7 +183,7 @@ export function CaseChatPanel({ caseId }: { caseId: string }) {
       {estado.contato_bloqueado === true ? (
         <Faixa tom="neutro">
           {t(
-            "Este contato pediu para não receber mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.",
+            "Este contato está bloqueado para mensagens. Dá para entender o caso aqui, mas nada pode ser enviado a ele.",
           )}
         </Faixa>
       ) : null}

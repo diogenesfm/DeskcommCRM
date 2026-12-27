@@ -630,28 +630,32 @@ export function statusDoRun(
 }
 
 /**
- * Verdadeiro quando o evento é de um contato pessoal (spec 21, caminho 8).
+ * O motivo de nenhuma regra rodar: contato pessoal (spec 21, caminho 8) ou
+ * mensagem de número bloqueado pela equipe (docs/specs/acoes-da-mensagem.md).
  *
  * Fail-open de propósito: sem conseguir resolver o contato, a regra segue o
  * caminho de sempre — calar por falta de leitura esconderia automação legítima
  * sem deixar rastro do porquê.
  */
-async function eventoEhDeContatoPessoal(
+async function contatoQueCalaAsRegras(
   admin: SupabaseClient,
   row: EventRow,
-): Promise<boolean> {
+): Promise<"contato_pessoal" | "numero_bloqueado" | null> {
   try {
     const contatoId = await contatoDoEvento(admin, row);
-    if (!contatoId) return false;
+    if (!contatoId) return null;
     const { data } = await admin
       .from("contacts")
-      .select("is_personal")
+      .select("is_personal, is_blocked, blocked_reason")
       .eq("id", contatoId)
       .eq("organization_id", row.organization_id)
       .maybeSingle();
-    return (data as { is_personal?: boolean } | null)?.is_personal === true;
+    const contato = data as { is_personal?: boolean; is_blocked?: boolean; blocked_reason?: string | null } | null;
+    if (contato?.is_personal === true) return "contato_pessoal";
+    const bloqueado = contato?.is_blocked === true && contato.blocked_reason === "manual";
+    return bloqueado && row.event_type === "message.received" ? "numero_bloqueado" : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -689,8 +693,9 @@ export async function runAutomationForEvent(
 
   // Contato pessoal (spec 21, caminho 8): evento de pessoal não casa com regra
   // nenhuma — nem webhook externo sai por ele.
-  if (await eventoEhDeContatoPessoal(admin, row)) {
-    return { consumer_key: AUTOMATION_CONSUMER_KEY, status: "skipped", detail: "contato_pessoal" };
+  const calado = await contatoQueCalaAsRegras(admin, row);
+  if (calado) {
+    return { consumer_key: AUTOMATION_CONSUMER_KEY, status: "skipped", detail: calado };
   }
 
   const { data: rules, error } = await admin

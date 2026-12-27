@@ -278,7 +278,7 @@ describe("quem define o acesso", () => {
   });
 });
 
-describe("o envio das integrações pela conexão privada (migration 9649)", () => {
+describe("o envio das integrações pela conexão privada (migration 9654)", () => {
   const ligar = (quem: string) =>
     comoPessoa(quem, "update channel_sessions set integracoes_enviam = true where id = $1 and organization_id = $2", [canal, org])
       .then((r) => r.rowCount, () => 0);

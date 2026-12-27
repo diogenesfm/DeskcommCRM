@@ -13,6 +13,9 @@ interface UpdateTagsArgs {
 export function useUpdateConversationTags() {
   const qc = useQueryClient();
   return useMutation({
+    // Um PATCH por vez: cada um leva a lista INTEIRA, e dois em voo poderiam
+    // chegar trocados e gravar a mais velha.
+    scope: { id: "etiquetas-da-conversa" },
     mutationFn: async (args: UpdateTagsArgs) =>
       apiClient.patch<{ data: Conversation }>(
         `/api/v1/conversations/${args.conversation_id}`,

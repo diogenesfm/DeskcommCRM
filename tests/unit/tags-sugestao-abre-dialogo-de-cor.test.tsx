@@ -98,7 +98,7 @@ describe("sugestão de etiqueta — caixa de diálogo antes de enviar", () => {
 
     const caixa = dialogo();
     await userEvent.click(within(caixa).getByRole("button", { name: "Índigo" }));
-    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar etiqueta" }));
 
     expect(mutate).toHaveBeenCalledWith({ tags: ["vip", "google"] });
     // Sem esta linha o clique poderia gravar a tag SÓ sem cor — o defeito
@@ -149,7 +149,7 @@ describe("sugestão de etiqueta — caixa de diálogo antes de enviar", () => {
     await userEvent.click(await screen.findByRole("button", { name: "+ google" }, { timeout: 5000 }));
     const caixa = dialogo();
     await userEvent.click(within(caixa).getByRole("button", { name: "Sem cor" }));
-    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar etiqueta" }));
     expect(mutate).toHaveBeenCalledWith({ tags: ["vip", "google"] });
     expect(definirCor).toHaveBeenCalledWith("google", null);
   });
@@ -178,7 +178,7 @@ describe("sugestão de etiqueta — caixa de diálogo antes de enviar", () => {
     );
     montar();
     await userEvent.click(await screen.findByRole("button", { name: "+ google" }, { timeout: 5000 }));
-    await userEvent.click(within(dialogo()).getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.click(within(dialogo()).getByRole("button", { name: "Adicionar etiqueta" }));
     expect(mutate).toHaveBeenCalledWith({ tags: ["vip", "google"] });
     expect(definirCor).not.toHaveBeenCalled();
   });
@@ -205,7 +205,7 @@ describe("sugestão de etiqueta — caixa de diálogo antes de enviar", () => {
       expect(document.querySelector('[data-ponto-da-etiqueta="google"]')).not.toBeNull(),
     );
 
-    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar etiqueta" }));
     expect(mutate).toHaveBeenCalledWith({ tags: ["vip", "google"] });
     expect(definirCor).not.toHaveBeenCalled();
   });
@@ -240,7 +240,7 @@ describe("sugestão de etiqueta no editor da CONVERSA", () => {
 
     const caixa = dialogo();
     await userEvent.click(within(caixa).getByRole("button", { name: "Índigo" }));
-    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar tag" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Adicionar etiqueta" }));
 
     expect(mutateConversa).toHaveBeenCalledWith({ conversation_id: "conv-1", tags: ["vip", "google"] });
     expect(definirCor).toHaveBeenCalledWith("google", "#3e63dd");

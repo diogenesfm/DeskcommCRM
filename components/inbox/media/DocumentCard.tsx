@@ -1,8 +1,10 @@
 "use client";
+import { useState, type MouseEvent } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { DownloadSimple, FileText } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { mostraPdfNaPagina, PdfEmPopup } from "./PdfEmPopup";
 import { extensaoDoDocumento, formatBytes, mediaDownloadSrc, mediaSrc } from "./media-utils";
 
 interface Props {
@@ -22,8 +24,8 @@ interface Props {
  *
  * Dois links, dois destinos, de propósito (#2613):
  *
- *   · a ÁREA do cartão abre a mídia como sempre (`/media`) — o PDF abre em aba
- *     nova, o preview não vira download;
+ *   · a ÁREA do cartão abre a mídia (`/media`): o PDF abre sobre a conversa e,
+ *     onde o navegador não o mostra na página, em aba nova como antes;
  *   · o ÍCONE de download pede `?baixar=1`, e é a rota que, tendo o nome
  *     original guardado, o devolve no `Content-Disposition`. Sem o nome ela não
  *     inventa: o arquivo sai como antes. Ver
@@ -48,6 +50,14 @@ export function DocumentCard({
   const label =
     nome ?? (extensao ? t("Documento {ext}").replace("{ext}", extensao) : t("Documento"));
   const tamanho = formatBytes(sizeBytes);
+  const [pdfAberto, setPdfAberto] = useState(false);
+  const ehPdf = mime?.split(";")[0]?.trim().toLowerCase() === "application/pdf" || extensao === "PDF";
+  const abrirPdf = (event: MouseEvent) => {
+    // Ctrl, Shift e afins continuam sendo "abrir em outra aba".
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !mostraPdfNaPagina()) return;
+    event.preventDefault();
+    setPdfAberto(true);
+  };
   return (
     <div
       className={cn(
@@ -62,6 +72,7 @@ export function DocumentCard({
         target="_blank"
         rel="noreferrer"
         aria-label={`${label} (${tamanho})`}
+        onClick={ehPdf ? abrirPdf : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 p-2"
       >
         <span
@@ -88,6 +99,14 @@ export function DocumentCard({
       >
         <DownloadSimple size={18} aria-hidden />
       </a>
+      {pdfAberto && (
+        <PdfEmPopup
+          src={src ?? mediaSrc(messageId)}
+          baixarSrc={src ?? mediaDownloadSrc(messageId)}
+          titulo={label}
+          onFechar={() => setPdfAberto(false)}
+        />
+      )}
     </div>
   );
 }

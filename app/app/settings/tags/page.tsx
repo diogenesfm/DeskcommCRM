@@ -44,7 +44,7 @@ import { PainelDeTags } from "./_painel";
 import { TagsInternasForm } from "./_tags-internas-form";
 import { CoresDasCategoriasForm } from "./_cores-das-categorias-form";
 
-export const metadata = { title: "Tags" };
+export const metadata = { title: "Etiquetas" };
 export const dynamic = "force-dynamic";
 
 export default async function TagsPage({ searchParams }: { searchParams: Promise<{ page?: string; busca?: string }> }) {
@@ -104,7 +104,7 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto md:p-6">
-      <CabecalhoDaSubTela titulo={t("Tags")} idioma={idioma}>
+      <CabecalhoDaSubTela titulo={t("Etiquetas")} idioma={idioma}>
         <p className="max-w-2xl text-sm text-muted-foreground">
           {t(
             "As etiquetas que os agentes, o Inbox e o funil usam nesta organização. Renomear ou juntar corrige também as regras de agente que escrevem a etiqueta, na mesma operação.",

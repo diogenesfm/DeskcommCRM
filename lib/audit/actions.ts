@@ -1832,12 +1832,20 @@ export const AUDIT_ACTIONS = [
   // Relatórios do dia: a configuração da checagem (grupos, horário). Metadata
   // leva ativo, quantidade de grupos e horário; nunca o telefone do resumo.
   "relatorios_da_equipe.config_updated",
+  // Avisos de pendência: metadata leva só se está ligado e quantas pessoas recebem.
+  "avisos_de_pendencia.config_updated",
   // Follow-up de anúncios (docs/specs/followup-de-anuncios.md). A situação
   // marcada à mão: metadata leva a situação, se há valor e o efeito no funil,
   // nunca o texto da conversa. A configuração: os nomes dos campos alterados.
   // A auditoria: semana, quantas conversas e quantas sugestões.
   "followup.situacao_marcada",
   "followup.config_updated",
+  // Follow-up com sequência: a conversa e a quantidade ou a ordem da mensagem, nunca o texto.
+  "followup.sequencia_preparada",
+  "followup.sequencia_cancelada",
+  "followup.mensagem_enviada",
+  "followup.mensagem_pulada",
+  "followup.sequencias_rodada",
   "followup.auditoria_rodada",
   "followup.sugestao_atualizada",
   // Playbook de vendas (migration 9637): versão e tamanho, nunca o texto. A
@@ -1868,6 +1876,8 @@ export const AUDIT_ACTIONS = [
   "conversation.unmuted",
   "conversation.favorited",
   "conversation.unfavorited",
+  "message.favorited",
+  "message.unfavorited",
   "conversation.cleared",
   "conversation.clear_undone",
   "conversation.left_group",
