@@ -92,7 +92,7 @@ test("o gestor importa a planilha sem as chaves e abre a conversa com o convite 
 
   await page.getByRole("button", { name: /^Todas/ }).click();
   const ana = page.getByRole("listitem").filter({ hasText: "Ana Souza" });
-  await expect(ana).toBeVisible({ timeout: ESPERA });
+  await expect(ana).toContainText("Vence hoje", { timeout: ESPERA });
   await expect(page.getByRole("listitem").filter({ hasText: "Bia Lima" })).toContainText("Prazo de 1 ano presumido");
   await page.screenshot({ path: `${EVIDENCIA}/lista.png`, fullPage: true });
 

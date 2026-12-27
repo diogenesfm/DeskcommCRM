@@ -23664,6 +23664,7 @@ export const DICIONARIO: Traducoes = {
   "Vence em {data}": { es: "Vence el {data}" },
   "Comprou de novo em {data}": { es: "Compró de nuevo el {data}" },
   "Faltam {n} dias": { es: "Faltan {n} días" },
+  "Vence hoje": { es: "Vence hoy" },
   "Venceu há {n} dias": { es: "Venció hace {n} días" },
   "Prazo de 1 ano presumido: confira": { es: "Plazo de 1 año supuesto: revísalo" },
   "Mensagem preparada em {data}": { es: "Mensaje preparado el {data}" },

@@ -161,7 +161,11 @@ export function PainelDeRenovacoes() {
                 <Badge variant="success">{t("Comprou de novo em {data}").replace("{data}", dataBr(v.comprou_de_novo_em))}</Badge>
               ) : (
                 <Badge variant={v.dias < 0 ? "error" : v.dias <= 30 ? "warning" : "neutral"}>
-                  {v.dias < 0 ? t("Venceu há {n} dias").replace("{n}", String(-v.dias)) : t("Faltam {n} dias").replace("{n}", String(v.dias))}
+                  {v.dias === 0
+                    ? t("Vence hoje")
+                    : v.dias < 0
+                      ? t("Venceu há {n} dias").replace("{n}", String(-v.dias))
+                      : t("Faltam {n} dias").replace("{n}", String(v.dias))}
                 </Badge>
               )}
               {v.prazo_estimado && <span className="text-xs text-muted-foreground">{t("Prazo de 1 ano presumido: confira")}</span>}
