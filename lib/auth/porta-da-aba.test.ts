@@ -64,6 +64,8 @@ describe("headersComCarimbo", () => {
     expect(headersComCarimbo("/app/contacts", { method: "POST", headers: { "next-action": "1" } }, origem)?.get("X-Org-Da-Aba")).toBe(A);
     expect(headersComCarimbo("/api/v1/x", { method: "POST", headers: { "X-Org-Da-Aba": B } }, origem)?.get("X-Org-Da-Aba")).toBe(B);
     expect(headersComCarimbo("/api/v1/x", undefined, origem)).toBeNull();
+    // Extensões: a rota confere a empresa com o código próprio dela.
+    expect(headersComCarimbo("/api/v1/extensions/1/configuration", { method: "PUT", headers: { "X-Expected-Organization-Id": A } }, origem)).toBeNull();
     expect(headersComCarimbo("/login", { method: "POST" }, origem)).toBeNull();
     expect(headersComCarimbo("https://outro.test/api/v1/x", { method: "POST" }, origem)).toBeNull();
     await semCarimboDaAba(async () => expect(headersComCarimbo("/api/v1/x", { method: "POST" }, origem)).toBeNull());

@@ -69,7 +69,7 @@ export function TermosDeOutrasEmpresasForm({ inicial }: { inicial: string[] }) {
         </div>
         <div>
           <Button type="submit" disabled={pendente}>
-            {pendente ? t("Salvando…") : t("Salvar")}
+            {pendente ? t("Salvando…") : t("Salvar lista")}
           </Button>
         </div>
       </form>
