@@ -338,8 +338,11 @@ jobs:
         # Voltou: em 04/11 a main sozinha mediu 6,29 GB no `tsc --extendedDiagnostics`
         # (13.203 arquivos, 2,50 M tipos) e o #4005 morreu aqui a 6.048 MB, somando só
         # 1,4%. O crescimento é do projeto, proporcional; 8 GB devolve a folga.
+        # E de novo: em 27/12 o PR 55 do fork morreu a 8.062 MB. Medido no mesmo dia, o
+        # ramo soma só 0,6% de tipos à main (2,063 M → 2,075 M): outra vez é o projeto.
+        # 10 GB cabe no runner de 16 GB.
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          NODE_OPTIONS: --max-old-space-size=10240
         run: pnpm typecheck
 
       # Na parte 2, não na 1: o porquê e a conta estão no cabeçalho do job.
