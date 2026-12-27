@@ -17,6 +17,8 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => auth.value }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 // A busca da main também lista funis, fluxos e agentes (consultas próprias): aqui ficam vazias.
 vi.mock("@/hooks/followup/useFollowupFlows", () => ({ useFollowupFlows: () => ({ data: [] }) }));
+const manual: { pagina: string; secao: string; ordem: number; trecho: string }[] = [];
+vi.mock("@/hooks/ajuda/useManualNaPaleta", () => ({ useManualNaPaleta: () => manual }));
 vi.mock("@/hooks/ai/useAgents", () => ({ useAgentsList: () => ({ data: [] }) }));
 vi.mock("@/hooks/pipelines/usePipelinesDaPaleta", () => ({ usePipelinesDaPaleta: () => ({ data: [] }) }));
 vi.mock("@/components/modulo/PainelDoModulo", () => ({

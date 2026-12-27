@@ -32,7 +32,6 @@ export function StatusRespondido({ status, dono, saida }: { status: RespostaAoSt
         </span>
       </span>
       {status.miniatura && (
-        // eslint-disable-next-line @next/next/no-img-element -- miniatura embutida (data:), sem endereço para otimizar
         <img src={status.miniatura} alt={t("Miniatura do status")} className="size-14 shrink-0 rounded object-cover" />
       )}
     </div>
