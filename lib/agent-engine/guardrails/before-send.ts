@@ -99,6 +99,7 @@ import { renderVetoDeAfirmacao, type ConferenciaDeFato } from './factual-claim';
 // barra o texto FIXO do worker e o modelo aprovado.
 import { sqlContatoInterno } from '@/lib/contacts/tags-internas';
 import { avaliarHorarios, type HorariosDaAgenda } from './horario-da-agenda';
+import { lerTermosPelaConexao, termoDeOutraEmpresa } from '@/lib/empresa/termos';
 import { concessoesSemLastro, renderVetoDeConcessaoSemLastro, type LastroComercial } from './lastro-comercial';
 
 /** O que os gates enxergam — carregado UMA vez sob o lock, por tentativa de envio. */
@@ -313,6 +314,12 @@ export interface GateContext {
    *    quando a organização ligou a camada.
    */
   clinicalClaimEnforced?: boolean;
+  /**
+   * Nomes de outras empresas que o texto do MODELO não pode citar
+   * (`organizations.settings.crm.termos_de_outras_empresas`). Ausente ou vazio =
+   * no-op: mensagem de pessoa e texto determinístico não passam por aqui.
+   */
+  termosDeOutrasEmpresas?: readonly string[];
   /**
    * Restrição comercial da organização (#2877). Resolvida em `runBeforeSend` — ver
    * `RunBeforeSendArgs.enforceCommercialRestriction` —, nunca um default calado.
@@ -834,6 +841,25 @@ export const clinicalClaimGate: Gate = {
       // detail é LOGADO e persistido: só as CATEGORIAS (rótulos nossos, fechados),
       // nunca o trecho — a frase barrada pode conter o nome da doença do paciente.
       detail: { clinical_kinds: achado.categorias.join(',') },
+    };
+  },
+};
+
+/**
+ * Gate de OUTRA EMPRESA: a resposta do modelo não cita nome que a organização
+ * listou como de outra empresa. Posição 6.97, a última antes do disclosure:
+ * julga o texto do modelo, antes da emenda.
+ */
+export const outraEmpresaGate: Gate = {
+  name: 'outra_empresa',
+  evaluate: (ctx) => {
+    if (termoDeOutraEmpresa(ctx.body, ctx.termosDeOutrasEmpresas ?? []) === null) return { pass: true };
+    return {
+      pass: false,
+      code: 'outra_empresa',
+      reason:
+        'A mensagem cita outra empresa. Reescreva falando só da empresa que você atende, ' +
+        'sem citar o nome, o serviço, o telefone ou o endereço da outra.',
     };
   },
 };
@@ -1384,7 +1410,9 @@ const spinningGate: Gate = {
 // automáticas por CONVERSA numa janela. Fecha o pingue-pongue entre dois robôs (216 respostas em
 // 1 h para o mesmo contato), que nenhum gate de conteúdo pega porque cada resposta isolada é
 // legítima. Armado só pelo turno de entrada; disparo e follow-up não entram na conta.
-export const BEFORE_SEND_CHAIN_VERSION = 14;
+// v15: insere `outraEmpresaGate` entre `registro_sem_efeito` e `disclosure` — nome de outra
+// empresa no texto do modelo. No-op enquanto a organização não lista nenhum termo.
+export const BEFORE_SEND_CHAIN_VERSION = 15;
 
 /**
  * Gate 6.3 — CONFERÊNCIA DE FATO (#2231): a afirmação de FATO da resposta
@@ -1442,6 +1470,7 @@ export const factualClaimGate: Gate = {
  *   (6.93) horario_da_agenda — dia+horário citado que nenhuma ferramenta de agenda devolveu
  *         neste turno, ou "está agendado" sem a marcação ter gravado (#3596);
  *   (6.95) registro_sem_efeito — "já registrei" sem a escrita de registro ter efeito (#3333);
+ *   (6.97) outra_empresa — nome que a organização listou como de outra empresa;
  *   (8) disclosure — 1ª mensagem se apresenta como assistente virtual (F4-05).
  * (O anti-jailbreak F4-04 é INBOUND advisório, não gate de before_send — não entra aqui.)
  */
@@ -1463,6 +1492,7 @@ export const BEFORE_SEND_GATES: readonly Gate[] = [
   agendaStallGate,
   horarioDaAgendaGate,
   registroSemEfeitoGate,
+  outraEmpresaGate,
   disclosureGate,
 ];
 
@@ -1795,6 +1825,13 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
   // isso, e todo envio comum não paga o round-trip.
   const restricaoComercial = await resolverRestricaoComercial(args, bodyDoModelo);
 
+  // Só o texto do modelo, pela mesma marca do estilo. Leitura que falha não cala
+  // o cliente: o envio segue e o aviso fica no registro.
+  const termosDeOutrasEmpresas =
+    args.enforceInternalVocabulary !== undefined ? await lerTermosPelaConexao(args.pool, args.tenantId) : [];
+  if (termosDeOutrasEmpresas === null)
+    args.log.warn('termos de outras empresas não lidos: conferência pulada', { tenant_id: args.tenantId });
+
   // ═══ A CONFERÊNCIA SEMÂNTICA DE PROMESSA RODA FORA DO LOCK ═══
   //
   // Camada semântica (F4-02): recebe o MESMO corpo final de estilo que os gates
@@ -2000,6 +2037,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       internalVocabularyEnforced: args.enforceInternalVocabulary ?? false,
       clinicalClaimEnforced: args.enforceClinicalClaim ?? false,
       commercialRestrictionEnforced: restricaoComercial,
+      termosDeOutrasEmpresas: termosDeOutrasEmpresas ?? [],
       ...(args.agenda !== undefined ? { agenda: args.agenda } : {}),
       ...(args.horariosDaAgenda !== undefined ? { horariosDaAgenda: args.horariosDaAgenda } : {}),
       ...(args.followup !== undefined ? { followup: args.followup } : {}),

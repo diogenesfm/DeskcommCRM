@@ -1,6 +1,7 @@
 import { perfilDoPais, type DocumentoDoTitular } from "@/lib/legal/perfil-do-pais";
 import { normalizePhoneBR } from "@/lib/webhooks/inbound";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
+import { textoComparavel } from "@/lib/empresa/termos";
 /**
  * Parser de CSV para importação de contatos — RFC 4180, zero dependências.
  *
@@ -279,6 +280,25 @@ function normalizaHeader(h: string): string {
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
+}
+
+/** A coluna que a exportação escreve com o nome da empresa dona da base. */
+export const COLUNA_DA_EMPRESA = "empresa_do_crm";
+
+/**
+ * A primeira empresa DIFERENTE desta que o arquivo declara, ou `null`. Só olha
+ * a coluna que a exportação do CRM escreve: a coluna "empresa" de uma planilha
+ * comum é dado do contato, não o dono da base.
+ */
+export function empresaDoArquivo(rows: readonly string[][], destaEmpresa: string): string | null {
+  const coluna = (rows[0] ?? []).findIndex((celula) => normalizaHeader(celula) === COLUNA_DA_EMPRESA);
+  if (coluna < 0) return null;
+  const esta = textoComparavel(destaEmpresa.trim());
+  for (const linha of rows.slice(1)) {
+    const dona = (linha[coluna] ?? "").trim();
+    if (dona !== "" && textoComparavel(dona) !== esta) return dona;
+  }
+  return null;
 }
 
 /**

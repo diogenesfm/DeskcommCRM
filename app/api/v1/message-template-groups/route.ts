@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET  /api/v1/message-template-groups — os grupos de respostas rápidas da
@@ -107,6 +108,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     .insert({ organization_id: authz.organizationId, name: parsed.data.name, ordem })
     .select(COLS)
     .single();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error || !data) {
     // Nome repetido (índice único por organização, sem diferenciar caixa nem
     // espaço) é o único conflito esperado aqui — 409 com a frase da tela, não

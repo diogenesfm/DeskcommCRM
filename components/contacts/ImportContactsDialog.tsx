@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmpresaDaJanela } from "@/components/shell/EmpresaDaJanela";
 import { useImportContacts } from "@/hooks/contacts/useImportContacts";
 
 interface Props {
@@ -71,6 +72,7 @@ export function ImportContactsDialog({ open, onOpenChange }: Props) {
               "Envie um arquivo .csv com cabeçalho — colunas reconhecidas: nome, telefone, email, cpf, nascimento, tags. Excel: use “Salvar como” → “CSV UTF-8”. Máximo de 500 linhas por arquivo.",
             )}
           </DialogDescription>
+          <EmpresaDaJanela />
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4">

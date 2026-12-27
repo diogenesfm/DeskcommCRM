@@ -274,6 +274,17 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     camada: null,
   },
   {
+    nome: "outra_empresa",
+    rotulo: "Não citar outra empresa",
+    oQueProtege:
+      "Barra a resposta que cita um nome da lista de termos de outras empresas, em " +
+      "Configurações › Organização. O assistente refaz sem citar; se insistir, chama a equipe.",
+    escolha: null,
+    porQueNaoSeDesliga:
+      "Quem decide é a lista: vazia, nada é barrado. Regra fixa, sem custo.",
+    camada: null,
+  },
+  {
     nome: "disclosure",
     rotulo: "Dizer que é um assistente quando perguntam",
     oQueProtege: "Se o cliente pergunta se está falando com um robô, a resposta não pode enganar.",
@@ -334,6 +345,7 @@ export const NUNCA_FAZ: Readonly<Record<string, string>> = {
   agenda_stall: "Prometer checar a agenda sem checar de verdade",
   horario_da_agenda: "Oferecer horário que a agenda não devolveu",
   registro_sem_efeito: "Afirmar registro que a ferramenta não confirmou",
+  outra_empresa: "Falar em nome de outra empresa",
   disclosure: "Esconder que é um assistente quando perguntam",
 };
 

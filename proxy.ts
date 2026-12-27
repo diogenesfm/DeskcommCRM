@@ -15,6 +15,7 @@ import {
   verifyImpersonateCookieEdge,
   IMPERSONATE_COOKIE_NAME_EDGE,
 } from "@/lib/impersonate/cookie-edge";
+import { portaDaAba } from "@/lib/auth/porta-da-aba";
 import { portaDasPermissoes, publicaMasComSessao } from "@/lib/permissoes/porta-do-proxy";
 import { ehEscrita } from "@/lib/permissoes/porta";
 
@@ -210,6 +211,15 @@ export async function proxy(request: NextRequest) {
   // Permissões por cargo e por pessoa (docs/specs/permissoes-por-cargo.md):
   // a grade só TIRA o que a rota já dá; a checagem de cargo de cada rota segue.
   if (pathname.startsWith("/api/v1/") || pathname.startsWith("/app")) {
+    // Primeiro a empresa: a gravação da aba que ficou em outra não passa daqui.
+    const outraEmpresa = await portaDaAba(
+      request,
+      supabase,
+      user.id,
+      requestId,
+      request.cookies.has(IMPERSONATE_COOKIE_NAME_EDGE),
+    );
+    if (outraEmpresa) return outraEmpresa;
     const negada = await portaDasPermissoes(request, supabase, user.id, requestId);
     if (negada) return negada;
   }

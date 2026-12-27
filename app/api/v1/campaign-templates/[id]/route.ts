@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
 
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
 import { editarTemplateSchema } from "@/lib/campanhas/schemas";
@@ -62,6 +63,8 @@ export async function PATCH(
     .eq("id", id)
     .select(COLUNAS)
     .maybeSingle();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error) {
     if (error.code === "23505") {
       return fail("campanha_conteudo_invalido", t("Já existe um texto salvo com esse nome."), 409, {

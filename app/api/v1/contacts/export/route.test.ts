@@ -139,7 +139,7 @@ describe("o CSV de contatos", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
     expect(res.headers.get("Content-Disposition")).toBe(
-      `attachment; filename="contatos-${new Date().toISOString().slice(0, 10)}.csv"`,
+      `attachment; filename="contatos-org-${new Date().toISOString().slice(0, 10)}.csv"`,
     );
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("X-Request-Id")).toBeTruthy();
@@ -151,7 +151,7 @@ describe("o CSV de contatos", () => {
     expect([bytes[0], bytes[1], bytes[2]]).toEqual([0xef, 0xbb, 0xbf]);
 
     const linhas = new TextDecoder().decode(bytes).replace(/^\uFEFF/, "").split("\n");
-    expect(linhas[0]).toBe("name,display_name,email,phone_number,cpf,birthdate,tags");
+    expect(linhas[0]).toBe("name,display_name,email,phone_number,cpf,birthdate,tags,categoria,origem,bloqueado,data_de_cadastro,empresa_do_crm");
     expect(linhas).toHaveLength(4); // cabeçalho + 2 dados + quebra final
     expect(linhas[1]).toContain("Contato 000001");
   });
@@ -252,7 +252,7 @@ describe("o vCard", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("text/vcard; charset=utf-8");
     expect(res.headers.get("Content-Disposition")).toBe(
-      `attachment; filename="contatos-${new Date().toISOString().slice(0, 10)}.vcf"`,
+      `attachment; filename="contatos-org-${new Date().toISOString().slice(0, 10)}.vcf"`,
     );
     expect(corpo.match(/BEGIN:VCARD/g)).toHaveLength(2);
     expect(corpo).toContain("FN:Maria Silva");
@@ -335,5 +335,27 @@ describe("a trilha de auditoria", () => {
       total: 1,
       filtros: { busca: false, etiquetas: 0, origem: null, pessoais: false },
     });
+  });
+});
+
+describe("a janela de exportar", () => {
+  it("conta pelo mesmo handler, sem baixar nem registrar exportação", async () => {
+    vi.mocked(listContactsHandler).mockResolvedValue({ contacts: [], cursor: null, has_more: false, total: 37 });
+    const res = await chamar("?contar=1&categoria=fornecedor&categoria=spam&blocked=no");
+    expect(((await res.json()) as { data: unknown }).data).toEqual({ total: 37, teto: TETO_DO_EXPORT });
+    const [, , raw, soContato, soTotal] = vi.mocked(listContactsHandler).mock.calls[0]!;
+    expect(raw).toMatchObject({ categoria: ["fornecedor", "spam"], blocked: "no" });
+    expect([soContato, soTotal]).toEqual([undefined, true]);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("a planilha diz a categoria e de qual empresa é a base", async () => {
+    devolvePaginas([contato(1, { contact_type: "fornecedor", created_at: "2026-03-04T10:00:00Z" })]);
+    const linhas = parseCsv(await (await chamar()).text());
+    expect(linhas[1]!.slice(7)).toEqual(["Fornecedor", "manual", "Não", "2026-03-04", "Org"]);
+  });
+
+  it("categoria inventada é recusada", async () => {
+    expect((await chamar("?categoria=vip")).status).toBe(422);
   });
 });

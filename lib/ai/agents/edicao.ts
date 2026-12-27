@@ -29,6 +29,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { mensagemDoErroDeTexto } from "@/lib/empresa/termos";
 import { audit } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
@@ -144,7 +145,7 @@ export async function salvarRascunhoDaVersao(
       .select(VERSION_COLUMNS)
       .single();
     if (error || !atualizada) {
-      return { ok: false, error: "internal_error", message: error?.message };
+      return { ok: false, error: "internal_error", message: mensagemDoErroDeTexto(error) };
     }
     void audit({
       action: "ai_agent.version_updated",
@@ -230,7 +231,7 @@ export async function salvarRascunhoDaVersao(
       };
     }
     if (error?.code !== "23505") {
-      return { ok: false, error: "internal_error", message: error?.message };
+      return { ok: false, error: "internal_error", message: mensagemDoErroDeTexto(error) };
     }
   }
   return { ok: false, error: "internal_error", message: "Conflito de versionamento." };
@@ -380,7 +381,7 @@ export async function reverterParaVersao(
       break;
     }
     if (error?.code !== "23505") {
-      return { ok: false, error: "internal_error", message: error?.message };
+      return { ok: false, error: "internal_error", message: mensagemDoErroDeTexto(error) };
     }
   }
   if (!criadaId || criadaNumero == null) {

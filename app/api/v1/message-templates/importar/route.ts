@@ -62,6 +62,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { audit } from "@/lib/audit";
 import { fail, ok } from "@/lib/api/wrappers";
 import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
@@ -200,6 +201,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     },
   );
 
+  const deOutraEmpresa = recusaPorOutraEmpresa(erroDaAplicacao, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (erroDaAplicacao) {
     return fail("internal_error", t("Erro ao aplicar o blueprint."), 500, { requestId });
   }

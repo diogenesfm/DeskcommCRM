@@ -19,6 +19,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
+import { mensagemDoErroDeTexto } from "@/lib/empresa/termos";
 import { audit } from "@/lib/audit";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -388,7 +389,7 @@ export async function createMcpAgentAction(
       .update({ archived_at: new Date().toISOString() })
       .eq("id", agentRow.id)
       .eq("organization_id", activeOrg.orgId);
-    return { ok: false, error: "internal_error", message: versionErr.message };
+    return { ok: false, error: "internal_error", message: mensagemDoErroDeTexto(versionErr) };
   }
 
   void audit({

@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * POST /api/v1/ai/knowledge/sources/upload
@@ -222,6 +223,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     .select("id")
     .single();
 
+  const deOutraEmpresa = recusaPorOutraEmpresa(ksErr, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (ksErr || !ks) {
     await admin.storage.from(BUCKET_DE_CONHECIMENTO).remove([blobPath]);
     if (ksErr?.code === "23505") {

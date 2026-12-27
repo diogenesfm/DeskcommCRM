@@ -51,19 +51,22 @@ export function publicaMasComSessao(request: NextRequest, nomeDoCookie: string):
   return portaPrecisaLer(request.nextUrl.pathname, request.method, serverAction);
 }
 
-async function empresasDaPessoa(supabase: SupabaseClient, userId: string): Promise<string[]> {
+export async function empresasDaPessoa(supabase: SupabaseClient, userId: string): Promise<string[]> {
   return comCacheCurto<string[]>({
     chave: `permissoes:orgs:${userId}`,
     etiquetas: [etiquetaDeUsuario(userId)],
     ttlMs: JANELA_DAS_PERMISSOES_MS,
-    carregar: async () => {
-      const { data, error } = await supabase.rpc("fn_user_org_ids");
-      if (error) throw new Error(`fn_user_org_ids: ${error.message}`);
-      return ((data ?? []) as unknown[])
-        .map((x) => (typeof x === "string" ? x : String((x as Record<string, unknown>).fn_user_org_ids ?? "")))
-        .filter((x) => UUID.test(x));
-    },
+    carregar: () => lerEmpresasDaPessoa(supabase),
   });
+}
+
+/** A mesma lista sem o cache, para quando a resposta guardada não basta (`porta-da-aba.ts`). */
+export async function lerEmpresasDaPessoa(supabase: SupabaseClient): Promise<string[]> {
+  const { data, error } = await supabase.rpc("fn_user_org_ids");
+  if (error) throw new Error(`fn_user_org_ids: ${error.message}`);
+  return ((data ?? []) as unknown[])
+    .map((x) => (typeof x === "string" ? x : String((x as Record<string, unknown>).fn_user_org_ids ?? "")))
+    .filter((x) => UUID.test(x));
 }
 
 async function empresasDaRequisicao(request: NextRequest, supabase: SupabaseClient, userId: string): Promise<string[]> {

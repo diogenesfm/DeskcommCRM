@@ -41,6 +41,7 @@ const ORDEM_ESPERADA = [
   "agenda_stall",
   "horario_da_agenda",
   "registro_sem_efeito",
+  "outra_empresa",
   "disclosure",
 ] as const;
 
@@ -82,8 +83,8 @@ describe("forma da cadeia before_send", () => {
     // O par (tamanho, versão) é o que amarra os dois. Acrescentar um gate sem
     // bumpar deixa o trace de auditoria mentindo sobre qual cadeia rodou — e o
     // trace é justamente a prova que as Fases 0–2 usam para dizer "não regrediu".
-    expect(BEFORE_SEND_GATES).toHaveLength(18);
-    expect(BEFORE_SEND_CHAIN_VERSION).toBe(14);
+    expect(BEFORE_SEND_GATES).toHaveLength(19);
+    expect(BEFORE_SEND_CHAIN_VERSION).toBe(15);
   });
 
   it("internal_vocabulary roda ANTES do disclosure — inspeciona o texto do modelo, não o emendado", () => {

@@ -28,7 +28,8 @@ import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { ImportContactsDialog } from "@/components/contacts/ImportContactsDialog";
 import { SyncPhoneContactsDialog } from "@/components/contacts/SyncPhoneContactsDialog";
 import { TAG_DE_CLIENTE } from "@/lib/contacts/cliente";
-import { queryDaExportacao, type FormatoDeExport } from "@/lib/contacts/exportar";
+import { CATEGORIAS, ROTULO_DA_CATEGORIA, type Categoria } from "@/lib/contacts/categorias";
+import { ExportContactsDialog } from "@/components/contacts/ExportContactsDialog";
 import { roleAtLeast } from "@/lib/auth/types";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
@@ -74,11 +75,13 @@ export function ContactsListClient() {
   // Só pessoais (spec 21, etapa 15 — filtro "Pessoais"): ligado lista SÓ
   // pessoais (`?pessoais=true`, etapa 13); desligado é o padrão que exclui.
   const [soPessoais, setSoPessoais] = useState(false);
+  const [categoria, setCategoria] = useState<Categoria | undefined>(undefined);
   const [orderBy, setOrderBy] = useState<ContactOrderBy>("last_activity_at");
   const [orderDir, setOrderDir] = useState<"asc" | "desc">("desc");
   const [limit, setLimit] = useState<number>(25);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [duplicadosOpen, setDuplicadosOpen] = useState(false);
 
@@ -94,11 +97,12 @@ export function ContactsListClient() {
       tagMode,
       source,
       pessoais: soPessoais || undefined,
+      categoria,
       order_by: orderBy,
       order_dir: orderDir,
       limit,
     }),
-    [search, tags, tagMode, source, soPessoais, orderBy, orderDir, limit],
+    [search, tags, tagMode, source, soPessoais, categoria, orderBy, orderDir, limit],
   );
   const q = useContactList(filters);
 
@@ -163,29 +167,18 @@ export function ContactsListClient() {
   // 403 é armadilha — quem tem papel de leitura nem vê a porta.
   const podeExportar = roleAtLeast(orgAtiva?.role, "manager");
 
-  /**
-   * Exportar é exportar o QUE A TELA ESTÁ MOSTRANDO: os mesmos filtros da lista
-   * viajam na query (busca, etiquetas em E/OU, origem, pessoais), sem `cursor`
-   * nem `limit` — o arquivo é o conjunto filtrado inteiro, não a página que a
-   * pessoa rolou até aqui.
-   */
-  const exportar = useCallback(
-    (formato: FormatoDeExport) => {
-      const qs = queryDaExportacao(formato, {
-        search,
-        tags,
-        tagMode,
-        source,
-        pessoais: soPessoais,
-        order_by: orderBy,
-        order_dir: orderDir,
-      });
-      // `Content-Disposition: attachment` na resposta faz o navegador baixar,
-      // não navegar — o mesmo gesto do "Exportar CSV" da tela de auditoria.
-      window.location.href = `/api/v1/contacts/export?${qs}`;
-    },
-    [search, tags, tagMode, source, soPessoais, orderBy, orderDir],
-  );
+  /** O recorte da tela, para a opção "O que está filtrado" da janela de exportar. */
+  const filtroDaTela = {
+    search,
+    tags,
+    tagMode,
+    source,
+    pessoais: soPessoais,
+    categorias: categoria ? [categoria] : [],
+    order_by: orderBy,
+    order_dir: orderDir,
+  };
+  const temFiltro = Boolean(search || tags.length > 0 || source || soPessoais || categoria);
 
   return (
     <div className="space-y-4 md:p-6">
@@ -236,27 +229,13 @@ export function ContactsListClient() {
           {/*
             A porta de VOLTA do mesmo dado: importar sem exportar deixava o CRM
             como saída única (SSH + psql), e o celular nem importa CSV — importa
-            vCard. Os dois formatos moram num menu porque são dois arquivos
-            diferentes para dois destinos diferentes, e um botão por formato
-            dobraria a largura do header numa tela de 390px.
+            vCard. O formato e o recorte se escolhem na janela.
           */}
           {podeExportar && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <DownloadSimple size={16} weight="bold" aria-hidden />
-                  <span>{t("Exportar")}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => exportar("csv")}>
-                  {t("Exportar CSV")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => exportar("vcf")}>
-                  {t("Exportar vCard")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="outline" onClick={() => setExportOpen(true)}>
+              <DownloadSimple size={16} weight="bold" aria-hidden />
+              <span>{t("Exportar")}</span>
+            </Button>
           )}
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={16} weight="bold" aria-hidden />
@@ -364,6 +343,22 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="filtro-categoria">
+              {`${t("Categoria")}: ${categoria ? t(ROTULO_DA_CATEGORIA[categoria]) : t("todas")}`}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={() => setCategoria(undefined)}>{t("Todas")}</DropdownMenuItem>
+            {CATEGORIAS.map((c) => (
+              <DropdownMenuItem key={c} onClick={() => setCategoria(c)}>
+                {t(ROTULO_DA_CATEGORIA[c])}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
             desmarcar em lote mental (abre a ficha e desmarca um a um). O
             `data-testid` é contrato do e2e da spec. */}
@@ -394,7 +389,7 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {(search || tags.length > 0 || source || soPessoais) && (
+        {temFiltro && (
           <Button
             variant="ghost"
             size="sm"
@@ -405,6 +400,7 @@ export function ContactsListClient() {
               setTagMode(undefined);
               setSource(undefined);
               setSoPessoais(false);
+              setCategoria(undefined);
             }}
           >
             {t("Limpar filtros")}
@@ -504,6 +500,12 @@ export function ContactsListClient() {
       )}
 
       <NewContactDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <ExportContactsDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        origens={SOURCE_OPTIONS}
+        filtroDaTela={temFiltro ? filtroDaTela : null}
+      />
       <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
       <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />
       <MergeDialog open={duplicadosOpen} onOpenChange={setDuplicadosOpen} />

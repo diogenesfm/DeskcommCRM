@@ -229,6 +229,13 @@ export function motivoDoVeto(codigo: string | null | undefined): MotivoDaFalha |
         texto:
           "A resposta fazia uma afirmação clínica, e a camada de afirmações clínicas está ligada nesta organização. Gere de novo sem o trecho.",
       };
+    case "outra_empresa":
+      return {
+        codigo,
+        causa: "citava outra empresa",
+        acionavel: true,
+        texto: "A resposta citava outra empresa. Gere de novo — se repetir, ajuste o texto do agente.",
+      };
     case "agenda_stall_sem_ferramenta":
       return {
         codigo,
@@ -348,6 +355,7 @@ export const CODIGOS_DE_VETO_CONHECIDOS: readonly string[] = [
   "followup_promise_without_followup",
   "internal_vocabulary_leak",
   "clinical_claim",
+  "outra_empresa",
   "agenda_stall_sem_ferramenta",
   "registro_afirmado_sem_efeito",
   "disclosure_required",

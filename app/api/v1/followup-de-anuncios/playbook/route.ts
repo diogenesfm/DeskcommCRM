@@ -8,6 +8,8 @@
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
@@ -86,6 +88,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       .select("id")
       .single();
     if (error?.code === "23505") continue;
+    const deOutraEmpresa = recusaPorOutraEmpresa(error, (x) => traduzir(x, auth.user.idioma), requestId);
+    if (deOutraEmpresa) return deOutraEmpresa;
     if (error) return fail("internal_error", "Não consegui salvar o playbook.", 500, { requestId });
     void audit({
       action: "followup.playbook_salvo",

@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
 
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
 import { criarTemplateSchema } from "@/lib/campanhas/schemas";
@@ -85,6 +86,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     })
     .select(COLUNAS)
     .single();
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error) {
     // 23505 é a unicidade `(organization_id, name)`: dois templates com o mesmo
     // nome é a receita para usar o errado, porque quem escolhe escolhe pelo nome.

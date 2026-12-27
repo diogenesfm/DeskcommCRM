@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET  /api/v1/ai/knowledge/sources — os materiais da organização
@@ -302,6 +303,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     .select("id")
     .single();
 
+  const deOutraEmpresa = recusaPorOutraEmpresa(ksErr, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (ksErr || !ks) {
     // `ai_knowledge_sources_nome_unico_por_org`: dois materiais ativos não podem
     // ter o mesmo nome — é por ele que a pessoa os distingue na tela e no
@@ -338,6 +341,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       // Fonte sem item nenhum é fonte vazia: melhor desfazer do que deixar uma
       // linha que promete conteúdo e nunca vai indexar nada.
       await admin.from("ai_knowledge_sources").delete().eq("organization_id", authz.organizationId).eq("id", ksId);
+      const deOutraEmpresa = recusaPorOutraEmpresa(itemsErr, t, requestId);
+      if (deOutraEmpresa) return deOutraEmpresa;
       console.error("[ai-knowledge-sources] insert dos itens falhou:", itemsErr.message);
       return fail("internal_error", t("Erro ao gravar o conteúdo do material."), 500, { requestId });
     }

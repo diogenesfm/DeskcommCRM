@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * PATCH  /api/v1/message-templates/[id] — atualiza título/corpo/atalho, a mídia
@@ -172,6 +173,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
   const { data, error, count } = await Promise.resolve(atualizar
     .select(COLS)
     .maybeSingle()).catch(() => ({ data: null, error: { message: "write_failed" }, count: null }));
+  const deOutraEmpresa = recusaPorOutraEmpresa(error, t, requestId);
+  if (deOutraEmpresa) return deOutraEmpresa;
   if (error || (!data && count !== 0)) {
     return fail("internal_error", t("Não foi possível confirmar a gravação. Recarregue a página antes de tentar de novo."), 500, { requestId });
   }

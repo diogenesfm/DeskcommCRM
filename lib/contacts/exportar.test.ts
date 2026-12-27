@@ -70,9 +70,12 @@ function reimporta(csv: string): {
   return { indices: mapeado.indices, linhas };
 }
 
+/** As colunas do fim: a importação não as lê como dado do contato. */
+const SO_DE_LEITURA = ["categoria", "origem", "bloqueado", "data_de_cadastro", "empresa_do_crm"] as const;
+
 describe("o CSV espelha as colunas que o importer aceita", () => {
   it("⭐ o cabeçalho espelha os campos aceitos na importação, incluindo nascimento", () => {
-    expect(CABECALHO_DO_CSV).toBe("name,display_name,email,phone_number,cpf,birthdate,tags");
+    expect(CABECALHO_DO_CSV).toBe("name,display_name,email,phone_number,cpf,birthdate,tags,categoria,origem,bloqueado,data_de_cadastro,empresa_do_crm");
     expect(COLUNAS_DO_CSV).toEqual([
       "name",
       "display_name",
@@ -81,11 +84,14 @@ describe("o CSV espelha as colunas que o importer aceita", () => {
       "cpf",
       "birthdate",
       "tags",
+      ...SO_DE_LEITURA,
     ]);
 
     const mapeado = mapHeader(CABECALHO_DO_CSV.split(","));
     expect(mapeado.motivo).toBeNull();
-    expect(Object.keys(mapeado.indices).sort()).toEqual([...COLUNAS_DO_CSV].sort());
+    expect(Object.keys(mapeado.indices).sort()).toEqual(
+      COLUNAS_DO_CSV.filter((c) => !(SO_DE_LEITURA as readonly string[]).includes(c)).sort(),
+    );
   });
 
   it("⭐ round-trip: exportar e reimportar devolve as mesmas pessoas, com as mesmas etiquetas", () => {
@@ -161,7 +167,7 @@ describe("o CSV espelha as colunas que o importer aceita", () => {
   it("trecho depois de `;` que começa com fórmula também sai como texto (Excel pt-BR divide por `;`)", () => {
     const linha = linhaDoCsv({ name: "Ana;=1+1", phone_number: "+5511999998888", tags: ["vip", "=HYPERLINK(\"x\")", "+5511"] });
     expect(linha).toContain("Ana;'=1+1");
-    expect(linha.endsWith(`"vip;'=HYPERLINK(""x"");+5511"`)).toBe(true);
+    expect(linha.includes(`,"vip;'=HYPERLINK(""x"");+5511",`)).toBe(true);
     for (const trecho of linha.split(/[;,]/)) expect(trecho.replace(/^"/, "")).not.toMatch(/^[=@]/);
   });
 
@@ -249,8 +255,8 @@ describe("o vCard é lível pelo reader do próprio produto (#2712)", () => {
 describe("o nome do arquivo", () => {
   it("contatos-YYYY-MM-DD.ext — o mesmo formato do export de auditoria", () => {
     const hoje = new Date("2026-10-11T13:00:00.000Z");
-    expect(nomeDoArquivo("csv", hoje)).toBe("contatos-2026-10-11.csv");
-    expect(nomeDoArquivo("vcf", hoje)).toBe("contatos-2026-10-11.vcf");
+    expect(nomeDoArquivo("csv", null, hoje)).toBe("contatos-2026-10-11.csv");
+    expect(nomeDoArquivo("vcf", "Padaria São João", hoje)).toBe("contatos-padaria-sao-joao-2026-10-11.vcf");
   });
 });
 

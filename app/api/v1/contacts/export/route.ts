@@ -43,7 +43,7 @@ import { type NextRequest } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/api/types";
-import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
+import { comIdDaRequisicao, fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import {
   csvDosContatos,
@@ -52,6 +52,7 @@ import {
   type ContatoParaExportar,
   type FormatoDeExport,
 } from "@/lib/contacts/exportar";
+import { ROTULO_DA_CATEGORIA } from "@/lib/contacts/categorias";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { contactListQuerySchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/server";
@@ -122,6 +123,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     source: url.searchParams.get("source") ?? undefined,
     pessoais: url.searchParams.get("pessoais") ?? undefined,
     blocked: url.searchParams.get("blocked") ?? undefined,
+    categoria: url.searchParams.getAll("categoria"),
+    conexao: url.searchParams.get("conexao") ?? undefined,
+    responsavel: url.searchParams.get("responsavel") ?? undefined,
     order_by: url.searchParams.get("order_by") ?? undefined,
     order_dir: url.searchParams.get("order_dir") ?? undefined,
     limit: String(TAMANHO_DA_PAGINA),
@@ -144,6 +148,18 @@ export async function GET(req: NextRequest): Promise<Response> {
     requestId,
     idioma: authz.user.idioma,
   };
+
+  // A janela de exportar mostra quantos contatos vão sair antes de baixar. É o
+  // mesmo handler e o mesmo filtro: a conta não tem como divergir do arquivo.
+  if (url.searchParams.get("contar") === "1") {
+    try {
+      const { total = 0 } = await listContactsHandler(supabase, ctx, filtros.data, undefined, true);
+      return ok({ total, teto: TETO_DO_EXPORT }, { requestId });
+    } catch (err) {
+      if (err instanceof ApiError) return fail(err.code, err.message, err.status, { requestId });
+      throw err;
+    }
+  }
 
   const lidos: Contact[] = [];
   const cpfs = new Map<string, string>();
@@ -182,6 +198,11 @@ export async function GET(req: NextRequest): Promise<Response> {
     cpf: cpfs.get(c.id) ?? null,
     birthdate: c.birthdate,
     tags: c.tags,
+    categoria: c.contact_type ? t(ROTULO_DA_CATEGORIA[c.contact_type]) : null,
+    origem: c.source,
+    bloqueado: c.is_blocked ? t("Sim") : t("Não"),
+    data_de_cadastro: c.created_at?.slice(0, 10) ?? null,
+    empresa_do_crm: authz.org.name,
   }));
 
   const corpo = formato === "csv" ? csvDosContatos(contatos) : vcardsDosContatos(contatos);
@@ -206,6 +227,10 @@ export async function GET(req: NextRequest): Promise<Response> {
         etiquetas: filtros.data.tag?.length ?? 0,
         origem: filtros.data.source ?? null,
         pessoais: filtros.data.pessoais,
+        categorias: filtros.data.categoria ?? null,
+        conexao: filtros.data.conexao ?? null,
+        responsavel: filtros.data.responsavel ?? null,
+        bloqueados: filtros.data.blocked ?? null,
       },
     },
   });
@@ -214,7 +239,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     status: 200,
     headers: {
       "Content-Type": formato === "csv" ? "text/csv; charset=utf-8" : "text/vcard; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${nomeDoArquivo(formato)}"`,
+      "Content-Disposition": `attachment; filename="${nomeDoArquivo(formato, authz.org.name)}"`,
       "Cache-Control": "no-store",
       "X-Request-Id": requestId,
       ...(truncado ? { "X-Export-Truncado": "true" } : {}),

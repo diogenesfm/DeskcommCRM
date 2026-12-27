@@ -365,6 +365,16 @@ export const contactListQuerySchema = z.object({
    * sempre); `z.enum` recusa o valor inventado com 422, como o `modo`.
    */
   blocked: z.enum(["yes", "no"]).optional(),
+  /** Uma ou mais categorias (`?categoria=spam&categoria=equipe`), sempre em OU. */
+  categoria: z
+    .union([z.enum(CATEGORIAS), z.array(z.enum(CATEGORIAS)).max(CATEGORIAS.length)])
+    .optional()
+    // Lista vazia vira `undefined`, pelo mesmo motivo de `tag`.
+    .transform((v) => (v === undefined || v.length === 0 ? undefined : Array.isArray(v) ? v : [v])),
+  /** Quem tem conversa nesta conexão (`channel_sessions.id`). */
+  conexao: z.string().uuid().optional(),
+  /** Quem está na carteira desta pessoa (`contacts.carteira_user_id`). */
+  responsavel: z.string().uuid().optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   order_by: z.enum(CONTACT_ORDER_BY).default("last_activity_at"),

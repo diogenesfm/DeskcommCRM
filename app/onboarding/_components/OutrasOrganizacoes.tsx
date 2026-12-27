@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ArrowBendUpLeft, CaretDown } from "@/lib/ui/icons";
+import { semCarimboDaAba } from "@/lib/auth/org-da-aba";
 
 /**
  * A VOLTA — o caminho de saída do wizard para quem tem outra organização.
@@ -58,7 +59,7 @@ export function OutrasOrganizacoes({
     startTransition(async () => {
       flushSync(() => transition.begin(t("Carregando organização…")));
       try {
-        const r = await setActiveOrg(id);
+        const r = await semCarimboDaAba(() => setActiveOrg(id));
         if (!r.ok) throw new Error(r.error);
         window.location.assign("/app/inbox");
       } catch {

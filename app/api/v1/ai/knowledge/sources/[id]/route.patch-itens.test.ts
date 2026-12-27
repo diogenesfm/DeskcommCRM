@@ -42,6 +42,8 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: (tabela: string) => {
       const q: Record<string, unknown> = {};
       q.eq = () => q;
+      q.select = () => q;
+      q.maybeSingle = async () => ({ data: { settings: {} }, error: null });
       q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok);
       q.update = (dados: unknown) => {
         estado.escritas.push({ tabela, operacao: "update", dados });

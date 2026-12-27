@@ -36,6 +36,7 @@ import {
   mapHeader,
   mapLinha,
   parseCsv,
+  empresaDoArquivo,
 } from "@/lib/contacts/csv";
 import { contactCreateSchemaDoPais } from "@/lib/schemas";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
@@ -140,6 +141,23 @@ export async function POST(req: NextRequest): Promise<Response> {
   const rows = parseCsv(text);
   if (rows.length < 2) {
     return fail("validation_failed", t("CSV vazio ou sem linhas de dados."), 422, { requestId });
+  }
+  // Arquivo exportado por outra empresa do CRM: recusa antes de criar qualquer
+  // ficha. Leitura do nome que falha não recusa ninguém.
+  const { data: empresa } = await supabase
+    .from("organizations")
+    .select("display_name")
+    .eq("id", orgId)
+    .maybeSingle();
+  const nomeDaEmpresa = (empresa as { display_name?: string } | null)?.display_name;
+  const outra = nomeDaEmpresa ? empresaDoArquivo(rows, nomeDaEmpresa) : null;
+  if (outra !== null) {
+    return fail(
+      "arquivo_de_outra_empresa",
+      `${t("Este arquivo foi exportado de outra empresa:")} ${outra}. ${t("Nenhum contato foi importado. Se for isso mesmo, apague a coluna empresa_do_crm e envie de novo.")}`,
+      422,
+      { requestId },
+    );
   }
   const header = rows[0]!;
   const mapeado = mapHeader(header, t, doc);

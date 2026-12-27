@@ -1,3 +1,4 @@
+import { recusaPorOutraEmpresa } from "@/lib/empresa/recusa";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * GET  /api/v1/ai/agents  — list agents da org ativa (manager+).
@@ -340,6 +341,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       .update({ archived_at: new Date().toISOString() })
       .eq("organization_id", organizationId)
       .eq("id", agentRow.id);
+    const deOutraEmpresa = recusaPorOutraEmpresa(versionError, t, requestId);
+    if (deOutraEmpresa) return deOutraEmpresa;
     return fail("internal_error", t("Erro ao criar versão inicial."), 500, { requestId });
   }
 
