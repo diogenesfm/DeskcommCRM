@@ -37,6 +37,7 @@ import {
   ImpersonateBanner,
 } from "@/components/app/ImpersonateBanner";
 import { ConexaoCaidaBanner } from "@/components/app/ConexaoCaidaBanner";
+import { SaldoBaixoDaIaBanner } from "@/components/app/SaldoBaixoDaIaBanner";
 import { SaldoDaIaBanner } from "@/components/app/SaldoDaIaBanner";
 import { FaixaDaCobranca } from "@/components/cobranca/FaixaDaCobranca";
 import { FaixasDeCima } from "@/components/shell/FaixasDeCima";
@@ -424,6 +425,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <ImpersonateBanner impersonating={impersonating} />
           <ConexaoCaidaBanner caidas={conexoesCaidas} />
           <SaldoDaIaBanner />
+          <SaldoBaixoDaIaBanner />
           <AvisoSomenteLeitura />
           {faixa !== null && <FaixaDaCobranca faixa={faixa} fuso={orgFuso} />}
         </FaixasDeCima>

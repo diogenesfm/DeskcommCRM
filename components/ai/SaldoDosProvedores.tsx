@@ -86,7 +86,8 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
   const t = useT();
   const idioma = useTagDeIdioma();
   const nome = t(rotuloDoProvedor(s.provider) ?? s.provider);
-  const informado = s.saldo_cents !== null && s.total_cents !== null;
+  const lido = s.fonte === "provedor" && s.saldo_cents !== null;
+  const informado = !lido && s.saldo_cents !== null && s.total_cents !== null;
   const pct = informado && s.total_cents ? Math.min(100, (s.saldo_cents! / s.total_cents) * 100) : 0;
   const borda =
     s.situacao === "acabou" ? "border-destructive/60" : s.situacao === "baixo" ? "border-amber-500/60" : "";
@@ -101,7 +102,18 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
         {s.situacao === "baixo" && <Badge variant="secondary">{t("Saldo baixo")}</Badge>}
       </div>
 
-      {informado ? (
+      {lido ? (
+        <>
+          <p className="text-sm">
+            <strong className="text-2xl font-semibold tracking-tight">{dolar(s.saldo_cents!, 4)}</strong>{" "}
+            {t("na conta")}
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <RitmoEDuracao saldo={s} />
+          </dl>
+          <p className="text-xs text-muted-foreground">{t("Lido direto na conta do provedor.")}</p>
+        </>
+      ) : informado ? (
         <>
           <p className="text-sm">
             <strong className="text-2xl font-semibold tracking-tight">{dolar(s.saldo_cents!, 4)}</strong>{" "}
@@ -120,20 +132,7 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{t("Gasto desde")} {new Date(s.informado_em!).toLocaleDateString(idioma)}</dt>
             <dd className="text-right">{dolar(s.gasto_desde_cents, 4)}</dd>
-            <dt className="text-muted-foreground">{t("Ritmo")}</dt>
-            <dd className="text-right">
-              {s.ritmo_diario_cents > 0 ? `${dolar(s.ritmo_diario_cents, 4)} ${t("por dia")}` : t("sem gasto nos últimos 7 dias")}
-            </dd>
-            {s.dias_restantes !== null && (
-              <>
-                <dt className="text-muted-foreground">{t("Deve durar")}</dt>
-                <dd className="text-right font-medium">
-                  {s.dias_restantes < 1
-                    ? t("menos de 1 dia")
-                    : `${s.dias_restantes.toLocaleString(idioma)} ${s.dias_restantes === 1 ? t("dia") : t("dias")}`}
-                </dd>
-              </>
-            )}
+            <RitmoEDuracao saldo={s} />
           </dl>
         </>
       ) : (
@@ -159,7 +158,7 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
         </p>
       )}
 
-      {isAdmin && (
+      {isAdmin && !lido && (
         <div className="mt-auto flex flex-wrap gap-2">
           {informado && <DialogoDeSaldo provider={s.provider} nome={nome} tipo="recarga" titulo={t("Registrar recarga")} />}
           <DialogoDeSaldo
@@ -171,6 +170,29 @@ function CartaoDeSaldo({ saldo: s, isAdmin }: { saldo: SaldoDoProvedor; isAdmin:
         </div>
       )}
     </Card>
+  );
+}
+
+function RitmoEDuracao({ saldo: s }: { saldo: SaldoDoProvedor }) {
+  const t = useT();
+  const idioma = useTagDeIdioma();
+  return (
+    <>
+      <dt className="text-muted-foreground">{t("Ritmo")}</dt>
+      <dd className="text-right">
+        {s.ritmo_diario_cents > 0 ? `${dolar(s.ritmo_diario_cents, 4)} ${t("por dia")}` : t("sem gasto nos últimos 7 dias")}
+      </dd>
+      {s.dias_restantes !== null && (
+        <>
+          <dt className="text-muted-foreground">{t("Deve durar")}</dt>
+          <dd className="text-right font-medium">
+            {s.dias_restantes < 1
+              ? t("menos de 1 dia")
+              : `${s.dias_restantes.toLocaleString(idioma)} ${s.dias_restantes === 1 ? t("dia") : t("dias")}`}
+          </dd>
+        </>
+      )}
+    </>
   );
 }
 

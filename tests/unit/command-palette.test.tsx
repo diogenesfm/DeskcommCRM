@@ -34,6 +34,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/hooks/followup/useFollowupFlows", () => ({
   useFollowupFlows: () => ({ data: fontes.fluxos }),
 }));
+const manual: { pagina: string; secao: string; ordem: number; trecho: string }[] = [];
+vi.mock("@/hooks/ajuda/useManualNaPaleta", () => ({ useManualNaPaleta: () => manual }));
 vi.mock("@/hooks/ai/useAgents", () => ({ useAgentsList: () => ({ data: fontes.agentes }) }));
 vi.mock("@/hooks/pipelines/usePipelinesDaPaleta", () => ({
   usePipelinesDaPaleta: () => ({ data: fontes.funis }),
@@ -50,6 +52,7 @@ afterEach(() => {
   fontes.funis = [];
   fontes.fluxos = [];
   fontes.agentes = [];
+  manual.length = 0;
 });
 
 function abrir() {
@@ -194,5 +197,34 @@ describe("CommandPalette", () => {
     await user.type(campo, "pre-vendas");
     await user.click(screen.getByRole("option", { name: /Kelly/ }));
     expect(push).toHaveBeenCalledWith("/app/ai/agents/a1");
+  });
+});
+
+describe("CommandPalette: funções e manual", () => {
+  it("acha uma função e leva à tela dela", async () => {
+    abrir();
+    await userEvent.type(screen.getByRole("combobox"), "bloquear contato");
+    await userEvent.click(screen.getByText("Bloquear número"));
+    expect(push).toHaveBeenCalledWith("/app/inbox");
+  });
+
+  it("sem busca, as funções não enchem o catálogo", () => {
+    abrir();
+    expect(screen.queryByText("Bloquear número")).toBeNull();
+  });
+
+  it("função de tela que o papel não alcança não aparece", async () => {
+    comoPapel("agent");
+    abrir();
+    await userEvent.type(screen.getByRole("combobox"), "conector do claude");
+    expect(screen.queryByText("Conector do Claude")).toBeNull();
+  });
+
+  it("o achado do manual abre a página na seção", async () => {
+    manual.push({ pagina: "Inbox", secao: "2. Abas", ordem: 2, trecho: "Clique em Fila" });
+    abrir();
+    await userEvent.type(screen.getByRole("combobox"), "xilofone");
+    await userEvent.click(screen.getByText("Inbox: 2. Abas"));
+    expect(push).toHaveBeenCalledWith("/app/ajuda?manual=Inbox#secao-2");
   });
 });

@@ -129,6 +129,7 @@
       "GET /api/v1/ai/style-adjustments",
       "GET /api/v1/ai/turn-traces",
       "GET /api/v1/ai/usage",
+      "GET /api/v1/ai/usage/auditoria-por-atendente",
       "GET /api/v1/ai/usage/por-tipo",
       "GET /api/v1/ai/voz",
       "PATCH /api/v1/ai/agents/[id]",
@@ -1137,6 +1138,16 @@
           "nome": "usoDeIaSchema",
           "origem": "@/lib/ai/usage/aggregate",
           "hash": "2e65f363eeff4213"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/usage/auditoria-por-atendente": {
+      "corpo": [
+        {
+          "nome": "filtrosDeUsoSchema",
+          "origem": "@/lib/ai/usage/periodo",
+          "hash": "ef2e6ac5c0c15c82"
         }
       ],
       "resposta": []

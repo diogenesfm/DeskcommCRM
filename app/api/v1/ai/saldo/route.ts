@@ -18,6 +18,7 @@ import {
   provedorTemSaldo,
   registroDeSaldoSchema,
 } from "@/lib/ai/saldo/calculo";
+import { saldosLidosNoProvedor } from "@/lib/ai/saldo/leitura-no-provedor";
 import { avisosDeSaldoDaIa } from "@/lib/ai/saude-do-saldo";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { chaveDaRequisicao, comIdempotencia } from "@/lib/api/idempotency";
@@ -56,9 +57,10 @@ export async function GET(req: NextRequest): Promise<Response> {
   const teto = await tetoDeEscritaDoToken(authz, "ai_balance", requestId);
   if (teto) return teto;
 
-  const [{ data, error }, semCredito] = await Promise.all([
+  const [{ data, error }, semCredito, lidos] = await Promise.all([
     authz.supabase.rpc("fn_saldo_dos_provedores", { p_org: authz.organizationId }),
     provedoresSemCredito(authz.organizationId, requestId),
+    saldosLidosNoProvedor(authz.organizationId),
   ]);
   const linhas = error ? null : linhaDeSaldoSchema.array().safeParse(data);
   if (!linhas?.success) {
@@ -74,7 +76,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   return ok(
     linhas.data
       .filter((l) => provedorTemSaldo(l.provider))
-      .map((l) => calcularSaldo(l, semCredito.has(l.provider), agora)),
+      .map((l) => calcularSaldo(l, semCredito.has(l.provider), agora, lidos.get(l.provider) ?? null)),
     { requestId },
   );
 }

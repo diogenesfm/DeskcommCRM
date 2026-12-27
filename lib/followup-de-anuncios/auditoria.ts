@@ -258,7 +258,7 @@ export async function rodarAuditoria(
       const mensagens = (msgs ?? []) as MensagemDaConversa[];
       if (!mensagens.some((m) => m.direction === "inbound") || !mensagens.some((m) => m.direction !== "inbound")) continue;
 
-      const avaliacao = await avaliar(deps, org, playbook, transcrever(mensagens, cfg.tz));
+      const avaliacao = await avaliar(deps, org, c.contact_id, playbook, transcrever(mensagens, cfg.tz));
       if (!avaliacao) {
         falhas++;
         continue;
@@ -355,12 +355,15 @@ export function criteriosComEvidencia(
 async function avaliar(
   deps: DepsDaAuditoria,
   tenantId: string,
+  contactId: string,
   playbook: Playbook | null,
   conversa: string,
 ): Promise<{ criterios: CriterioDoModelo[]; achados: Achado[]; resumo: string; proxima_mensagem: string | null } | null> {
   const messages: ModelMessage[] = [{ role: "user", content: conversa }];
   const { result } = await runModelCall(deps.pool, deps.llm, {
     tenantId,
+    // Vai para `llm_calls.contact_id`: é o que liga o gasto ao atendente (gasto-por-atendente.ts).
+    leadId: contactId,
     purpose: "auditoria_de_atendimento",
     // O playbook fica no sistema: é o mesmo em todas as conversas da rodada (cache do provedor).
     system: `${SISTEMA_DA_AVALIACAO}\n\n${blocoDoPlaybook(playbook)}`,

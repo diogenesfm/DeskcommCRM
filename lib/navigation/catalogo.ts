@@ -477,6 +477,17 @@ export const NAV_CATALOG = [
     // Inbox e o funil, que continuam no menu.
   },
   {
+    // Licenças e assinaturas que vencem (docs/specs/renovacoes.md). Sem `sidebar`:
+    // o menu lateral está no teto de 15 itens.
+    href: "/app/renovacoes",
+    label: "Renovações",
+    description: "Licenças e assinaturas vendidas que estão para vencer, com a mensagem de renovação pronta.",
+    icon: "ShieldCheck",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "manager",
+  },
+  {
     // Módulo opcional `catalogo_servicos` (doc 212, #3480): a porta só existe
     // depois que o administrador da instalação instala o módulo em
     // `/admin/modulos`. Ao lado de Produtos porque é o mesmo catálogo — o

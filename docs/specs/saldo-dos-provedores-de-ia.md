@@ -27,7 +27,9 @@ Fica no topo de **Agente de IA › Uso**, com um cartão por provedor que tenha 
 
 Sem saldo informado, o cartão mostra só o gasto dos últimos 30 dias e o botão **Informar saldo atual**.
 
-Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, transcrição, respostas do agente), com chamadas, tokens e custo, por provedor e modelo, seguindo o filtro de datas da tela. Atende o contador da auditoria pedido em 21/12/2026, menos a divisão por atendente auditado, que não é gravada na chamada e fica para depois.
+Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, transcrição, respostas do agente), com chamadas, tokens e custo, por provedor e modelo, seguindo o filtro de datas da tela. Atende o contador da auditoria pedido em 21/12/2026.
+
+Logo abaixo, **Gasto da auditoria por atendente**: chamadas, tokens e custo por pessoa auditada, só para gerente ou acima. A chamada da auditoria grava o contato da conversa, e cada auditoria fica com a última chamada do mesmo contato antes dela. O gasto anterior a esse registro, e o das avaliações que falharam, aparece como "Sem atendente identificado" e não é rateado. As sugestões de melhoria da semana são da empresa toda e ficam só no quadro por tipo de uso.
 
 ## Regras
 
@@ -35,8 +37,10 @@ Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, trans
 - **Informar** ou **corrigir** o saldo recomeça a conta a partir daquele momento. **Recarga** soma ao que há.
 - **Dias restantes** = saldo ÷ gasto médio por dia dos últimos 7 dias. Com menos de 7 dias de uso, divide pelos dias que existem. Sem gasto no período, mostra "sem gasto recente", não um número.
 - **Aviso:** cartão amarelo com 7 dias ou menos; vermelho com saldo zerado ou quando o provedor já recusou por falta de crédito (sinal que o CRM já tem). O cartão não bloqueia a IA: é só informação.
+- **Faixa do administrador:** com 7 dias ou menos, ou sem saldo, uma faixa no alto de todas as telas diz o provedor e os dias, com atalho para Uso de IA. Só administrador vê. O provedor que já recusou por crédito não se repete ali: a faixa de saldo insuficiente fala dele.
 - **Saldo estimado abaixo de zero** aparece como zero, com o pedido para corrigir.
 - **Chamada sem custo conhecido:** o cartão diz quantas ficaram fora da conta.
+- **Saldo lido no provedor (OpenRouter e DeepSeek):** quando a chave permite, o cartão mostra o saldo da própria conta, lido no máximo a cada 5 minutos, e some com os botões de registro. Sem permissão (conta de empresa do OpenRouter pede chave de administração), sem resposta em 4 segundos, com duas chaves ativas do mesmo provedor, com endereço próprio ou com saldo da DeepSeek em yuan, volta para o saldo informado à mão.
 - **Moeda:** o CRM calcula em dólar. Quem paga em real digita o valor em R$ e a cotação; o CRM guarda os dois e converte.
 - **Duas chaves do mesmo provedor na empresa** contam como um saldo só, porque a chamada não grava qual chave usou.
 - O histórico de uso fica 400 dias. Saldo informado há mais de 365 dias pede correção.
@@ -49,7 +53,6 @@ Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, trans
 
 ## Fora desta entrega
 
-- Saldo automático do OpenRouter e do DeepSeek, que informam o saldo por API.
 - ElevenLabs (conta por caracteres), Jev e assinatura do ChatGPT: não têm saldo em dólar.
 - Saldo somado entre empresas.
 - Aviso por WhatsApp ou e-mail.

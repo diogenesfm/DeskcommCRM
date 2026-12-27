@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { MagnifyingGlass } from "@/lib/ui/icons";
-import { termoSemAcento } from "@/lib/inbox/termo-de-busca";
+import { casaComErro, postoDoItem } from "@/lib/navigation/casar-na-paleta";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -31,8 +31,7 @@ import { cn } from "@/lib/utils";
  * Não usa `cmdk`: o projeto já tem Dialog e Input, e uma lista filtrada com
  * setas e Enter são poucas linhas.
  *
- * v1 busca só NAVEGAÇÃO — destinos. Contato, conversa e lead têm outra fonte
- * de dados e são outra feature.
+ * Busca telas, funções, itens e o manual. Contato e conversa têm a busca do Inbox.
  */
 
 /** O mínimo que um destino precisa ter para aparecer aqui. */
@@ -48,6 +47,14 @@ export interface DestinoDaPaleta {
    * destino faz `router.push(href)`; com ela, o `href` só serve de identidade única na lista.
    */
   acao?: () => void;
+  /** Outras palavras que também acham este destino. Não aparecem na tela. */
+  termos?: string;
+  /** Só aparece quando há busca (ou na categoria dele): não enche o catálogo inicial. */
+  soNaBusca?: boolean;
+  /** Já veio filtrado do servidor pela busca atual: aparece sempre, depois dos outros. */
+  jaFiltrado?: boolean;
+  /** Texto de dado, e não chave do dicionário: não traduz. */
+  semTraducao?: boolean;
 }
 
 export interface GrupoDaPaleta {
@@ -73,6 +80,8 @@ export interface PaletaDeDestinosProps {
   rotuloLista: string;
   /** Placeholder do campo, já traduzido. */
   placeholder: string;
+  /** Avisa o que foi digitado, para quem busca parte dos destinos no servidor. */
+  aoBuscar?: (texto: string) => void;
 }
 
 export function PaletaDeDestinos({
@@ -83,6 +92,7 @@ export function PaletaDeDestinos({
   titulo,
   rotuloLista,
   placeholder,
+  aoBuscar,
 }: PaletaDeDestinosProps) {
   const rotuloGrupo = useMemo(() => new Map(grupos.map((g) => [g.id, g.label])), [grupos]);
 
@@ -115,6 +125,7 @@ export function PaletaDeDestinos({
           rotuloGrupo={rotuloGrupo}
           rotuloLista={rotuloLista}
           placeholder={placeholder}
+          aoBuscar={aoBuscar}
         />
       </DialogContent>
     </Dialog>
@@ -128,6 +139,7 @@ function Resultados({
   rotuloGrupo,
   rotuloLista,
   placeholder,
+  aoBuscar,
 }: {
   aoEscolher: () => void;
   destinos: readonly DestinoDaPaleta[];
@@ -135,6 +147,7 @@ function Resultados({
   rotuloGrupo: Map<string, string>;
   rotuloLista: string;
   placeholder: string;
+  aoBuscar?: (texto: string) => void;
 }) {
   const t = useT();
   const idioma = useIdioma();
@@ -151,41 +164,38 @@ function Resultados({
     return grupos.filter((g) => gruposNoCatalogo.has(g.id));
   }, [destinos, grupos]);
 
-  // O casamento usa `termoSemAcento` (`lib/inbox/termo-de-busca.ts`) — a MESMA
-  // régua das listas de fluxos, funis e agentes (#4593). Havia aqui uma cópia
-  // local (`normalize("NFD")` sem a tabela das letras que não decompõem), e duas
-  // cópias divergem no primeiro ajuste: «Øyvind» achava na lista e não aqui.
+  // O casamento usa a régua sem acento do Inbox (#4593) e olha também o que a tela
+  // MOSTRA no idioma ativo (#4999): em espanhol, "productos" acha Productos. Os
+  // textos são casados SEPARADOS, para a junta entre dois não inventar casamento.
   //
-  // Casa também o que a tela MOSTRA no idioma ativo (#4999): em espanhol a
-  // paleta exibe "Productos", e quem lê isso digita "productos". Os dois textos
-  // são casados SEPARADOS — emendados, a junta entre um e outro inventaria
-  // casamentos ("crm produtos"). Fora do português, o NOME que a tela mostra
-  // vem primeiro, depois o resto do português, depois o resto traduzido —
-  // senão "agent" em espanhol punha Productos (cuja descrição traduzida fala de
-  // "agente") à frente de Agentes, e o Enter abria a errada. Em pt-BR é a
-  // regra de sempre, sem posto: um texto só, na ordem do catálogo.
+  // Cada PALAVRA é procurada sozinha, em qualquer ordem, e o nome vem antes da
+  // descrição e dos sinônimos (`casar-na-paleta.ts`). Sem nenhum resultado, vale
+  // um erro de digitação por palavra.
   const resultados = useMemo(() => {
-    const termo = termoSemAcento(busca.trim());
     const daCategoria = destinos.filter(
       (d) => categoriaAtiva === "todos" || d.group === categoriaAtiva,
     );
-    if (termo) {
-      const posto = (d: DestinoDaPaleta): number => {
-        const grupo = rotuloGrupo.get(d.group) ?? "";
-        const casaPortugues = termoSemAcento(`${d.label} ${d.description} ${grupo}`).includes(termo);
-        if (idioma === "pt-BR") return casaPortugues ? 0 : -1;
-        if (termoSemAcento(`${d.label} ${t(d.label)}`).includes(termo)) return 0;
-        if (casaPortugues) return 1;
-        const traduzido = `${t(d.description)} ${t(rotuloGrupo.get(d.group) ?? "")}`;
-        return termoSemAcento(traduzido).includes(termo) ? 2 : -1;
+    if (busca.trim()) {
+      const textos = (d: DestinoDaPaleta) => {
+        const grupo = { label: rotuloGrupo.get(d.group) ?? "" };
+        const traduzidos = idioma !== "pt-BR" && !d.semTraducao;
+        return {
+          nomes: traduzidos ? [d.label, t(d.label)] : [d.label],
+          outros: [d.description, grupo.label, d.termos ?? "", ...(traduzidos ? [t(d.description), t(grupo.label)] : [])],
+        };
       };
-      return daCategoria
-        .map((d) => ({ d, p: posto(d) }))
-        .filter(({ p }) => p >= 0)
+      const locais = daCategoria.filter((d) => !d.jaFiltrado);
+      const achados = locais
+        .map((d) => ({ d, p: postoDoItem(busca, textos(d)) }))
+        .filter((x): x is { d: DestinoDaPaleta; p: number } => x.p !== null)
         .sort((a, b) => a.p - b.p)
         .map(({ d }) => d);
+      return [
+        ...(achados.length > 0 ? achados : locais.filter((d) => casaComErro(busca, textos(d)))),
+        ...daCategoria.filter((d) => d.jaFiltrado),
+      ];
     }
-    const filtrados = daCategoria;
+    const filtrados = daCategoria.filter((d) => !d.soNaBusca || categoriaAtiva !== "todos");
     // O catálogo não é contíguo por grupo (a Prospecção, de CRM, vem antes do
     // Inbox). Sem reordenar, a 1ª seção seria a do 1º item e as setas, que
     // andam por este array, pulariam de uma seção para outra. Ordenado pelos
@@ -223,6 +233,7 @@ function Resultados({
   function aoDigitar(valor: string) {
     setBusca(valor);
     setDestacado(0);
+    aoBuscar?.(valor);
   }
 
   function mudarCategoria(id: string) {
@@ -288,7 +299,7 @@ function Resultados({
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
-          {t("Todas")} ({destinos.length})
+          {t("Todas")} ({destinos.filter((d) => !d.soNaBusca).length})
         </button>
         {categoriasDisponiveis.map((cat) => {
           const qtd = destinos.filter((v) => v.group === cat.id).length;
@@ -433,7 +444,7 @@ function Resultados({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-medium">{t(d.label)}</span>
+                    <span className="text-sm font-medium">{d.semTraducao ? d.label : t(d.label)}</span>
                     <span
                       className={cn(
                         "truncate text-[10px] font-medium tracking-wider uppercase",
@@ -445,7 +456,7 @@ function Resultados({
                   </div>
                   {/* Duas linhas, não uma cortada: a palavra que a pessoa buscou
                       pode estar no fim da descrição. */}
-                  <p className={cn("line-clamp-2 text-xs", secundario)}>{t(d.description)}</p>
+                  <p className={cn("line-clamp-2 text-xs", secundario)}>{d.semTraducao ? d.description : t(d.description)}</p>
                 </div>
               </li>
             );

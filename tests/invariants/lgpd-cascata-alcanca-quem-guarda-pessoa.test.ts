@@ -84,6 +84,13 @@ const DIVIDA_LGPD_CONHECIDA: Record<string, string> = {
     "cascata real. A entrada existe só porque ESTE instrumento lê UMA função e não enxerga gatilho — " +
     "a mesma razão de crm_tasks. Sai no mesmo dia que crm_tasks: quando `tabelasNaCascata()` derivar " +
     "também os gatilhos de `contacts`.",
+  renovacoes:
+    "Migration 9653. Guarda nome, telefone, e-mail, equipamento e observação da venda que vai vencer. " +
+    "⚠️ ELA JÁ ESTÁ PROTEGIDA: o gatilho `trg_contacts_anonimizado_renovacoes` troca o nome por " +
+    "'[redigido]' e apaga o resto na virada de is_anonymized, inclusive na linha ligada só pelo telefone, e " +
+    "`tests/invariants/renovacoes.test.ts` prova o efeito pelo comportamento. A entrada existe só " +
+    "porque ESTE instrumento lê UMA função e não enxerga gatilho — a mesma razão de crm_tasks. Sai no " +
+    "mesmo dia que ela: quando `tabelasNaCascata()` derivar também os gatilhos de `contacts`.",
   webhook_lead_captures:
     "captured_name, captured_email e captured_phone — o payload cru de captação. " +
     "A própria migration 0174 escreveu que 'o cascade de anonimização precisa alcançar esta tabela' " +

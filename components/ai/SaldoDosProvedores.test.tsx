@@ -14,6 +14,7 @@ import { lerCotacao, SaldoDosProvedores } from "./SaldoDosProvedores";
 
 const saldo = (d: Partial<SaldoDoProvedor> = {}): SaldoDoProvedor => ({
   provider: "google",
+  fonte: "informado",
   situacao: "ok",
   saldo_cents: 840,
   total_cents: 1000,
@@ -60,6 +61,14 @@ describe("cartão de saldo", () => {
     abrir([saldo({ situacao: "sem_saldo_informado", saldo_cents: null, total_cents: null, dias_restantes: null, informado_em: null })]);
     await screen.findByRole("button", { name: "Informar saldo atual" });
     expect(screen.queryByRole("button", { name: "Registrar recarga" })).toBeNull();
+  });
+
+  it("saldo lido no provedor diz a origem e não pede registro à mão", async () => {
+    abrir([saldo({ provider: "openrouter", fonte: "provedor", total_cents: null, informado_em: null })]);
+    const cartao = await screen.findByTestId("saldo-openrouter");
+    expect(cartao.textContent!.replace(/\s/g, " ")).toContain("US$ 8,40");
+    expect(cartao).toHaveTextContent("Lido direto na conta do provedor.");
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
   it("a recarga envia o valor em centavos, e só com valor", async () => {

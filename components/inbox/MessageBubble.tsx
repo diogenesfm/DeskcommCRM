@@ -1,5 +1,7 @@
 "use client";
 
+import { StatusRespondido } from "@/components/inbox/StatusRespondido";
+import { lerRespostaAoStatus } from "@/lib/messaging/resposta-ao-status";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
@@ -543,6 +545,13 @@ export function MessageBubble({
    * pede ao `ChatThread` que carregue o histórico até ela.
    */
   const idDaCitada = citada?.id ?? message.reply_to_message_id ?? null;
+  // Sem ponteiro, duas citações ainda têm o que mostrar: a resposta a um status e
+  // a de uma mensagem que nunca entrou no CRM (fica só o texto que veio junto).
+  const statusRespondido = apagada ? null : lerRespostaAoStatus(message.metadata?.resposta_ao_status);
+  const textoCitado =
+    !apagada && !idDaCitada && !statusRespondido && typeof message.metadata?.reply_to_body === "string"
+      ? message.metadata.reply_to_body.trim()
+      : "";
 
   async function reenviar(confirmado: boolean) {
     if (!onReenviar || ocupado) return;
@@ -790,6 +799,15 @@ export function MessageBubble({
                   : <TextoComLinks texto={citada.body.trim()} />
                 : t("(sem texto)")}
             </span>
+          </CitacaoDaBolha>
+        )}
+        {statusRespondido && (
+          <StatusRespondido status={statusRespondido} dono={isOutbound ? "cliente" : "empresa"} saida={isOutbound} />
+        )}
+        {textoCitado && (
+          <CitacaoDaBolha rotulo={t("Mensagem citada")} className={cn("mb-1 block w-full rounded-md border-l-2 px-2 py-1 text-left text-xs", isOutbound ? "border-primary-foreground/50 bg-primary-foreground/10" : "border-primary bg-background/60")}>
+            <span className="block font-medium opacity-80">{t("Mensagem citada")}</span>
+            <span className="line-clamp-2 wrap-anywhere opacity-70"><TextoComLinks texto={textoCitado} /></span>
           </CitacaoDaBolha>
         )}
         {remetente && (
