@@ -58,7 +58,7 @@ function banco(opcoes: {
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn(async () => ({ data: { country: opcoes.pais ?? null }, error: null })),
+        maybeSingle: vi.fn(async () => ({ data: { country: opcoes.pais ?? null, display_name: "Empresa Um" }, error: null })),
       };
     }
     // Spec 31 B1: a pré-checagem de telefone extra lê `contact_phones`. Sem
@@ -134,6 +134,31 @@ beforeEach(() => {
       organizations: [{ organization_id: ORG, organization_name: "Org", role: "agent" }],
     },
     org: { orgId: ORG, name: "Org", role: "agent" },
+  });
+});
+
+describe("POST /api/v1/contacts/import — arquivo de outra empresa", () => {
+  async function enviar(empresas: string[]) {
+    const form = new FormData();
+    const linhas = empresas.map((e, i) => `Ana ${i},+55119999988${10 + i},${e}`);
+    form.set("file", new File([["nome,telefone,empresa_do_crm", ...linhas].join("\n")], "c.csv", { type: "text/csv" }));
+    return POST(await pedidoComTamanho("http://localhost/api/v1/contacts/import", { method: "POST", body: form }));
+  }
+
+  it("recusa o arquivo inteiro, dizendo de quem é, mesmo com uma linha só de fora", async () => {
+    const db = banco();
+    const resposta = await enviar(["Empresa Um", "Empresa Dois"]);
+    expect(resposta.status).toBe(422);
+    const { error } = (await resposta.json()) as { error: { code: string; message: string } };
+    expect(error.code).toBe("arquivo_de_outra_empresa");
+    expect(error.message).toContain("Empresa Dois");
+    expect(db.tentativas).toEqual([]);
+  });
+
+  it("o arquivo da própria empresa volta a entrar", async () => {
+    const db = banco();
+    expect((await enviar(["Empresa Um", "Empresa Um"])).status).toBe(200);
+    expect(db.tentativas).toHaveLength(2);
   });
 });
 

@@ -232,6 +232,7 @@ export const crmGetContact: McpToolDefinition<typeof getInputShape> = {
       phone: contact.phone_number,
       ...telefones,
       tags: contact.tags ?? [],
+      category: contact.contact_type ?? null,
       source: contact.source,
       consent: contact.consent ?? {},
       is_blocked: contact.is_blocked,
