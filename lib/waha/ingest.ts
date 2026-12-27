@@ -9,6 +9,7 @@
  * emite `message` E `message.any` para a mesma mensagem (corrida). Ver migration
  * 0027 para o modelo de identidade canônica.
  */
+import { extrairRespostaAoStatus } from "@/lib/messaging/resposta-ao-status";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { lancarFalhaDeIngestao } from "@/lib/waha/falha-transitoria";
 
@@ -1273,6 +1274,8 @@ async function handleInbound(
   const citadaId = citacao
     ? await resolverMensagemCitada(admin, session.organization_id, conversationId, citacao.id, chatId)
     : null;
+  // Resposta a um status: a citada não é desta conversa e nunca terá linha aqui.
+  const status = extrairRespostaAoStatus(contextoDoBaileys(p));
 
   const now = new Date().toISOString();
   const nomeDoArquivo = mediaFilenameOf(p);
@@ -1304,7 +1307,8 @@ async function handleInbound(
         // O texto citado só entra quando NÃO há ponteiro: com a linha
         // resolvida, a citada no banco é a fonte da verdade — uma edição
         // posterior mudaria o que a tela mostra, e a cópia ficaria velha.
-        ...(citacao?.texto && !citadaId ? { reply_to_body: citacao.texto } : {}),
+        ...(citacao?.texto && !citadaId && !status ? { reply_to_body: citacao.texto } : {}),
+        ...(status ? { resposta_ao_status: status } : {}),
         // O anúncio DESTA mensagem vai junto — o contato guarda só o primeiro, e
         // quem volta por outro anúncio precisa deixar rastro. Ver `metadataDoAnuncio`.
         ...metadataDoAnuncio(atribuicao),
@@ -1742,6 +1746,8 @@ async function handleOutboundFromUserPhone(
   const citadaId = citacao
     ? await resolverMensagemCitada(admin, session.organization_id, conversationId, citacao.id, chatId)
     : null;
+  // Resposta a um status: a citada não é desta conversa e nunca terá linha aqui.
+  const status = extrairRespostaAoStatus(contextoDoBaileys(p));
 
   // Comando de controle vindo do celular (`#on`/`#off`). Só a mensagem INTEIRA
   // conta (ver `lib/escalacao/comando-de-canal.ts`). Reconhecer não é aplicar:
@@ -1774,7 +1780,8 @@ async function handleOutboundFromUserPhone(
         // O pino que o dono mandou do celular: mesma chave do inbound.
         ...(localizacaoDoPayload(p) ? { location: localizacaoDoPayload(p) } : {}),
         // Mesmo critério do inbound: cópia do texto só quando não há ponteiro.
-        ...(citacao?.texto && !citadaId ? { reply_to_body: citacao.texto } : {}),
+        ...(citacao?.texto && !citadaId && !status ? { reply_to_body: citacao.texto } : {}),
+        ...(status ? { resposta_ao_status: status } : {}),
         // Mesma regra do inbound (#2613): nome só quando há nome.
         ...(nomeDoArquivo ? { media_filename: nomeDoArquivo } : {}),
       },

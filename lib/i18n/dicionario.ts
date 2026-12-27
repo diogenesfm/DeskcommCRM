@@ -23613,6 +23613,10 @@ export const DICIONARIO: Traducoes = {
   },
   "Ir para a mensagem citada": { es: "Ir al mensaje citado" },
   "Mensagem citada": { es: "Mensaje citado" },
+  "Respondeu ao seu status": { es: "Respondió a tu estado" },
+  "Resposta ao status do cliente": { es: "Respuesta al estado del cliente" },
+  "Miniatura do status": { es: "Miniatura del estado" },
+  "Publicação": { es: "Publicación" },
   "Toque para carregar a original": { es: "Toque para cargar el original" },
   "A mensagem original não está mais na conversa.": { es: "El mensaje original ya no está en la conversación." },
   // ---- Cor por canal no aviso de mensagem nova (#4094) --------------------
