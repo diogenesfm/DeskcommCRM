@@ -24850,7 +24850,6 @@ export const DICIONARIO: Traducoes = {
   "Quem está na categoria Fornecedor aqui entra na tela Fornecedores de lá.": { es: "Quien está en la categoría Proveedor aquí entra en la pantalla Proveedores de allá." },
   "Assistência Técnica": { es: "Asistencia Técnica" },
   "Ferramentas para quem conserta equipamentos e vende licenças.": { es: "Herramientas para quien repara equipos y vende licencias." },
-  "Licenças e assinaturas vendidas que estão para vencer, com a mensagem de renovação pronta.": { es: "Licencias y suscripciones vendidas que están por vencer, con el mensaje de renovación listo." },
 };
 
 /**
