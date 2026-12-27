@@ -229,3 +229,57 @@ test("liga um módulo, a tela diz onde ele aparece, e a porta está lá no CRM",
     await expect(page.getByRole("heading", { level: 3, name: PORTA, exact: true })).toHaveCount(0);
   });
 });
+
+test("módulos por tipo de negócio: ligar vale só para a empresa e desligar a agenda pede confirmação", async ({ page }) => {
+  const { data, error } = await db
+    .from("organizations")
+    .insert(["um", "dois"].map((n) => ({ slug: `negocio-${n}-${Date.now()}`, display_name: `Negócio ${n}`, legal_name: `Negócio ${n}`, onboarded_at: new Date().toISOString() })))
+    .select("id");
+  if (error) throw new Error(error.message);
+  const [empresa, outra] = data.map((o) => o.id as string) as [string, string];
+  const gravado = async (org: string) => {
+    const r = await db.from("organization_modules").select("modulo, estado").eq("organization_id", org);
+    if (r.error) throw new Error(r.error.message);
+    return Object.fromEntries(r.data.map((l) => [l.modulo, l.estado]));
+  };
+
+  try {
+    await afirmarDonoDoServidor(lerCreds().users.dono!.email);
+    await loginComoDono(page, lerCreds());
+    await page.goto(`/admin/sistema?empresa=${empresa}`);
+    const painel = page.getByTestId("modulos-de-negocio");
+    const clinica = painel.getByRole("switch", { name: "Gestão de Clínica" });
+    const agenda = painel.getByRole("switch", { name: "Agenda com o Elemental Clinic" });
+    const assistencia = painel.getByRole("switch", { name: "Assistência Técnica" });
+
+    // Tudo nasce desligado, e a função não se liga sem o módulo.
+    await expect(clinica).toHaveAttribute("aria-checked", "false");
+    await expect(assistencia).toHaveAttribute("aria-checked", "false");
+    await expect(agenda).toBeDisabled();
+
+    await clinica.click();
+    await expect.poll(() => gravado(empresa)).toEqual({ gestao_clinica: "ligado" });
+    await expect(agenda).toBeEnabled();
+    await expect(agenda).toHaveAttribute("aria-checked", "true");
+    await page.screenshot({ path: evidencia("modulos-de-negocio.png"), fullPage: true });
+
+    // Desistir na confirmação não grava nada; confirmar desliga só a agenda.
+    await agenda.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cancelar" }).click();
+    await expect(agenda).toHaveAttribute("aria-checked", "true");
+    expect(await gravado(empresa)).toEqual({ gestao_clinica: "ligado" });
+    await agenda.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Desligar" }).click();
+    await expect.poll(() => gravado(empresa)).toEqual({ gestao_clinica: "ligado", agenda_da_clinica: "desligado" });
+
+    // A escolha volta igual depois de recarregar, e a outra empresa não mudou.
+    await page.reload();
+    await expect(clinica).toHaveAttribute("aria-checked", "true");
+    await expect(agenda).toHaveAttribute("aria-checked", "false");
+    await page.goto(`/admin/sistema?empresa=${outra}`);
+    await expect(clinica).toHaveAttribute("aria-checked", "false");
+    expect(await gravado(outra)).toEqual({});
+  } finally {
+    await db.from("organizations").delete().in("id", [empresa, outra]);
+  }
+});
