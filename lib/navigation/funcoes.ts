@@ -79,7 +79,7 @@ export const FUNCOES: readonly FuncaoDoSistema[] = [
   { nome: "Cor e logo do número", onde: "Conexões: botão Aparência no cartão do número.", tela: "/app/connections", termos: "aparência identificar" },
   { nome: "Quem acessa esta conexão", onde: "Conexões: no cartão do número. Também deixa a conexão privada.", tela: "/app/connections", termos: "privado pessoal permissão esconder canal" },
   { nome: "Grupos do WhatsApp", onde: "Conexões: no cartão do número, receber ou não os grupos.", tela: "/app/connections", termos: "grupo" },
-  { nome: "Instagram e Messenger", onde: "Conexões: aba das redes sociais.", tela: "/app/connections", href: "/app/connections?aba=sociais", termos: "facebook zernio direct redes sociais" },
+  { nome: "Instagram e Messenger", onde: "Conexões: aba das redes sociais.", tela: "/app/connections", href: "/app/connections?aba=sociais", termos: "facebook direct redes sociais" },
   { nome: "WhatsApp oficial da Meta", onde: "Conexões: aba do canal oficial.", tela: "/app/connections", href: "/app/connections?aba=oficial", termos: "api cloud coexistência" },
   // IA e análise
   { nome: "Saldo dos provedores de IA", onde: "Uso de IA: quanto há, quanto foi gasto e por quantos dias dura.", tela: "/app/ai/usage", termos: "crédito recarga dinheiro token custo" },
