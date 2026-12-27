@@ -140,7 +140,7 @@ beforeEach(() => {
 describe("POST /api/v1/contacts/import — arquivo de outra empresa", () => {
   async function enviar(empresas: string[]) {
     const form = new FormData();
-    const linhas = empresas.map((e, i) => `Ana ${i},+55119999988${10 + i},${e}`);
+    const linhas = empresas.map((e, i) => `Pessoa ${i},+55119999988${10 + i},${e}`);
     form.set("file", new File([["nome,telefone,empresa_do_crm", ...linhas].join("\n")], "c.csv", { type: "text/csv" }));
     return POST(await pedidoComTamanho("http://localhost/api/v1/contacts/import", { method: "POST", body: form }));
   }
