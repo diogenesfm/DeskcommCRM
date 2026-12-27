@@ -36,7 +36,17 @@ export interface EstagioCandidato {
    * decide — nunca o NOME da etapa, que é do tenant e muda.
    */
   is_lost?: boolean | null;
+  /** O identificador da etapa: é por ele que se acha a `agendado`. */
+  slug?: string | null;
+  /** A ordem no quadro (`crm_stages.position`), que diz o que é recuar. */
+  position?: number | null;
 }
+
+/**
+ * A etapa para onde o agendamento confirmado leva o card — a mesma de
+ * `SLUG_ETAPA_POR_TRANSICAO.confirmed` (`appointment-stage-move.ts`).
+ */
+const SLUG_AGENDADO = SLUG_ETAPA_POR_TRANSICAO.confirmed;
 
 export type DestinoDoAgente =
   | { move: true; stageId: string; stageName: string }
@@ -51,6 +61,15 @@ export type DestinoDoAgente =
   | { move: false; motivo: "sem_mapeamento"; passo: string }
   /** O agente está no passo que o negócio já ocupa: nada a fazer, e não é falha. */
   | { move: false; motivo: "ja_esta_la"; passo: string }
+  /**
+   * O card já está em `agendado` ou depois, e o passo o levaria para trás.
+   *
+   * Quem marca a consulta move o card na hora; o assistente registra o passo da
+   * conversa DEPOIS, e ele pode ser `contacted` quando o cliente manda tudo numa
+   * mensagem só. Voltar o card esconderia uma consulta marcada. Avançar segue
+   * permitido, e um humano recua quando quiser.
+   */
+  | { move: false; motivo: "recuo_apos_agendamento"; passo: string }
   /**
    * A etapa de destino FECHA O NEGÓCIO COMO PERDA (issue #917) — e perder exige
    * um motivo.
@@ -115,7 +134,23 @@ export function resolveDestinoDoAgente(
   // O NOME viaja com a recusa (issue #3148): o aviso da Central diz ao dono a
   // etapa do FUNIL dele, não o passo interno que o agente usou para chegar aqui.
   if (!veredito.ok) return { move: false, motivo: "perda_sem_motivo", passo, stageName: alvo.name };
+  if (recuaDepoisDeAgendado(estagios, alvo, estagioAtualId)) {
+    return { move: false, motivo: "recuo_apos_agendamento", passo };
+  }
   return { move: true, stageId: alvo.id, stageName: alvo.name };
+}
+
+/** O card está em `agendado` ou depois, e `alvo` fica antes de onde ele está? */
+function recuaDepoisDeAgendado(
+  estagios: EstagioCandidato[],
+  alvo: EstagioCandidato,
+  estagioAtualId: string,
+): boolean {
+  const agendado = estagios.find((e) => !e.is_archived && e.slug === SLUG_AGENDADO);
+  const atual = estagios.find((e) => e.id === estagioAtualId);
+  // Sem posição não há como dizer o que é recuo: vale o comportamento de sempre.
+  if (agendado?.position == null || atual?.position == null || alvo.position == null) return false;
+  return atual.position >= agendado.position && alvo.position < atual.position;
 }
 
 /**
@@ -141,6 +176,7 @@ import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
 import { resolveActiveLeadForContact } from "@/lib/leads/active-lead";
 import { stageChangeReason } from "@/lib/leads/activity-emitter";
+import { SLUG_ETAPA_POR_TRANSICAO } from "@/lib/leads/appointment-stage-move";
 import { podeOperarNoFunil } from "./escopo-de-funil";
 import { lerPosicaoDeEntrada } from "@/lib/leads/posicao-de-entrada";
 
@@ -149,7 +185,7 @@ export interface ResultadoDaSincronizacao {
   /**
    * ⚠️ NENHUM RÓTULO PODE MENTIR — é o que separa os três grupos:
    *  - estado legítimo do produto: `sem_mapeamento`, `sem_negocio`, `ambiguo`,
-   *    `ja_esta_la`, `conflito_humano` (o card não andou, e ninguém errou);
+   *    `ja_esta_la`, `conflito_humano`, `recuo_apos_agendamento` (o card não andou, e ninguém errou);
    *  - o banco não respondeu: `indisponivel` (o funil PAROU — alguém precisa saber);
    *  - a escrita falhou: `falha_de_escrita`.
    * Reaproveitar um rótulo do primeiro grupo para os outros dois transformaria
@@ -159,6 +195,8 @@ export interface ResultadoDaSincronizacao {
     | "movido"
     | "sem_mapeamento"
     | "ja_esta_la"
+    /** O card já chegou em `agendado`: o assistente não o leva para trás. */
+    | "recuo_apos_agendamento"
     | "sem_negocio"
     | "ambiguo"
     | "conflito_humano"
@@ -301,7 +339,7 @@ export async function sincronizaEstagioDoAgente(
     // `is_lost` entra porque a decisão de perda (#917) é sobre esta coluna: sem
     // ela, etapa de perda é indistinguível de etapa comum e o agente escreveria a
     // etapa que o banco recusa — recusa que chega ao worker como falha de escrita.
-    .select("id, name, agent_stage_hint, is_archived, is_lost, is_won")
+    .select("id, name, slug, position, agent_stage_hint, is_archived, is_lost, is_won")
     .eq("pipeline_id", lead.pipeline_id);
   // Mesmo motivo do SELECT acima: sem esta linha, banco fora = pipeline sem
   // hint nenhum = "sem_mapeamento", e o incidente se disfarça de configuração.

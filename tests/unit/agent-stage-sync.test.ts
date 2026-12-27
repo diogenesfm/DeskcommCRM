@@ -117,6 +117,8 @@ interface Cenario {
   topo?: Resposta;
   leads: Resposta;
   stages: Resposta;
+  /** As colunas pedidas em `crm_stages`: o fake não projeta, então quem precisa de uma confere aqui. */
+  colunasDaEtapa?: string[];
   update: Resposta;
   /** Erro devolvido pelo `emit_event` — o rastro pode falhar sem desfazer o movimento. */
   rpcError?: { message: string } | null;
@@ -169,8 +171,9 @@ function fakeAdmin(c: Cenario, rpcs: ChamadaRpc[] = []) {
         _update: false,
         _select: false,
         _topo: false,
-        select: () => {
+        select: (colunas?: string) => {
           b._select = true;
+          if (tabela === "crm_stages" && colunas) c.colunasDaEtapa?.push(colunas);
           return b;
         },
         update: (payload?: unknown) => {
@@ -428,5 +431,88 @@ describe("o assistente move pela MESMA régua dos outros caminhos (#1536)", () =
     );
     expect(r.ok ? null : r.reason).toBe("campos_obrigatorios");
     expect(r.ok ? null : r.detail).toContain("Concorrente");
+  });
+});
+
+/**
+ * O CARD COM CONSULTA MARCADA NÃO VOLTA PELO ASSISTENTE.
+ *
+ * O agendamento leva o card à etapa `agendado` na hora em que a consulta é
+ * marcada. O assistente registra o passo da conversa DEPOIS disso: quando o
+ * cliente manda tudo numa mensagem só, o passo é `contacted`, e o espelho
+ * puxava o card de "Agendado" de volta para "Já respondi".
+ */
+describe("o assistente não recua o card que já chegou em Agendado", () => {
+  beforeEach(() => vi.mocked(emitLeadActivity).mockClear());
+
+  const FUNIL: EstagioCandidato[] = [
+    { id: "f1", name: "Já respondi", slug: "ja-respondi", position: 2000, agent_stage_hint: "contacted", is_archived: false },
+    { id: "f2", name: "Entendendo o caso", slug: "entendendo", position: 3000, agent_stage_hint: "qualifying", is_archived: false },
+    { id: "f3", name: "Agendado", slug: "agendado", position: 5000, agent_stage_hint: null, is_archived: false },
+    { id: "f4", name: "Avaliação feita", slug: "avaliacao-feita", position: 6000, agent_stage_hint: null, is_archived: false },
+    { id: "f5", name: "Negociando", slug: "negociando", position: 7000, agent_stage_hint: "negotiating", is_archived: false },
+  ];
+  const recusa = { move: false, motivo: "recuo_apos_agendamento", passo: "contacted" };
+
+  it("em Agendado, um passo anterior não move", () => {
+    expect(resolveDestinoDoAgente(FUNIL, "contacted", "f3")).toEqual(recusa);
+  });
+
+  it("numa etapa DEPOIS de Agendado, também não", () => {
+    expect(resolveDestinoDoAgente(FUNIL, "contacted", "f4")).toEqual(recusa);
+  });
+
+  it("avançar a partir de Agendado continua permitido", () => {
+    expect(resolveDestinoDoAgente(FUNIL, "negotiating", "f3")).toMatchObject({ move: true, stageId: "f5" });
+  });
+
+  it("antes de Agendado, voltar uma etapa continua como era", () => {
+    expect(resolveDestinoDoAgente(FUNIL, "contacted", "f2")).toMatchObject({ move: true, stageId: "f1" });
+  });
+
+  it("funil sem a etapa `agendado` continua como era", () => {
+    const sem = FUNIL.filter((e) => e.slug !== "agendado");
+    expect(resolveDestinoDoAgente(sem, "contacted", "f4")).toMatchObject({ move: true, stageId: "f1" });
+  });
+
+  it("`agendado` arquivada não trava nada", () => {
+    const arquivada = FUNIL.map((e) => (e.slug === "agendado" ? { ...e, is_archived: true } : e));
+    expect(resolveDestinoDoAgente(arquivada, "contacted", "f4")).toMatchObject({ move: true, stageId: "f1" });
+  });
+
+  it("a sincronização lê slug e posição, e não escreve nem emite evento na recusa", async () => {
+    const escritas: unknown[] = [];
+    const colunasDaEtapa: string[] = [];
+    const rpcs: ChamadaRpc[] = [];
+    const c = cenario({
+      escritas,
+      colunasDaEtapa,
+      leads: { data: [{ ...LEAD, stage_id: "f3" }], error: null },
+      stages: { data: FUNIL, error: null },
+    });
+    const r = await sincronizaEstagioDoAgente(fakeAdmin(c, rpcs), {
+      organizationId: ORG,
+      contactId: CONTATO,
+      passo: "contacted",
+    });
+
+    expect(r).toMatchObject({ moveu: false, motivo: "recuo_apos_agendamento", leadId: LEAD.id });
+    expect(colunasDaEtapa[0]).toMatch(/\bslug\b/);
+    expect(colunasDaEtapa[0]).toMatch(/\bposition\b/);
+    expect(escritas).toHaveLength(0);
+    expect(rpcs).toHaveLength(0);
+    expect(vi.mocked(emitLeadActivity)).not.toHaveBeenCalled();
+  });
+
+  it("no espelho é estado normal: só log, sem aviso na Central", async () => {
+    const sync = vi.fn(async () => ({ moveu: false as const, motivo: "recuo_apos_agendamento" as const }));
+    const r = await mirrorLeadStageToCrm(
+      {} as never,
+      { supabase: {} as never } as never,
+      { tenantId: "org", leadId: "contato", toStage: "contacted" as never },
+      { sync: sync as never },
+    );
+    expect(r).toMatchObject({ ok: false, reason: "after_booking" });
+    expect(MIRROR_WARN_ONLY.has("after_booking" as never)).toBe(true);
   });
 });
