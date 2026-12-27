@@ -1,5 +1,5 @@
 ---
-impacto: correcao
+impacto: nada_mudou
 secao: corrigido
 titulo: Anonimizar um contato alcança a renovação gravada com outra grafia do telefone
 ---

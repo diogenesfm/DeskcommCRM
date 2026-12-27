@@ -41,6 +41,23 @@ async function contaAtendeOutraEmpresa(db: SupabaseClient, org: string, conta: s
   return haOutraEmpresa(data, error, org);
 }
 
+const nomeDoCanal = (conta: { platform: string; _id: string; username?: string | null; displayName?: string | null }) =>
+  `${conta.platform} · ${conta.username ?? conta.displayName ?? conta._id}`;
+
+/**
+ * O mesmo perfil da rede, ligado por outro login do provedor, chega com outro
+ * código de conta (aconteceu em 27/12/2026): só o nome de usuário o reconhece.
+ */
+async function perfilDaRedeAtendeOutraEmpresa(db: SupabaseClient, org: string, nome: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("channel_sessions")
+    .select("organization_id")
+    .eq("provider", "zernio_social")
+    .eq("display_name", nome)
+    .is("archived_at", null);
+  return haOutraEmpresa(data, error, org);
+}
+
 async function perfilServeOutraEmpresa(db: SupabaseClient, org: string, perfil: string): Promise<boolean> {
   const { data, error } = await db
     .from("channel_integrations")
@@ -195,7 +212,11 @@ export async function connectSocialInbox(
   const existing = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (existing?.metadata.social_webhook_id && existing.status === "WORKING")
     return { channel_id: existing.id, already_connected: true };
-  if (await contaAtendeOutraEmpresa(db, org, accountId))
+  // Pelo nome, só ao ligar uma conta nova: a que já é desta empresa precisa poder religar.
+  if (
+    (await contaAtendeOutraEmpresa(db, org, accountId)) ||
+    (!existing && account.username && (await perfilDaRedeAtendeOutraEmpresa(db, org, nomeDoCanal(account))))
+  )
     throw new SocialError(
       "Esta conta já atende outra empresa deste CRM. Conecte aqui a conta desta empresa.",
       409,
@@ -254,7 +275,7 @@ export async function connectSocialInbox(
         zernio_token_encrypted: keyEnc,
         webhook_secret_encrypted: secretEnc,
         webhook_path_token: token,
-        display_name: `${account.platform} · ${account.username ?? account.displayName ?? accountId}`,
+        display_name: nomeDoCanal(account),
         status: "STARTING",
         metadata,
       })
