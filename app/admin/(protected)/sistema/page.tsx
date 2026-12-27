@@ -13,6 +13,7 @@ import type { TipoDeSuspensao } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 import {
+  DE_NEGOCIO,
   RECURSOS_OPCIONAIS,
   ROTULO_DO_ESTADO,
   estadoDoRecurso,
@@ -139,6 +140,7 @@ export default async function Page({
     (r) =>
       r.nivel === "instalacao" &&
       r.modulo &&
+      !DE_NEGOCIO.includes(r) &&
       !(MODULOS_OPCIONAIS_POR_FLAG as readonly ModuloOpcional[]).includes(r.modulo),
   );
   const outrasChaves = RECURSOS_OPCIONAIS.filter(
@@ -186,7 +188,8 @@ export default async function Page({
           key={empresaId ?? "nenhuma"}
           empresas={empresas}
           empresaId={empresaId}
-          modulos={modulosDaEmpresa}
+          modulos={modulosDaEmpresa?.modulos ?? null}
+          negocio={modulosDaEmpresa?.negocio ?? null}
         />
       </section>
 

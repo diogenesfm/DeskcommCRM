@@ -36,6 +36,8 @@ import { NAV_CATALOG, type NavMetadata } from "@/lib/navigation/catalogo";
 import { vendaPeloCanalLigada } from "@/lib/conversoes/venda-pelo-canal";
 import { bloqueioDeChamadasLigado } from "@/lib/organizacao/bloqueio-de-chamadas";
 import { lerConfigDoJev } from "@/lib/ai/decisao/config";
+import { FUNCOES_DE_NEGOCIO, MODULOS_DE_NEGOCIO } from "@/lib/instalacao/modulos-de-negocio";
+import { TEXTO_DE_NEGOCIO } from "@/lib/recursos-opcionais/textos-de-negocio";
 import { capacidadesLigadas, type CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { conversaFicaComQuemAtendeu, primeiraRespostaAssume } from "@/lib/schemas/routing";
 import { configAssinatura } from "@/lib/messaging/assinatura";
@@ -107,6 +109,7 @@ function peloServidor(id: string) {
 
 /** Nome e linha de cada módulo. `Record` exaustivo: módulo novo sem texto não compila. */
 const TEXTO_DO_MODULO: Record<ModuloOpcional, { nome: string; oQueFaz: string }> = {
+  ...TEXTO_DE_NEGOCIO,
   banco_externo: {
     nome: "Banco de dados externo",
     oQueFaz: "O agente consulta o banco de outro sistema da empresa, como um ERP ou outro CRM.",
@@ -246,18 +249,22 @@ function moduloTemLinha(modulo: ModuloOpcional): boolean {
   return porFlag(modulo) || moduloDoCatalogo(modulo) !== undefined;
 }
 
-const MODULOS: RecursoOpcional[] = MODULOS_OPCIONAIS.filter(moduloTemLinha).map((modulo) => ({
+const linhaDoModulo = (modulo: ModuloOpcional): RecursoOpcional => ({
   id: `modulo:${modulo}`,
   ...TEXTO_DO_MODULO[modulo],
   nivel: "instalacao" as const,
   padrao: "desligado" as const,
   quemDecide: "dono_do_servidor" as const,
   // Módulo por chave liga em /admin/sistema; módulo de tabela (ADR-0002) se instala em /admin/modulos.
-  href: porFlag(modulo) ? "/admin/sistema" : "/admin/modulos",
+  href: porFlag(modulo) || modulo in TEXTO_DE_NEGOCIO ? "/admin/sistema" : "/admin/modulos",
   modulo,
   ler: (f: FontesDeEstado): EstadoDoRecurso =>
     f.modulos === null ? "nao_lido" : f.modulos.includes(modulo) ? "ligado" : "desligado",
-}));
+});
+
+const MODULOS: RecursoOpcional[] = MODULOS_OPCIONAIS.filter(moduloTemLinha).map(linhaDoModulo);
+/** Ligados por empresa, e não pela instalação: `/admin/sistema` os mostra no bloco "Por empresa". */
+export const DE_NEGOCIO: readonly RecursoOpcional[] = [...MODULOS_DE_NEGOCIO, ...FUNCOES_DE_NEGOCIO].map(linhaDoModulo);
 
 const DA_INSTALACAO: RecursoOpcional[] = [
   {
@@ -863,6 +870,7 @@ const DE_CADA_AGENTE: RecursoOpcional[] = [
 
 export const RECURSOS_OPCIONAIS: readonly RecursoOpcional[] = [
   ...MODULOS,
+  ...DE_NEGOCIO,
   ...DA_INSTALACAO,
   ...DO_SERVIDOR,
   ...DA_EMPRESA,

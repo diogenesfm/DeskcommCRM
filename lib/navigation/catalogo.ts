@@ -481,6 +481,7 @@ export const NAV_CATALOG = [
     // o menu lateral está no teto de 15 itens.
     href: "/app/renovacoes",
     label: "Renovações",
+    modulo: "renovacoes",
     description: "Licenças e assinaturas vendidas que estão para vencer, com a mensagem de renovação pronta.",
     icon: "ShieldCheck",
     group: "crm",

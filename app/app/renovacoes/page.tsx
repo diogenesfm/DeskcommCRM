@@ -3,12 +3,13 @@
  * Desenho: docs/specs/renovacoes.md. A partir do gestor, a mesma régua das rotas.
  */
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { PainelDeRenovacoes } from "@/components/renovacoes/PainelDeRenovacoes";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { funcaoLigada } from "@/lib/instalacao/funcao-fechada";
 import { nivelDe } from "@/lib/permissoes/ler";
 import { minhasPermissoesNaPagina } from "@/lib/permissoes/ler-na-pagina";
 
@@ -19,6 +20,7 @@ export default async function RenovacoesPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
+  if (!(await funcaoLigada("renovacoes", activeOrg.orgId))) notFound();
   const daPlataforma = user.is_platform_admin && !user.support;
   if (!daPlataforma && ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) redirect("/403");
   const p = daPlataforma ? null : await minhasPermissoesNaPagina(activeOrg.orgId);

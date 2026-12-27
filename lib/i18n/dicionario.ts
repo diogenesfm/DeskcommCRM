@@ -24836,6 +24836,21 @@ export const DICIONARIO: Traducoes = {
   "sab": { es: "sáb" },
   "dom": { es: "dom" },
   "Último dia fechado": { es: "Último día cerrado" },
+  // Módulos por tipo de negócio
+  "Módulos por tipo de negócio": { es: "Módulos por tipo de negocio" },
+  "Começam desligados e valem só para esta empresa. Desligar esconde as funções e recusa o acesso, sem apagar nada.": { es: "Empiezan desactivados y valen solo para esta empresa. Desactivar oculta las funciones y rechaza el acceso, sin borrar nada." },
+  "A proteção contra afirmação clínica da IA não muda aqui: ela continua na parte Segurança de cada agente, com a escolha de cada empresa.": { es: "La protección contra afirmaciones clínicas de la IA no cambia aquí: sigue en la parte Seguridad de cada agente, con la elección de cada empresa." },
+  "Desligar a agenda com o Elemental Clinic?": { es: "¿Desactivar la agenda con Elemental Clinic?" },
+  "As consultas deixam de passar de um sistema para o outro até você ligar de novo. O que já está nas duas agendas continua lá.": { es: "Las citas dejan de pasar de un sistema al otro hasta que lo actives de nuevo. Lo que ya está en las dos agendas sigue ahí." },
+  "Gestão de Clínica": { es: "Gestión de Clínica" },
+  "Ferramentas para clínicas, integradas ao Elemental Clinic.": { es: "Herramientas para clínicas, integradas con Elemental Clinic." },
+  "Agenda com o Elemental Clinic": { es: "Agenda con Elemental Clinic" },
+  "As consultas marcadas em um sistema aparecem no outro.": { es: "Las citas marcadas en un sistema aparecen en el otro." },
+  "Fornecedores no Elemental Clinic": { es: "Proveedores en Elemental Clinic" },
+  "Quem está na categoria Fornecedor aqui entra na tela Fornecedores de lá.": { es: "Quien está en la categoría Proveedor aquí entra en la pantalla Proveedores de allá." },
+  "Assistência Técnica": { es: "Asistencia Técnica" },
+  "Ferramentas para quem conserta equipamentos e vende licenças.": { es: "Herramientas para quien repara equipos y vende licencias." },
+  "Licenças e assinaturas vendidas que estão para vencer, com a mensagem de renovação pronta.": { es: "Licencias y suscripciones vendidas que están por vencer, con el mensaje de renovación listo." },
 };
 
 /**

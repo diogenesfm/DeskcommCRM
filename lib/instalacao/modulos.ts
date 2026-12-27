@@ -50,6 +50,8 @@ import type pg from "pg";
 
 import { logger } from "@/lib/logger";
 
+import { negocioLigado, type FuncaoDeNegocio, type ModuloDeNegocio } from "./modulos-de-negocio";
+
 /**
  * `banco_externo`, `fluxos_atendimento`, `propostas`, `crm_b2b`, `cobranca`, `login_codex`, `setores`, `avisos`, `conferir_whatsapp`, `mcp_por_agente`, `cold_call`, `status_whatsapp`, `painel_atendimento`, `reservas_de_lugar`, `link_de_pagamento`, `canal_bot`, `canal_webchat`, `campanha_por_email`, `revisao_por_km`, `agencias` e `catalogo_por_feed` ligam/desligam por uma linha em `platform_config`
  * (ver o resto deste arquivo). `honorarios`, `financeiro`, `lista_de_espera`, `cadencias`, `ouvidoria`, `amigo` e `catalogo_servicos` são MÓDULOS DE TABELA (ADR-0002): a fonte da
@@ -109,7 +111,8 @@ export const MODULOS_OPCIONAIS = [
   "catalogo_por_feed",
   "amigo",
 ] as const;
-export type ModuloOpcional = (typeof MODULOS_OPCIONAIS)[number];
+/** Os de negócio têm mecanismo próprio (`modulos-de-negocio.ts`): só existem por empresa. */
+export type ModuloOpcional = (typeof MODULOS_OPCIONAIS)[number] | ModuloDeNegocio | FuncaoDeNegocio;
 
 /** Os módulos de tabela do ADR-0002 dentro de `MODULOS_OPCIONAIS` — resolvidos por
  * `modulos_instalados.estado = 'ativo'`, nunca por `platform_config`. */
@@ -330,7 +333,7 @@ export async function modulosLigados(
   // de TABELA não dependem desta leitura e seguem a instalação, como hoje.
   const desligados = daEmpresa === null ? null : daEmpresa.ok ? daEmpresa.desligados : "todos";
   const flags = desligados === "todos" ? [] : porFlag.filter((m) => !desligados?.has(m));
-  return [...flags, ...porTabela];
+  return [...flags, ...porTabela, ...(daEmpresa?.ok ? daEmpresa.negocio : [])];
 }
 
 /**
@@ -387,7 +390,7 @@ export async function empresasComModuloDesligado(
 async function modulosDesligadosNaEmpresa(
   db: SupabaseClient,
   organizacaoId: string,
-): Promise<{ ok: true; desligados: Set<ModuloOpcional> } | { ok: false }> {
+): Promise<{ ok: true; desligados: Set<ModuloOpcional>; negocio: ReturnType<typeof negocioLigado> } | { ok: false }> {
   try {
     const { data, error } = await db
       .from("organization_modules")
@@ -409,7 +412,7 @@ async function modulosDesligadosNaEmpresa(
       // migration 9416 recusa o resto; valor estranho que entre por SQL manual não liga.
       if (linha !== undefined && linha.estado !== LIGADO) desligados.add(modulo);
     }
-    return { ok: true, desligados };
+    return { ok: true, desligados, negocio: negocioLigado(linhas) };
   } catch (erro) {
     logger.warn("módulos da empresa: leitura falhou — tratando os módulos por flag como desligados", {
       organization_id: organizacaoId,

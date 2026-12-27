@@ -46,6 +46,7 @@ vi.mock("@/app/api/v1/agenda/agendamentos/_handler", () => ({
 vi.mock("@/app/api/v1/contacts/_handler", () => ({ createContactHandler: deps.criarContato }));
 
 import { GET, POST } from "@/app/api/v1/integrations/elemental-clinic/agenda/route";
+import { GET as FUNCOES } from "@/app/api/v1/integrations/elemental-clinic/funcoes/route";
 
 const CAMINHO = "/api/v1/integrations/elemental-clinic/agenda";
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -67,6 +68,7 @@ const compromisso = (n: number, extra: Linha = {}): Linha => ({
 });
 
 let falso: ReturnType<typeof criarClienteAdminFalso>;
+let modulos: Linha[] = [];
 let token: { escopos: string[]; tipo: string };
 
 function montar(compromissos: Linha[]) {
@@ -90,6 +92,7 @@ function montar(compromissos: Linha[]) {
       organizations: [{ id: ORG, timezone: "America/Sao_Paulo" }],
       attendant_availability: [],
       calendar_availability_exceptions: [],
+      organization_modules: modulos,
     },
   });
   deps.admin.mockReturnValue(falso.cliente);
@@ -112,6 +115,7 @@ const MARCAR = {
 beforeEach(() => {
   vi.clearAllMocks();
   token = { escopos: ["agenda:sync"], tipo: "api_token" };
+  modulos = [{ organization_id: ORG, modulo: "gestao_clinica", estado: "ligado" }];
   montar([]);
   deps.support.mockResolvedValue(null);
   deps.rate.mockResolvedValue({ allowed: true });
@@ -128,6 +132,30 @@ beforeEach(() => {
   deps.alterar.mockResolvedValue({});
   deps.cancelar.mockResolvedValue({ ja_estava: true });
   deps.criarContato.mockResolvedValue({ contact: { id: NOVO_CONTATO } });
+});
+
+describe("módulo Gestão de Clínica", () => {
+  it("desligado, ou só com a função desligada, recusa leitura e escrita sem tocar na agenda", async () => {
+    const desligada = { organization_id: ORG, modulo: "agenda_da_clinica", estado: "desligado" };
+    for (const linhas of [[], [...modulos, desligada], [{ organization_id: OUTRA, modulo: "gestao_clinica", estado: "ligado" }]]) {
+      modulos = linhas;
+      montar([]);
+      expect((await pedir("GET", "?parte=catalogo")).status).toBe(403);
+      expect((await pedir("POST", "", MARCAR)).status).toBe(403);
+    }
+    expect(deps.marcar).not.toHaveBeenCalled();
+  });
+
+  it("diz se os fornecedores podem ser lidos, só para token de API", async () => {
+    token.escopos = ["mcp:read"];
+    const ler = () => FUNCOES(new NextRequest("http://localhost/api/v1/integrations/elemental-clinic/funcoes", { headers: { authorization: "Bearer dsk_ficticio" } }));
+    expect(await dados(await ler())).toEqual({ fornecedores: true });
+    modulos = [];
+    montar([]);
+    expect(await dados(await ler())).toEqual({ fornecedores: false });
+    token.tipo = "ai_agent";
+    expect((await ler()).status).toBe(403);
+  });
 });
 
 describe("quem entra", () => {

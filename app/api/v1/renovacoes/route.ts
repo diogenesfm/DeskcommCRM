@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { funcaoFechada } from "@/lib/instalacao/funcao-fechada";
 import { casaTodasAsPalavras, palavrasDaBusca } from "@/lib/inbox/termo-de-busca";
 import { lerRenovacoes } from "@/lib/renovacoes/banco";
 import { FILTROS, cabeNoFiltro, hojeEmSaoPaulo, montarLista } from "@/lib/renovacoes/lista";
@@ -19,6 +20,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const auth = await requireRole("manager", { requestId, resource: "renovacoes" });
   if (!auth.ok) return auth.response;
+  const fechada = await funcaoFechada("renovacoes", auth.org.orgId, requestId);
+  if (fechada) return fechada;
   const lido = parametros.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!lido.success) return fail("validation_failed", "Filtro inválido.", 422, { requestId });
   try {
