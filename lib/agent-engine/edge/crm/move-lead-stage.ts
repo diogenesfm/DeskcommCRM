@@ -25,6 +25,8 @@ import type { LeadStage } from '../../agent/lead-state';
 export type MirrorReason =
   | 'not_configured'
   | 'human_conflict'
+  /** O card já está em `agendado` ou depois, e o passo o levaria para trás. Só log. */
+  | 'after_booking'
   /**
    * O negócio está num funil que este agente não cuida (spec 17 passo 3).
    *
@@ -96,6 +98,7 @@ export type MirrorResult =
 export const MIRROR_WARN_ONLY: ReadonlySet<MirrorReason> = new Set<MirrorReason>([
   'not_configured',
   'human_conflict',
+  'after_booking',
 ]);
 
 /** O aviso que vai para a Central quando o espelho recusa — `null` = warn-only. */
@@ -393,6 +396,10 @@ export async function mirrorLeadStageToCrm(
       conflito_humano: {
         reason: 'human_conflict',
         detail: 'um humano moveu o card durante a operação — a decisão dele prevalece',
+      },
+      recuo_apos_agendamento: {
+        reason: 'after_booking',
+        detail: 'o negócio já está em Agendado ou depois — o assistente não o leva para trás',
       },
       falha_de_escrita: {
         reason: 'crm_error',
