@@ -10,7 +10,7 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   useUser: () => ({ organizations: [] }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({
-  useChannelSessions: () => ({ data: [{ id: "canal-1", name: "Recepção" }] }),
+  useChannelSessions: () => ({ data: [{ id: "canal-1", name: "Número de teste A" }] }),
   channelLabel: (c: { name: string }) => c.name,
 }));
 vi.mock("@/hooks/contacts/useContactTagVocabulary", () => ({ useContactTagVocabulary: () => ({ data: ["vip"] }) }));
