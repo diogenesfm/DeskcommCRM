@@ -45,7 +45,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_event_types": { tokens: 204, motivo: BASE },
   "crm_find_free_slots": { tokens: 859, motivo: BASE },
   "crm_list_appointments": { tokens: 1478, motivo: BASE },
-  "crm_search_contacts": { tokens: 135, motivo: BASE },
+  "crm_search_contacts": { tokens: 176, motivo: "+41 dos filtros novos da lista de contatos, os mesmos da exportação: a busca e a tela usam o mesmo schema" },
   "crm_get_contact": { tokens: 188, motivo: BASE },
   "crm_propose_contact_field": { tokens: 438, motivo: BASE },
   // #4517 — a ficha editável e os quatro comandos de conversa, medidos na
@@ -308,7 +308,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // main de 2026-12-19 (`6322b961f`, que tinha 48844): 49393.
 // +157 de `crm_daily_conversation_stats` (conversas diárias, fork). MEDIDO sobre a main de
 // 2026-12-24 (`c38fc59f35`, que tinha 49393): 49550.
-const TETO_TOTAL = 49550;
+const TETO_TOTAL = 49591;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
