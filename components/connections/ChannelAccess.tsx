@@ -21,7 +21,7 @@ import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 type Estado = "aberta" | "restrita" | "privada";
 interface Regra { user_id?: string | null; sector_id?: string | null; can_view: boolean; can_reply: boolean; can_export: boolean }
-interface Acesso { estado: Estado; is_private: boolean; integracoes_leem?: boolean; regras: Regra[] }
+interface Acesso { estado: Estado; is_private: boolean; integracoes_leem?: boolean; integracoes_enviam?: boolean; regras: Regra[] }
 interface Membro { user_id: string; role: string; email: string | null; full_name: string | null; revoked_at: string | null }
 interface Setor { id: string; name: string }
 
@@ -79,6 +79,7 @@ function FormularioDeAcesso({ channelId, inicial, onClose }: { channelId: string
   });
   const [privada, setPrivada] = useState(inicial.is_private);
   const [integracoesLeem, setIntegracoesLeem] = useState(inicial.integracoes_leem === true);
+  const [integracoesEnviam, setIntegracoesEnviam] = useState(inicial.integracoes_enviam === true);
   const [regras, setRegras] = useState<Map<string, Regra>>(
     () => new Map(inicial.regras.map((r) => [chaveDaRegra(r), r])),
   );
@@ -110,6 +111,7 @@ function FormularioDeAcesso({ channelId, inicial, onClose }: { channelId: string
       const corpo = {
         is_private: privada,
         integracoes_leem: privada && integracoesLeem,
+        integracoes_enviam: privada && integracoesLeem && integracoesEnviam,
         regras: [...regras.values()].map((r) => ({
           ...(r.user_id ? { user_id: r.user_id } : { sector_id: r.sector_id }),
           can_view: r.can_view, can_reply: r.can_reply, can_export: r.can_export,
@@ -165,10 +167,22 @@ function FormularioDeAcesso({ channelId, inicial, onClose }: { channelId: string
           <div className="flex flex-col gap-1">
             <Label htmlFor={`integracoes-${channelId}`}>{t("Integrações podem ler esta conexão")}</Label>
             <p className="text-sm text-muted-foreground">
-              {t("Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Integrações continuam sem poder enviar por aqui. Desligado, elas não veem nada desta conexão.")}
+              {t("Libera a leitura das conversas e mensagens para quem usa um token de API desta empresa, como o conector do Claude. Desligado, elas não veem nada desta conexão.")}
             </p>
           </div>
-          <Switch id={`integracoes-${channelId}`} checked={integracoesLeem} disabled={busy} onCheckedChange={(v) => { setIntegracoesLeem(v); setError(null); }} />
+          <Switch id={`integracoes-${channelId}`} checked={integracoesLeem} disabled={busy} onCheckedChange={(v) => { setIntegracoesLeem(v); if (!v) setIntegracoesEnviam(false); setError(null); }} />
+        </div>
+      )}
+
+      {privada && integracoesLeem && (
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`integracoes-enviam-${channelId}`}>{t("Integrações podem enviar por esta conexão")}</Label>
+            <p className="text-sm text-muted-foreground">
+              {t("Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome.")}
+            </p>
+          </div>
+          <Switch id={`integracoes-enviam-${channelId}`} checked={integracoesEnviam} disabled={busy} onCheckedChange={(v) => { setIntegracoesEnviam(v); setError(null); }} />
         </div>
       )}
 
