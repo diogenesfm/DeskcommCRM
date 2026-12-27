@@ -27,7 +27,9 @@ Fica no topo de **Agente de IA › Uso**, com um cartão por provedor que tenha 
 
 Sem saldo informado, o cartão mostra só o gasto dos últimos 30 dias e o botão **Informar saldo atual**.
 
-Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, transcrição, respostas do agente), com chamadas, tokens e custo, por provedor e modelo, seguindo o filtro de datas da tela. Atende o contador da auditoria pedido em 21/12/2026, menos a divisão por atendente auditado, que não é gravada na chamada e fica para depois.
+Abaixo, um quadro **Gasto por tipo de uso** (auditoria, leitura de imagem, transcrição, respostas do agente), com chamadas, tokens e custo, por provedor e modelo, seguindo o filtro de datas da tela. Atende o contador da auditoria pedido em 21/12/2026.
+
+Logo abaixo, **Gasto da auditoria por atendente**: chamadas, tokens e custo por pessoa auditada, só para gerente ou acima. A chamada da auditoria grava o contato da conversa, e cada auditoria fica com a última chamada do mesmo contato antes dela. O gasto anterior a esse registro, e o das avaliações que falharam, aparece como "Sem atendente identificado" e não é rateado. As sugestões de melhoria da semana são da empresa toda e ficam só no quadro por tipo de uso.
 
 ## Regras
 

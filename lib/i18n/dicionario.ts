@@ -5703,6 +5703,12 @@ export const DICIONARIO: Traducoes = {
   "Vai entrar como": { es: "Se registrará como" },
   "Saldo atualizado": { es: "Saldo actualizado" },
   "Recarga registrada": { es: "Recarga registrada" },
+  "Gasto da auditoria por atendente": { es: "Gasto de la auditoría por asesor" },
+  "Não consegui ler o gasto da auditoria.": { es: "No pude leer el gasto de la auditoría." },
+  "Sem atendente identificado": { es: "Sin asesor identificado" },
+  "Sem atendente identificado: auditorias antigas ou avaliações que falharam. Esse valor não é dividido entre a equipe.": {
+    es: "Sin asesor identificado: auditorías antiguas o evaluaciones que fallaron. Ese valor no se reparte entre el equipo.",
+  },
   "Gasto por tipo de uso": { es: "Gasto por tipo de uso" },
   "Não consegui ler o gasto por tipo de uso.": { es: "No pude leer el gasto por tipo de uso." },
   "Nenhuma chamada de IA neste período.": { es: "Ninguna llamada de IA en este período." },
