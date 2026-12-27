@@ -1,10 +1,13 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+
+import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useAgentsList } from "@/hooks/ai/useAgents";
 import { useFollowupFlows } from "@/hooks/followup/useFollowupFlows";
+import { useManualNaPaleta } from "@/hooks/ajuda/useManualNaPaleta";
 import { usePipelinesDaPaleta } from "@/hooks/pipelines/usePipelinesDaPaleta";
 import { roleAtLeast } from "@/lib/auth/types";
 import { GRUPO_DOS_MODULOS, NAV_GROUPS, searchable } from "@/lib/navigation/registry";
@@ -13,7 +16,8 @@ import {
   itensDaBusca,
   type GrupoDeItensDaBusca,
 } from "@/lib/navigation/itens-da-paleta";
-import { FlowArrow, Funnel, PuzzlePiece, Robot } from "@/lib/ui/icons";
+import { GRUPO_DAS_FUNCOES, GRUPO_DO_MANUAL, funcoesVisiveis } from "@/lib/navigation/funcoes";
+import { BookOpen, FlowArrow, Funnel, PuzzlePiece, Robot } from "@/lib/ui/icons";
 import { PaletaDeDestinos, type DestinoDaPaleta } from "@/components/shell/PaletaDeDestinos";
 import { usePainelDoModulo } from "@/components/modulo/PainelDoModulo";
 
@@ -46,6 +50,9 @@ import { usePainelDoModulo } from "@/components/modulo/PainelDoModulo";
  *   - funis: `GET /api/v1/pipelines` exige `manager` — para `agent`/`viewer` a
  *     consulta nem sai, e o grupo não aparece. Ver a nota no hook.
  *
+ *   - FUNÇÕES (`lib/navigation/funcoes.ts`): o que se faz dentro de cada tela;
+ *   - o MANUAL do sistema, buscado no servidor enquanto a pessoa digita.
+ *
  * As leituras só acontecem com a paleta ABERTA (`enabled`): a casca monta esta
  * paleta em toda página, e três listas por navegação seria caro por nada.
  */
@@ -63,6 +70,7 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useT();
+  const router = useRouter();
   const { user, activeOrg } = useAuth();
 
   const visiveis = useMemo(
@@ -108,7 +116,22 @@ export function CommandPalette({
   const fluxos = useFollowupFlows({ enabled: open && podeVerFluxos });
   const agentes = useAgentsList({ enabled: open && podeVerAgentes });
 
+  const [digitado, setDigitado] = useState("");
+  const manual = useManualNaPaleta(open ? digitado : "");
+
   const destinos = useMemo<DestinoDaPaleta[]>(() => {
+    const iconeDaTela = new Map(visiveis.map((d) => [d.href, d.icon]));
+    const funcoes = funcoesVisiveis(new Set(iconeDaTela.keys())).map((f) => ({
+      // O fragmento só dá identidade ao item: várias funções moram na mesma tela.
+      href: `${f.href ?? f.tela}#${encodeURIComponent(f.nome)}`,
+      label: f.nome,
+      description: f.onde,
+      group: GRUPO_DAS_FUNCOES.id,
+      icon: iconeDaTela.get(f.tela)!,
+      termos: f.termos,
+      soNaBusca: true,
+      acao: () => router.push(f.href ?? f.tela),
+    }));
     const itens = itensDaBusca({
       funis: funis.data ?? [],
       fluxos: fluxos.data ?? [],
@@ -116,6 +139,7 @@ export function CommandPalette({
     });
     return [
       ...visiveis,
+      ...funcoes,
       ...itens.map((item) => ({ ...item, icon: ICONE_DO_GRUPO[item.group] })),
       ...modulos.map((m) => ({
         href: `painel-do-modulo:${m.slug}`,
@@ -125,11 +149,21 @@ export function CommandPalette({
         icon: PuzzlePiece,
         acao: () => abrir(m.slug),
       })),
+      ...manual.map((m) => ({
+        href: `/app/ajuda?manual=${encodeURIComponent(m.pagina)}#secao-${m.ordem}`,
+        label: m.secao === m.pagina ? m.pagina : `${m.pagina}: ${m.secao}`,
+        description: m.trecho,
+        group: GRUPO_DO_MANUAL.id,
+        icon: BookOpen,
+        soNaBusca: true,
+        jaFiltrado: true,
+        semTraducao: true,
+      })),
     ];
-  }, [visiveis, funis.data, fluxos.data, agentes.data, modulos, abrir, rotuloAoLado]);
+  }, [router, manual, visiveis, funis.data, fluxos.data, agentes.data, modulos, abrir, rotuloAoLado]);
 
   // O grupo "Módulos" é gerado: entra no fim da lista de categorias e só aparece com destino nele.
-  const grupos = useMemo(() => [...NAV_GROUPS, ...GRUPOS_DE_ITENS_DA_BUSCA, GRUPO_DOS_MODULOS], []);
+  const grupos = useMemo(() => [...NAV_GROUPS, GRUPO_DAS_FUNCOES, ...GRUPOS_DE_ITENS_DA_BUSCA, GRUPO_DOS_MODULOS, GRUPO_DO_MANUAL], []);
 
   return (
     <PaletaDeDestinos
@@ -140,8 +174,9 @@ export function CommandPalette({
       titulo={t("Buscar no sistema")}
       rotuloLista={t("Resultados")}
       placeholder={t(
-        "Buscar telas, funis, fluxos e agentes (ex: kanban, prospecção, retomada, whatsapp)…",
+        "Buscar qualquer função (ex: agendar mensagem, bloquear, recesso)…",
       )}
+      aoBuscar={setDigitado}
     />
   );
 }

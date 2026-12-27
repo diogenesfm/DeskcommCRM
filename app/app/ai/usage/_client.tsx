@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAiUsage, type AiUsageFilters } from "@/hooks/ai/useAiUsage";
 import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilters";
 import { UsageChart } from "@/components/ai/UsageChart";
+import { GastoDaAuditoriaPorAtendente } from "@/components/ai/GastoDaAuditoriaPorAtendente";
 import { GastoPorTipo } from "@/components/ai/GastoPorTipo";
 import { formatCentsUSD } from "@/lib/money";
 import { useT } from "@/hooks/i18n/useT";
@@ -182,6 +183,8 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         </>
       )}
       <GastoPorTipo filtros={filters} />
+
+      <GastoDaAuditoriaPorAtendente filtros={filters} />
     </div>
   );
 }

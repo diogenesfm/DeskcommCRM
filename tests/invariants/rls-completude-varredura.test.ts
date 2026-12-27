@@ -119,6 +119,11 @@ const PROVA_PROPRIA: readonly Excecao[] = [
     razao:
       "tests/invariants/avisos-de-pendencia.test.ts (migration 9651) — JWT authenticated de duas organizações: cada admin lê só a própria linha (controle positivo nos dois lados); manager e agent da MESMA organização leem zero (a policy exige admin); INSERT/UPDATE/DELETE diretos recusados até para admin (escrita só pelo service_role, na rota app/api/v1/avisos-de-pendencia e no cron). Fica fora de TABLES porque o usuário semeado lá é `agent`, e o controle positivo destas tabelas exige `admin`.",
   })),
+  {
+    tabela: "renovacoes",
+    razao:
+      "tests/invariants/renovacoes.test.ts (migration 9653) — livro exclusivo do servidor: RLS ligada e nenhuma policy; o admin da própria organização com JWT authenticated recebe permission denied (controle positivo: a mesma sessão lê organizations). A tela lê pela rota, que exige gestor.",
+  },
   ...["followup_sequencias", "followup_sequencia_mensagens"].map((tabela) => ({
     tabela,
     razao:

@@ -35,6 +35,33 @@ export async function socialRequest(
   // A DELETE may answer 204 or an empty body; nothing in it is needed.
   return method === "DELETE" ? null : response.json();
 }
+const conversationsSchema = z.object({
+  data: z.array(z.object({ participantId: z.string().nullish(), participantPicture: z.string().nullish() })),
+  pagination: z.object({ hasMore: z.boolean().nullish(), nextCursor: z.string().nullish() }).nullish(),
+});
+/** ponytail: 500 conversas por conta; quem ficou para trás disso entra quando voltar a escrever. */
+const MAX_CONVERSATION_PAGES = 5;
+/** Participant id → avatar URL. https://docs.zernio.com (GET /v1/inbox/conversations). */
+export async function listParticipantPictures(key: string, accountId: string): Promise<Map<string, string>> {
+  const pictures = new Map<string, string>();
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_CONVERSATION_PAGES; page++) {
+    const parsed = conversationsSchema.safeParse(
+      await socialRequest(
+        key,
+        `inbox/conversations?accountId=${encodeURIComponent(accountId)}&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      ),
+    );
+    if (!parsed.success) throw new SocialError("O provedor retornou uma lista de conversas inválida.");
+    for (const c of parsed.data.data) {
+      if (c.participantId && c.participantPicture && !pictures.has(c.participantId))
+        pictures.set(c.participantId, c.participantPicture);
+    }
+    cursor = parsed.data.pagination?.hasMore ? (parsed.data.pagination.nextCursor ?? null) : null;
+    if (!cursor) break;
+  }
+  return pictures;
+}
 const accountSchema = z.object({
   _id: z.string(),
   platform: z.string(),

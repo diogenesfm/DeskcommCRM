@@ -347,6 +347,31 @@ describe("a citação do cliente vira ponteiro na linha (issue #2474)", () => {
   });
 });
 
+describe("resposta a um STATUS do WhatsApp", () => {
+  it("grava o tipo, a legenda e a miniatura, sem ponteiro nem texto solto", async () => {
+    const { admin, messages } = bancoDeMentira();
+    const quotedMessage = { imageMessage: { caption: "Promoção de Natal", jpegThumbnail: "/9j/4AAQSkZJRgABAQ==" } };
+    await dispatchWahaEvent(
+      admin as never,
+      SESSION as never,
+      envelope({
+        ...RECEBIDA_CITANDO_IA,
+        replyTo: { id: "A54FD3AAAAAAAAAAAAAA", body: "Promoção de Natal" },
+        _data: { message: { extendedTextMessage: { contextInfo: { remoteJid: "status@broadcast", stanzaId: "A54FD3AAAAAAAAAAAAAA", quotedMessage } } } },
+      }),
+      "req-1",
+    );
+    const linha = citadaGravada(messages, RECEBIDA_CITANDO_IA.id!);
+    expect(linha!.reply_to_message_id).toBeNull();
+    expect(linha!.metadata?.resposta_ao_status).toEqual({
+      tipo: "imagem",
+      legenda: "Promoção de Natal",
+      miniatura: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==",
+    });
+    expect(Object.keys(linha!.metadata ?? {})).not.toContain("reply_to_body");
+  });
+});
+
 describe("a citação NÃO atravessa a conversa (vazamento seria pior que o defeito)", () => {
   const comTexto = { ...RECEBIDA_CITANDO_IA, replyTo: { id: `true_${CHAT}_${BOLHA_DA_IA}`, body: "era o programa A ou B?" } };
 

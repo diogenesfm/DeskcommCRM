@@ -42,6 +42,13 @@
  * `sessionRef`, que na social existe. O defeito antigo era pegar UMA conexão
  * qualquer, sem ordem e sem perguntar se ela busca foto.
  *
+ * REDES SOCIAIS
+ * O contato de Instagram/Facebook não tem número: a foto vem da lista de conversas
+ * da conta (`fetchParticipantPictures`), pelo participante gravado em
+ * `social_identity`, e desce por `fetchInboundMedia`, que confere o destino antes
+ * de baixar. O provedor só renova o link vencido depois que a lista é lida, então
+ * quem ficou sem foto volta em 1 dia, e não em 7.
+ *
  * Auth: Bearer INTERNAL_SECRET (fail-closed), igual aos demais crons.
  */
 import { randomUUID } from "node:crypto";
@@ -69,6 +76,9 @@ const SCAN_LIMIT = 25;
 const REFRESH_AFTER_DAYS = 7;
 /** Foto de perfil do WhatsApp é pequena; acima disto é resposta errada. */
 const MAX_BYTES = 2 * 1024 * 1024;
+/** O contato de rede social sem foto volta no dia seguinte (ver REDES SOCIAIS). */
+const SOCIAL_RETRY_AFTER_DAYS = 1;
+const TIPOS_DE_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
 
 interface ContactRow {
   id: string;
@@ -76,6 +86,7 @@ interface ContactRow {
   wa_identity: string | null;
   wa_lid: string | null;
   phone_number: string | null;
+  social_identity?: string | null;
   avatar_storage_path: string | null;
   kind?: string | null;
   source_metadata?: { group_chat_id?: unknown } | null;
@@ -112,6 +123,12 @@ function chatIdDoContato(c: ContactRow): string | null {
   return null;
 }
 
+/** `<rede>:<conta conectada>:<participante>` → o participante, se a conta for esta. */
+function participanteDaConta(identidade: string | null | undefined, sessionRef: string | null): string | null {
+  const [, conta, ...resto] = identidade?.split(":") ?? [];
+  return sessionRef && conta === sessionRef ? resto.join(":") || null : null;
+}
+
 type SessaoComEstado = ChannelSessionRef & { status: string | null; archived_at: string | null };
 
 /** Esta conexão sabe buscar foto? Pergunta pela capacidade, sem nomear canal. */
@@ -141,8 +158,8 @@ async function handle(req: NextRequest): Promise<Response> {
   // declarada irreversível no produto; esta linha é o que sustenta isso.
   const { data: contatos, error: queryError } = await admin
     .from("contacts")
-    .select("id, organization_id, wa_identity, wa_lid, phone_number, avatar_storage_path, kind, source_metadata")
-    .or("wa_identity.not.is.null,kind.eq.whatsapp_group")
+    .select("id, organization_id, wa_identity, wa_lid, phone_number, avatar_storage_path, kind, source_metadata, social_identity")
+    .or("wa_identity.not.is.null,social_identity.not.is.null,kind.eq.whatsapp_group")
     .eq("is_anonymized", false)
     .or(`avatar_updated_at.is.null,avatar_updated_at.lt.${cutoff}`)
     .order("avatar_updated_at", { ascending: true, nullsFirst: true })
@@ -157,12 +174,15 @@ async function handle(req: NextRequest): Promise<Response> {
   // ponytail: cache por rodada; 25 contatos no máximo
   // Guarda também o "nenhuma sessão serve" (null), para não repetir a consulta.
   const sessaoDaEmpresa = new Map<string, SessaoComEstado | null>();
+  // A promessa, e não o resultado: conta fora do ar é tentada uma vez por rodada.
+  const fotosDaConta = new Map<string, Promise<Map<string, string>>>();
   let atualizados = 0;
   let semFoto = 0;
   let falhas = 0;
 
   for (const c of rows) {
     const chatId = chatIdDoContato(c);
+    let social = false;
     // Carimba mesmo sem conseguir resolver o chatId: sem isso o contato voltaria
     // em TODA rodada do cron, para sempre, batendo no canal à toa.
     //
@@ -175,11 +195,12 @@ async function handle(req: NextRequest): Promise<Response> {
     // escolheria para corrigir. Devolve as linhas afetadas para que quem chamou
     // saiba se a gravação valeu.
     const carimbar = async (path: string | null): Promise<boolean> => {
+      const adiantar = social && path === null ? (REFRESH_AFTER_DAYS - SOCIAL_RETRY_AFTER_DAYS) * 86_400_000 : 0;
       const { data: afetadas } = await admin
         .from("contacts")
         .update({
           ...(path !== null ? { avatar_storage_path: path } : {}),
-          avatar_updated_at: new Date().toISOString(),
+          avatar_updated_at: new Date(Date.now() - adiantar).toISOString(),
         })
         .eq("id", c.id)
         .eq("organization_id", c.organization_id)
@@ -188,7 +209,7 @@ async function handle(req: NextRequest): Promise<Response> {
       return (afetadas ?? []).length > 0;
     };
 
-    if (!chatId) {
+    if (!chatId && !c.social_identity) {
       await carimbar(null);
       semFoto++;
       continue;
@@ -237,7 +258,9 @@ async function handle(req: NextRequest): Promise<Response> {
           : null;
       const sessionRef = s ? resolveSessionRef(s) : null;
       const adapter = s ? getAdapter((s.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider) : null;
-      if (!s || !sessionRef || !adapter?.fetchProfilePictureUrl) {
+      const participante = participanteDaConta(c.social_identity, sessionRef);
+      social = Boolean(participante && adapter?.fetchParticipantPictures && adapter.fetchInboundMedia);
+      if (!s || !sessionRef || !adapter || (!social && (!chatId || !adapter.fetchProfilePictureUrl))) {
         // Sem sessão válida, sem `sessionRef` ou adapter sem `fetchProfilePictureUrl`
         // → "sem canal". Quem TEM conversa não cai para outra conexão; só o
         // contato sem conversa nenhuma usa a conexão da empresa (acima).
@@ -251,11 +274,21 @@ async function handle(req: NextRequest): Promise<Response> {
       // `pnpm lint:channels` reprova o build se acontecer. Testar a PRESENÇA do
       // método é como se pergunta "este canal sabe fazer isso?" sem perguntar
       // qual canal é.
-      const profilePictureURL = await adapter.fetchProfilePictureUrl({
-        organizationId: c.organization_id,
-        sessionRef,
-        recipient: chatId,
-      });
+      let profilePictureURL: string | null;
+      if (social) {
+        const conta = `${c.organization_id}:${sessionRef}`;
+        const fotos =
+          fotosDaConta.get(conta) ??
+          adapter.fetchParticipantPictures!({ organizationId: c.organization_id, sessionRef });
+        fotosDaConta.set(conta, fotos);
+        profilePictureURL = (await fotos).get(participante!) ?? null;
+      } else {
+        profilePictureURL = await adapter.fetchProfilePictureUrl!({
+          organizationId: c.organization_id,
+          sessionRef,
+          recipient: chatId!,
+        });
+      }
       if (!profilePictureURL) {
         // Contato sem foto ou com privacidade fechada: estado normal, não erro.
         await carimbar(null);
@@ -263,13 +296,30 @@ async function handle(req: NextRequest): Promise<Response> {
         continue;
       }
 
-      const img = await fetch(profilePictureURL);
-      if (!img.ok) {
-        await carimbar(null);
-        falhas++;
-        continue;
+      let buf: Buffer;
+      let contentType = "image/jpeg";
+      if (social) {
+        const foto = await adapter.fetchInboundMedia!({
+          organizationId: c.organization_id,
+          sessionRef,
+          url: profilePictureURL,
+        });
+        contentType = foto.mime.toLowerCase();
+        if (!TIPOS_DE_IMAGEM.includes(contentType)) {
+          await carimbar(null);
+          falhas++;
+          continue;
+        }
+        buf = foto.buffer;
+      } else {
+        const img = await fetch(profilePictureURL);
+        if (!img.ok) {
+          await carimbar(null);
+          falhas++;
+          continue;
+        }
+        buf = Buffer.from(await img.arrayBuffer());
       }
-      const buf = Buffer.from(await img.arrayBuffer());
       if (buf.byteLength === 0 || buf.byteLength > MAX_BYTES) {
         await carimbar(null);
         falhas++;
@@ -282,7 +332,7 @@ async function handle(req: NextRequest): Promise<Response> {
       const path = `${c.organization_id}/avatars/${c.id}.jpg`;
       const { error: upErr } = await admin.storage
         .from("whatsapp-media")
-        .upload(path, buf, { contentType: "image/jpeg", upsert: true });
+        .upload(path, buf, { contentType, upsert: true });
       if (upErr) {
         await carimbar(null);
         falhas++;

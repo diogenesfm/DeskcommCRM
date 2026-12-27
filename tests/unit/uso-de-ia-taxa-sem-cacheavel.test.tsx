@@ -17,6 +17,7 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/components/ai/UsageFilters", () => ({ UsageFilters: () => null }));
 vi.mock("@/components/ai/UsageChart", () => ({ UsageChart: () => null }));
 vi.mock("@/components/ai/GastoPorTipo", () => ({ GastoPorTipo: () => null }));
+vi.mock("@/components/ai/GastoDaAuditoriaPorAtendente", () => ({ GastoDaAuditoriaPorAtendente: () => null }));
 vi.mock("@/hooks/ai/useAiUsage", () => ({
   useAiUsage: () => ({
     isLoading: false,

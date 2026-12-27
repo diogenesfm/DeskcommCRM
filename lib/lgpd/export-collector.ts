@@ -958,6 +958,21 @@ export interface ExportPayload {
     encerrada_em: string | null;
     mensagens: Array<{ ordem: number; texto: string; status: string; vence_em: string; enviada_em: string | null }>;
   }>;
+  /** Licenças e assinaturas que o titular comprou (9653), redigidas na anonimização. */
+  renovacoes?: Array<{
+    id: string;
+    nome: string;
+    telefone: string | null;
+    email: string | null;
+    produto: string;
+    quantidade: number;
+    valor_centavos: number | null;
+    comprado_em: string;
+    vence_em: string;
+    equipamento: string | null;
+    observacao: string | null;
+    situacao: string;
+  }>;
   /** Rascunhos escritos PARA o titular por outro sistema (0419), apagados na
    *  anonimização. Opcional como `reply_drafts`: o tipo é montado à mão nos testes de PDF. */
   conversation_drafts?: Array<{
@@ -2529,6 +2544,20 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }));
   }
 
+  let renovacoes: NonNullable<ExportPayload["renovacoes"]> = [];
+  if (contactId) {
+    const { data, error } = await admin
+      .from("renovacoes")
+      .select("id, nome, telefone, email, produto, quantidade, valor_centavos, comprado_em, vence_em, equipamento, observacao, situacao")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .order("comprado_em", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(`renovacoes_load_failed: ${error.message}`);
+    conferirTeto("renovacoes", data ?? [], 500);
+    renovacoes = (data ?? []) as typeof renovacoes;
+  }
+
   const conversation_drafts: NonNullable<ExportPayload["conversation_drafts"]> = [];
   const conversation_notes: NonNullable<ExportPayload["conversation_notes"]> = [];
   if (contactId) {
@@ -2889,6 +2918,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     group_messages_authored,
     conversation_drafts,
     followup_sequencias,
+    renovacoes,
     conversation_notes,
     contact_field_proposals,
     lead_attachments,
