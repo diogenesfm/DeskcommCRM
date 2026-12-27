@@ -491,6 +491,29 @@ export async function apagarAssinaturaSocial(
   return "apagada";
 }
 /**
+ * A conta do provedor também recebe mensagens em outra empresa desta instalação?
+ *
+ * Duas empresas podem usar a mesma chave, e removê-la do provedor derruba as
+ * duas. Foi o que aconteceu em 27/12/2026: a limpeza feita em uma empresa tirou
+ * do ar o Instagram e o Facebook da outra. Erro de leitura LANÇA: na dúvida, não
+ * se remove.
+ */
+async function contaUsadaPorOutraEmpresa(db: SupabaseClient, org: string, accountId: string) {
+  const { data, error } = await db
+    .from("channel_sessions")
+    .select("id")
+    .eq("zernio_account_id", accountId)
+    .neq("organization_id", org)
+    .is("archived_at", null)
+    .limit(1);
+  if (error)
+    throw new SocialError(
+      "Não foi possível conferir se outra empresa usa esta conta. Tente novamente.",
+      500,
+    );
+  return (data ?? []).length > 0;
+}
+/**
  * Stops the inbox for one account and, with `removeAccount`, disconnects it from the provider.
  * Provider calls run first: if one fails the channel stays intact and the action can be retried.
  * Conversations are kept; the channel is archived, never deleted (issue #1314).
@@ -508,6 +531,12 @@ export async function disconnectSocialAccount(
   );
   const channel = (await socialChannels(db, org)).find((c) => c.accountId === accountId);
   if (!listed && !channel) throw new SocialError("Conta não encontrada neste perfil.", 404);
+  // Antes de qualquer chamada que apague: recusar depois deixaria o canal pela metade.
+  if (removeAccount && listed && (await contaUsadaPorOutraEmpresa(db, org, accountId)))
+    throw new SocialError(
+      "Esta conta também atende outra empresa neste CRM, e desconectá-la aqui derrubaria o atendimento de lá. Para tirá-la só desta empresa, use Remover do atendimento ou desvincule o perfil.",
+      409,
+    );
   // Antes do patch de arquivamento: sem id gravado, a assinatura só é achada pela
   // URL do token que esta linha ainda tem (issue #2364).
   if (channel)
