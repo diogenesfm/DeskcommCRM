@@ -68,6 +68,24 @@ describe("calcularSaldo", () => {
   });
 });
 
+describe("saldo lido no provedor", () => {
+  it("vale no lugar do informado à mão, e os dias seguem o ritmo do CRM", () => {
+    const l = linha({ informado_cents: 1000, gasto_desde_cents: 1200, informado_em: haDias(400) });
+    expect(calcularSaldo(l, false, AGORA, 100)).toMatchObject({
+      fonte: "provedor",
+      saldo_cents: 100,
+      total_cents: null,
+      dias_restantes: 5,
+      situacao: "baixo",
+      pede_correcao: false,
+    });
+  });
+
+  it("sem leitura, volta para o saldo informado", () => {
+    expect(calcularSaldo(linha(), false, AGORA)).toMatchObject({ fonte: "informado", saldo_cents: 840 });
+  });
+});
+
 describe("registro de saldo", () => {
   const base = { provider: "google", tipo: "recarga", valor_cents: 5000, currency: "USD" } as const;
 
