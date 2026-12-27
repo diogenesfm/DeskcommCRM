@@ -411,6 +411,18 @@ export interface ChannelAdapter {
   }): Promise<string | null>;
 
   /**
+   * Foto de cada participante das conversas desta conta: id do participante → URL.
+   * É a variante dos canais que entregam a foto na LISTA de conversas, e não por
+   * contato. Quem não tem foto não aparece no mapa.
+   *
+   * OPCIONAL, com a mesma regra de `fetchProfilePictureUrl`: a URL é temporária,
+   * então quem chama baixa (por `fetchInboundMedia`) e persiste.
+   */
+  fetchParticipantPictures?(
+    input: ChannelTenantScope & { sessionRef: string },
+  ): Promise<Map<string, string>>;
+
+  /**
    * Todas as formas sob as quais ESTE canal pode ter registrado a MESMA mensagem
    * que acabou de ser enviada — para reconhecer o eco do próprio envio quando ele
    * volta pelo webhook.

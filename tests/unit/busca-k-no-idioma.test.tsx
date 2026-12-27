@@ -31,6 +31,8 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/hooks/followup/useFollowupFlows", () => ({ useFollowupFlows: () => ({ data: [] }) }));
 const agentes: { id: string; name: string; description?: string | null }[] = [];
+const manual: { pagina: string; secao: string; ordem: number; trecho: string }[] = [];
+vi.mock("@/hooks/ajuda/useManualNaPaleta", () => ({ useManualNaPaleta: () => manual }));
 vi.mock("@/hooks/ai/useAgents", () => ({ useAgentsList: () => ({ data: agentes }) }));
 vi.mock("@/hooks/pipelines/usePipelinesDaPaleta", () => ({ usePipelinesDaPaleta: () => ({ data: [] }) }));
 
@@ -67,21 +69,21 @@ describe("⌘K no idioma da tela", () => {
     expect(screen.getByRole("option", { name: /Productos/ })).toBeTruthy();
   });
 
-  it("em pt-BR nada muda: acha por produtos, e productos não acha nada", async () => {
+  it("em pt-BR nada muda: acha por produtos, e o nome em espanhol (conocimiento) não acha nada", async () => {
     const user = userEvent.setup();
     abrir("pt-BR");
     await user.type(screen.getByRole("combobox"), "produtos");
     expect(screen.getByRole("option", { name: /Produtos/ })).toBeTruthy();
     await user.clear(screen.getByRole("combobox"));
-    await user.type(screen.getByRole("combobox"), "productos");
-    expect(screen.queryByRole("option", { name: /Produtos/ })).toBeNull();
+    await user.type(screen.getByRole("combobox"), "conocimiento");
+    expect(screen.queryByRole("option", { name: /Conhecimento/ })).toBeNull();
   });
 
-  it("em pt-BR, dois termos de campos diferentes não casam pela junta (crm produtos)", async () => {
+  it("em pt-BR, cada palavra é procurada sozinha, em qualquer campo (crm produtos)", async () => {
     const user = userEvent.setup();
     abrir("pt-BR");
     await user.type(screen.getByRole("combobox"), "crm produtos");
-    expect(screen.queryByRole("option", { name: /Produtos/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /Produtos/ })).toBeTruthy();
   });
 
   it.each([

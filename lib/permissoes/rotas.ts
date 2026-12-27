@@ -24,6 +24,7 @@ export const ROTAS_SEM_DONO: readonly string[] = [
   "/api/v1/cobranca", // plano e cobrança: só admin e permitida em empresa suspensa
   "/api/v1/modulos", // módulos ligados na instalação (leitura do menu)
   "/api/v1/system", // versão e saúde da instalação
+  "/api/v1/ajuda", // manual do sistema: todo membro lê, como a tela Ajuda
   "/api/v1/health", // sonda de saúde, sem sessão
   "/api/v1/cron", // tarefas agendadas, autenticadas por segredo
   "/api/v1/mcp", // servidor MCP: a grade entra por ferramenta (lib/mcp)
