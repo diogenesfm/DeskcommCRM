@@ -71,7 +71,7 @@ test.afterAll(async () => {
 });
 
 async function procurar(page: Page, nome: string) {
-  await page.goto(`/app/inbox?id=${conversa}`);
+  if (!page.url().includes(conversa)) await page.goto(`/app/inbox?id=${conversa}`);
   await page.getByRole("button", { name: "Mais ações" }).first().click({ timeout: ESPERA });
   await page.getByTestId("acao-procurar-programa").click();
   const dialogo = page.getByTestId("programas-da-conversa");
@@ -109,13 +109,15 @@ test("o atendente acha o programa e a mensagem fica pronta; o que falta vira sol
   await dialogo.getByRole("button", { name: "Preparar mensagem" }).click();
   await expect(campoDeTexto(page)).toHaveValue(/Ana, já podemos instalar o AutoCAD.*R\$ 160/s, { timeout: ESPERA });
 
+  // O que a pessoa escreveu não se perde quando outro texto pronto chega.
+  await campoDeTexto(page).fill("Bom dia!");
   dialogo = await procurar(page, "Revit");
   await expect(dialogo).toContainText("não está na lista", { timeout: ESPERA });
   await dialogo.getByRole("button", { name: "Solicitar programa" }).click();
   await dialogo.getByLabel("Versão").fill("2027");
   await page.screenshot({ path: `${EVIDENCIA}/solicitar.png` });
   await dialogo.getByRole("button", { name: "Solicitar", exact: true }).click();
-  await expect(campoDeTexto(page)).toHaveValue(/ainda não temos o Revit.*Windows ou Mac\?/s, { timeout: ESPERA });
+  await expect(campoDeTexto(page)).toHaveValue(/ainda não temos o Revit.*Windows ou Mac\?.*\nBom dia!$/s, { timeout: ESPERA });
 
   const { data: tarefas } = await db.from("crm_tasks").select("title, assigned_to").eq("organization_id", org);
   expect(tarefas).toEqual([{ title: "Solicitação de programa: Revit", assigned_to: pessoas.agent.id }]);
