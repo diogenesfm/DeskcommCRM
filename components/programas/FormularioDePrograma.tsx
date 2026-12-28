@@ -78,7 +78,7 @@ export function FormularioDePrograma({
           <Label className="flex flex-col gap-1 sm:col-span-2">
             {t("Site oficial do instalador")}
             <Input inputMode="url" maxLength={500} value={v.site} onChange={mudar("site")} aria-invalid={siteRuim} />
-            {siteRuim && <span role="alert" className="text-xs text-destructive">{t("Use o endereço da página, como https://exemplo.com.")}</span>}
+            {siteRuim && <span role="alert" className="text-xs text-destructive">{t("Use o endereço da página, como https://www.example.com.")}</span>}
           </Label>
           <Label className="flex flex-col gap-1 sm:col-span-2">{t("Requisitos do computador")}<Input maxLength={500} value={v.requisitos} onChange={mudar("requisitos")} /></Label>
           <Label className="flex flex-col gap-1 sm:col-span-2">{t("Observações")}<Textarea maxLength={1000} value={v.observacoes} onChange={mudar("observacoes")} /></Label>

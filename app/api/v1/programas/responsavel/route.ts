@@ -35,6 +35,6 @@ export async function PUT(req: NextRequest): Promise<Response> {
   }
   const { error } = await admin.from("programas_config").upsert({ organization_id: org, responsavel_id: lido.data.responsavel_id, updated_at: new Date().toISOString() });
   if (error) return fail("internal_error", "Não consegui salvar.", 500, { requestId });
-  void audit({ action: "programas.responsavel_alterado", organizationId: org, actorUserId: auth.user.id, resourceType: "programas_config", resourceId: org, requestId, metadata: { responsavel_id: lido.data.responsavel_id } });
+  void audit({ action: "programas.responsavel_alterado", organizationId: org, actorUserId: auth.user.id, resourceType: "programas_config", resourceId: auth.org.orgId, requestId, metadata: { responsavel_id: lido.data.responsavel_id } });
   return ok({ salvo: true }, { requestId });
 }

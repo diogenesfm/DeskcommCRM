@@ -35,7 +35,8 @@ export const TOOLS_COMERCIO = declararTools([
       "Consulta a lista de programas da empresa, com versões e valor da instalação, para o assistente não prometer um programa que não está nela.",
     oQueToca: "Lista de programas",
     risco: "seguro",
-    pacotes: ["vender", "atender"],
+    // Fora de "atender": o pacote já ocupa o teto de ferramentas por agente. Lá se liga à mão.
+    pacotes: ["vender"],
     modulo: "programas",
   },
   {
