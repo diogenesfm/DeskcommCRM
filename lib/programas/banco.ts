@@ -43,6 +43,14 @@ export async function lerResponsavel(admin: SupabaseClient, org: string): Promis
   return (data?.responsavel_id as string | null | undefined) ?? null;
 }
 
+/** O primeiro que ainda está na equipe: tarefa para quem saiu não seria vista por ninguém. */
+async function quemAindaEstaNaEquipe(admin: SupabaseClient, org: string, preferido: string | null, reserva: string): Promise<string> {
+  if (!preferido || preferido === reserva) return reserva;
+  const { data, error } = await admin.from("user_organizations").select("user_id").eq("organization_id", org).eq("user_id", preferido).is("revoked_at", null).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? preferido : reserva;
+}
+
 async function solicitacaoAberta(admin: SupabaseClient, org: string, programa: string): Promise<{ id: string; nova: boolean }> {
   const chave = chaveDoPrograma(programa);
   const ler = () => admin.from("programa_solicitacoes").select("id").eq("organization_id", org).eq("chave", chave).eq("situacao", "aberta").maybeSingle();
@@ -72,7 +80,7 @@ export async function registrarPedido(
   if (repetido.error) throw new Error(repetido.error.message);
   if (repetido.data) return { pedido_id: repetido.data.id as string, ja_pedido: true };
 
-  const responsavel = (await lerResponsavel(admin, e.org)) ?? e.userId;
+  const responsavel = await quemAindaEstaNaEquipe(admin, e.org, await lerResponsavel(admin, e.org), e.userId);
   const { data, error } = await admin
     .from("programa_pedidos")
     .insert({ ...campos, organization_id: e.org, solicitacao_id: solicitacao.id, contact_id: e.contactId, pedido_por: e.userId })
@@ -199,7 +207,7 @@ export async function responderSolicitacao(
       titulo: `Responder ao cliente sobre o programa: ${fechada.programa}`,
       descricao: `${e.resposta.resultado === "conseguimos" ? "Conseguimos: o programa entrou na lista." : `Não conseguimos: ${e.resposta.motivo}`}\nNa conversa, abra Mais ações, Procurar programa e prepare a mensagem.`,
       venceEm: prazo(p.responder_ate < e.hoje ? e.hoje : p.responder_ate),
-      atribuirA: { exato: p.pedido_por as string | null },
+      atribuirA: { usuario_id: await quemAindaEstaNaEquipe(admin, e.org, p.pedido_por as string | null, e.userId) },
       prioridade: "medium",
       contactId: p.contact_id as string,
       createdBy: e.userId,
