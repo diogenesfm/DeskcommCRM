@@ -275,6 +275,12 @@ describe("LGPD: dados da prospecção no pedido de acesso", () => {
     expect(JSON.stringify(renovacoes)).not.toMatch(/PRIVATE/);
   });
 
+  it("entrega os programas pedidos DO titular, nunca de outro contato ou tenant", async () => {
+    const pedido = (id: string, organization_id: string, contact_id: string): Row => ({ id, organization_id, contact_id, uso: id, created_at: "2026-01-01" });
+    rows.programa_pedidos = [pedido("p-mine", ORG, CONTACT), pedido("p-other-contact", ORG, OTHER_CONTACT), pedido("p-other-tenant", OTHER_ORG, CONTACT)];
+    expect((await collectExportData(request)).programas_pedidos?.map((p) => p.id)).toEqual(["p-mine"]);
+  });
+
   it("sem titular mantém a seção vazia e não consulta registros pessoais", async () => {
     const payload = await collectExportData({ ...request, contactId: null });
     expect(payload.prospecting_candidates).toEqual([]);

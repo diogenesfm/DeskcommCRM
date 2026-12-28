@@ -1839,6 +1839,13 @@ export const AUDIT_ACTIONS = [
   "renovacoes.importadas",
   "renovacoes.atualizada",
   "renovacoes.excluida",
+  // Lista de programas: quantidades e identificadores, nunca o que o cliente contou.
+  "programas.importados",
+  "programas.atualizado",
+  "programas.excluido",
+  "programas.solicitado",
+  "programas.solicitacao_respondida",
+  "programas.responsavel_alterado",
   // Follow-up de anúncios (docs/specs/followup-de-anuncios.md). A situação
   // marcada à mão: metadata leva a situação, se há valor e o efeito no funil,
   // nunca o texto da conversa. A configuração: os nomes dos campos alterados.

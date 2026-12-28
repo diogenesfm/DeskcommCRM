@@ -16,4 +16,8 @@ export const TEXTO_DE_NEGOCIO: Record<ModuloDeNegocio | FuncaoDeNegocio, { nome:
     nome: "Renovações",
     oQueFaz: "Licenças e assinaturas vendidas que estão para vencer, com a mensagem de renovação pronta.",
   },
+  programas: {
+    nome: "Lista de programas",
+    oQueFaz: "O que a empresa instala, com versões e valor, e o pedido do que ainda não está na lista.",
+  },
 };

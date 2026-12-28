@@ -137,6 +137,7 @@ export const O_QUE_FICA = {
   conversation_drafts: "o texto escrito PARA ele por outro sistema",
   followup_sequencias: "as mensagens de follow-up preparadas PARA ele, enviadas ou não",
   renovacoes: "as licenças e assinaturas que ele comprou, com o vencimento",
+  programas_pedidos: "os programas que ele pediu para instalar e o que ele contou sobre o uso",
   contact_field_proposals: "o dado dele que a IA ouviu na conversa e propôs gravar, e o que se decidiu",
   lead_attachments: "os documentos anexados aos negócios dele: nome, tipo, tamanho e data (o arquivo não vai no relatório)",
   lead_notes: "a memória que a IA guarda sobre ele (LGPD art. 20)",
