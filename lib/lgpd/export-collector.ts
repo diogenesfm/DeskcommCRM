@@ -2573,16 +2573,26 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   if (contactId) {
     const { data, error } = await admin
       .from("programa_pedidos")
-      .select("id, versao, sistema, uso, tem_licenca, precisa_ate, created_at, solicitacao:programa_solicitacoes(programa)")
+      .select("id, versao, sistema, uso, tem_licenca, precisa_ate, created_at, solicitacao_id")
       .eq("organization_id", organizationId)
       .eq("contact_id", contactId)
       .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error(`programa_pedidos_load_failed: ${error.message}`);
     conferirTeto("programas_pedidos", data ?? [], 500);
-    programas_pedidos = ((data ?? []) as unknown as Array<Omit<(typeof programas_pedidos)[number], "programa"> & { solicitacao?: { programa: string } | null }>).map(
-      ({ solicitacao, ...p }) => ({ ...p, programa: solicitacao?.programa ?? null }),
-    );
+    const pedidos = (data ?? []) as Array<Omit<(typeof programas_pedidos)[number], "programa"> & { solicitacao_id: string }>;
+    const ids = [...new Set(pedidos.map((p) => p.solicitacao_id))];
+    const nomes = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data: lote, error: erroDoNome } = await admin
+        .from("programa_solicitacoes")
+        .select("id, programa")
+        .eq("organization_id", organizationId)
+        .in("id", ids.slice(i, i + 100));
+      if (erroDoNome) throw new Error(`programa_solicitacoes_load_failed: ${erroDoNome.message}`);
+      for (const s of (lote ?? []) as Array<{ id: string; programa: string }>) nomes.set(s.id, s.programa);
+    }
+    programas_pedidos = pedidos.map(({ solicitacao_id, ...p }) => ({ ...p, programa: nomes.get(solicitacao_id) ?? null }));
   }
 
   const conversation_drafts: NonNullable<ExportPayload["conversation_drafts"]> = [];
