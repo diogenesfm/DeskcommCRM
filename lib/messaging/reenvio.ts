@@ -15,7 +15,12 @@
  * Fica de fora o que não foi uma pessoa que escreveu: IA, automação e
  * integração já têm quem tente de novo (o motor do agente tem o próprio
  * ledger), e um reenvio humano por cima sairia em dobro.
+ *
+ * A exceção é a mensagem AGENDADA: o relógio disparou, mas quem escreveu foi uma
+ * pessoa, e o cron não tenta de novo o que falhou. Só em `failed`: na fila, ela
+ * sai pelo motor de reconexão.
  */
+import { origemAgendada } from "@/lib/agendamento-mensagem/origem";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { MOTIVO_DO_PULO } from "@/lib/agenda/escolha-no-envio";
 
@@ -79,8 +84,11 @@ export function reenvioDaMensagem(
   msg: MensagemDoReenvio,
   quem: { userId: string | null | undefined; podeReenviarDeOutros: boolean; agora?: number },
 ): TipoDeReenvio {
-  if (msg.direction !== "outbound" || !["user", "crm"].includes(msg.sent_via)) return "nenhum";
-  if (!quem.userId || (msg.sent_by_user_id !== quem.userId && !quem.podeReenviarDeOutros)) return "nenhum";
+  const agendada = origemAgendada(msg);
+  if (msg.direction !== "outbound" || (!agendada && !["user", "crm"].includes(msg.sent_via))) return "nenhum";
+  if (agendada && msg.status !== "failed") return "nenhum";
+  const autor = agendada ? agendada.autorId : msg.sent_by_user_id;
+  if (!quem.userId || (autor !== quem.userId && !quem.podeReenviarDeOutros)) return "nenhum";
 
   const meta = (msg.metadata ?? {}) as Record<string, unknown>;
   const conteudoReenviavel =
@@ -98,6 +106,9 @@ export function reenvioDaMensagem(
   if (msg.status === "failed") {
     const codigo = msg.error_code ?? "";
     if (FALHA_SEGURA.has(codigo)) return "seguro";
+    // Parada pelo modo de teste antes de o envio agendado contar como de pessoa:
+    // nada saiu, e quem reenvia agora é uma pessoa, que o modo de teste não segura.
+    if (agendada && codigo.startsWith("pre_go_live")) return "seguro";
     if (FALHA_SEM_REENVIO.has(codigo) || codigo.startsWith("pre_go_live")) return "nenhum";
     return "confirmar";
   }

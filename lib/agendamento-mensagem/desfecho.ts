@@ -10,12 +10,22 @@ export type TomDoDesfecho = "success" | "warning" | "error" | "neutral";
 export interface AgendamentoComMensagem {
   status: "agendada" | "encaminhada" | "falhou" | "cancelada";
   mensagem: { status: string } | null;
+  motivo?: string | null;
 }
 
 const SAIU = new Set(["sent", "delivered", "read"]);
 
 /** A chave do desfecho; o texto na tela sai de um `t("…")` literal por chave, no componente. */
 export type Desfecho = "enviada" | "na_fila" | "falhou" | "cancelada";
+
+/** Cancelada porque algo impediu, e não porque alguém quis: esta também se reenvia. */
+const CANCELADA_SEM_QUERER = new Set(["numero_desconectado", "sem_acesso"]);
+
+/** A régua do "Reenviar agora", lida pela tela e pela rota. */
+export function podeReenviarAgendamento(a: AgendamentoComMensagem): boolean {
+  if (a.status === "cancelada") return CANCELADA_SEM_QUERER.has(a.motivo ?? "");
+  return a.status !== "agendada" && desfechoDoAgendamento(a).desfecho === "falhou";
+}
 
 export function desfechoDoAgendamento(a: AgendamentoComMensagem): { desfecho: Desfecho; tom: TomDoDesfecho } {
   if (a.status === "cancelada") return { desfecho: "cancelada", tom: "neutral" };

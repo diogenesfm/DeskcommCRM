@@ -40,6 +40,7 @@ import {
   type AtalhoDeHora,
 } from "@/lib/agendamento-mensagem/atalhos";
 import type { MidiaDoAgendamento } from "@/lib/agendamento-mensagem/schema";
+import { ReenviarAgendada } from "@/components/inbox/ReenviarAgendada";
 import { BarraDeFormatacao, atalhoDeTeclado } from "@/components/inbox/composer/BarraDeFormatacao";
 
 export interface Agendamento {
@@ -93,6 +94,10 @@ export function rotuloDoMotivo(motivo: string | null, t: (texto: string) => stri
       return t("quem agendou não tem mais acesso");
     case "contato_anonimizado":
       return t("contato anonimizado");
+    case "envio_recusado":
+      return t("envio recusado, o motivo está na conversa");
+    case "midia_indisponivel":
+      return t("o anexo não foi encontrado");
     default:
       return motivo;
   }
@@ -243,6 +248,11 @@ function MensagensAgendadasDialog({
   const historicoDasSeries = ocorrencias.data?.data ?? [];
   const quando = (iso: string) => new Date(iso).toLocaleString(tag, { dateStyle: "short", timeStyle: "short" });
   const atualizar = () => qc.invalidateQueries({ queryKey: chave(conversationId) });
+  /** O reenvio muda também a lista da empresa e a bolha na conversa. */
+  const atualizarTudo = () =>
+    Promise.all(
+      [["mensagens-agendadas"], ["mensagens-agendadas-todos"], ["messages"]].map((queryKey) => qc.invalidateQueries({ queryKey })),
+    );
 
   async function cancelar(id: string) {
     try {
@@ -344,6 +354,7 @@ function MensagensAgendadasDialog({
                           <Badge variant={a.status === "agendada" ? "info" : d.tom}>
                             {a.status === "agendada" ? t("Agendada") : rotuloDoDesfecho(d.desfecho, t)}
                           </Badge>
+                          <ReenviarAgendada agendamento={a} onReenviada={atualizarTudo} />
                         </li>
                       );
                     })}
@@ -423,6 +434,7 @@ function MensagensAgendadasDialog({
                               </p>
                             </div>
                             <Badge variant={d.tom}>{rotuloDoDesfecho(d.desfecho, t)}</Badge>
+                            <ReenviarAgendada agendamento={a} onReenviada={atualizarTudo} />
                           </li>
                         );
                       })}

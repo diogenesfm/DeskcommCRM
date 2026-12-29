@@ -32,6 +32,7 @@ import type pg from 'pg';
 import { canonicalWahaExternalId, chatIdFromWaMessageId, parseWahaMessageId, wahaEchoExternalIds } from '@/lib/waha/message-id';
 import { chatIndividualDaMensagem, chatSegueNaFicha } from '@/lib/waha/ultima-recebida';
 import { lerNumerosDeTeste, numeroPodeTestar, preGoLiveAtivo } from '@/lib/ai/elegibilidade/pre-go-live';
+import { origemAgendada } from '@/lib/agendamento-mensagem/origem';
 import { canalDesativado } from '@/lib/channels/desativado';
 import {
   conversaEncerradaParaEnvioInstitucional,
@@ -753,9 +754,10 @@ export async function redriveQueued(
         operante: boolean;
         conversation_status?: string | null;
         message_metadata?: unknown;
+        sent_via?: string | null;
       }>(
         `select s.metadata, c.phone_number, public.fn_org_operante(m.organization_id) as operante,
-                v.status as conversation_status, m.metadata as message_metadata
+                v.status as conversation_status, m.metadata as message_metadata, m.sent_via
          from messages m
          join channel_sessions s on s.id = m.channel_session_id and s.organization_id = m.organization_id
          join contacts c on c.id = m.contact_id and c.organization_id = m.organization_id
@@ -810,7 +812,10 @@ export async function redriveQueued(
         log.info('watchdog: reenvio bloqueado — canal pausado', { message_id: m.id });
         continue;
       }
-      if (preGoLiveAtivo(atual.metadata) && !numeroPodeTestar(atual.phone_number ?? '', lerNumerosDeTeste(atual.metadata))) {
+      // O que uma PESSOA agendou não responde pelo modo de teste da IA — a mesma
+      // régua do `messages/_handler`.
+      const agendada = origemAgendada({ sent_via: atual.sent_via, metadata: atual.message_metadata }) !== null;
+      if (!agendada && preGoLiveAtivo(atual.metadata) && !numeroPodeTestar(atual.phone_number ?? '', lerNumerosDeTeste(atual.metadata))) {
         await pool.query(
           `update messages set status = 'failed', error_code = 'pre_go_live',
              error_message = 'Envio automático bloqueado pelo modo de teste do canal.'
