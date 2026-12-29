@@ -21,7 +21,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { roleAtLeast } from "@/lib/auth/types";
-import { SEM_PERMISSAO_DE_RESPOSTA, sessaoPodeResponderPeloCanal, TEXTO_SEM_PERMISSAO_DE_RESPOSTA } from "@/lib/channels/acesso-ao-canal";
+import { recusaParaAgendar } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -85,9 +85,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (ag.created_by_user_id !== auth.user.id && !roleAtLeast(auth.org.role, "manager")) {
     return fail("reenvio_indisponivel", "Só quem agendou ou um gestor pode reenviar.", 403, { requestId });
   }
-  if (!(await sessaoPodeResponderPeloCanal(sessao, orgId, ag.channel_session_id))) {
-    return fail(SEM_PERMISSAO_DE_RESPOSTA, TEXTO_SEM_PERMISSAO_DE_RESPOSTA, 403, { requestId });
-  }
+  const recusa = await recusaParaAgendar(sessao, orgId, auth.user.id, ag.channel_session_id);
+  if (recusa) return fail(recusa.codigo, recusa.mensagem, recusa.status, { requestId });
 
   const agora = new Date().toISOString();
   const { data: devolvida, error: erroDaFila } = await createAdminClient()

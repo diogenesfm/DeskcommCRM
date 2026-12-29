@@ -12,7 +12,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { audit } from "@/lib/audit";
-import { SEM_PERMISSAO_DE_RESPOSTA, sessaoPodeResponderPeloCanal, TEXTO_SEM_PERMISSAO_DE_RESPOSTA } from "@/lib/channels/acesso-ao-canal";
+import { recusaParaAgendar } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { ok, fail } from "@/lib/api/wrappers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -96,9 +96,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     .eq("id", id)
     .eq("organization_id", orgId)
     .maybeSingle();
-  if (!(await sessaoPodeResponderPeloCanal(sessao, orgId, doCanal?.channel_session_id))) {
-    return fail(SEM_PERMISSAO_DE_RESPOSTA, TEXTO_SEM_PERMISSAO_DE_RESPOSTA, 403, { requestId });
-  }
+  const recusa = await recusaParaAgendar(sessao, orgId, auth.user.id, doCanal?.channel_session_id);
+  if (recusa) return fail(recusa.codigo, recusa.mensagem, recusa.status, { requestId });
 
   const { data, error } = await createAdminClient()
     .from("mensagens_agendadas")
@@ -122,6 +121,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
             midia_tamanho: v.midia?.tamanho ?? null,
           }
         : {}),
+      // Quem escreveu por último responde pelo envio: a autoria e a conferência de
+      // acesso na hora de enviar seguem essa pessoa, não quem criou.
+      created_by_user_id: auth.user.id,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

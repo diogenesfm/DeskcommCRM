@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 const ID = "11111111-1111-4111-8111-111111111111";
 const st = vi.hoisted(() => ({
   papel: "agent",
+  numeroDeOutro: false,
   acesso: { data: [{ can_reply: true }], error: null } as { data: unknown; error: unknown },
   agendamento: null as Record<string, unknown> | null,
   mensagem: null as Record<string, unknown> | null,
@@ -19,6 +20,13 @@ const st = vi.hoisted(() => ({
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: async () => null }));
 vi.mock("@/lib/auth/require-role", () => ({
   requireRole: async () => ({ ok: true, user: { id: "eu" }, org: { orgId: "org-1", role: st.papel } }),
+}));
+vi.mock("@/lib/channels/numero-do-atendente", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  quadroDoNumero: async () => ({
+    leitura: "ok",
+    quadro: { roteamentoPorVendedor: st.numeroDeOutro, atendenteRespondePelaSessao: false, atendenteTemNumero: true },
+  }),
 }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/app/api/v1/messages/_handler", () => ({ sendMessageHandler: vi.fn() }));

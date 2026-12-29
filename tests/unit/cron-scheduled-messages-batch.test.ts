@@ -11,6 +11,8 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin }));
 vi.mock("@/lib/agendamento-mensagem/sessao-do-contato", () => ({
   resolverConversaConectada: vi.fn(async () => ({ conversation_id: "conversa-conectada", channel_session_id: "sessao-conectada" })),
 }));
+const { podeResponder } = vi.hoisted(() => ({ podeResponder: vi.fn(async (..._a: unknown[]) => true) }));
+vi.mock("@/lib/agendamento-mensagem/permissao-do-autor", () => ({ autorPodeResponder: podeResponder }));
 vi.mock("@/lib/agendamento-mensagem/envio", () => ({
   autorAindaTemAcesso: vi.fn(async () => true),
   encaminharAgendamento: vi.fn(async () => ({
@@ -68,5 +70,18 @@ describe("scheduled messages batch", () => {
     expect(await res.json()).toMatchObject({ data: { processadas: 1, encaminhadas: 1 } });
     expect(encaminharAgendamento).toHaveBeenCalledTimes(1);
     expect(encaminharAgendamento).toHaveBeenCalledWith(admin, expect.objectContaining({ id: ativa.id }));
+  });
+
+  it("⭐ confere a permissão na conexão ESCOLHIDA: sem ela cancela, sem conseguir ler espera", async () => {
+    const rodar = async () => (await GET(new NextRequest("http://localhost/api/v1/cron/mensagens-agendadas"))).json();
+    vi.mocked(encaminharAgendamento).mockClear();
+
+    podeResponder.mockResolvedValueOnce(false);
+    expect(await rodar()).toMatchObject({ data: { encaminhadas: 0, canceladas: 1 } });
+    expect(podeResponder).toHaveBeenLastCalledWith(admin, expect.objectContaining({ channel_session_id: "sessao-conectada" }));
+
+    podeResponder.mockRejectedValueOnce(new Error("banco fora"));
+    expect(await rodar()).toMatchObject({ data: { encaminhadas: 0, canceladas: 0, falhas: 0 } });
+    expect(encaminharAgendamento).not.toHaveBeenCalled();
   });
 });

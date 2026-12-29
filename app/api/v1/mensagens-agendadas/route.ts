@@ -21,7 +21,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { audit } from "@/lib/audit";
-import { SEM_PERMISSAO_DE_RESPOSTA, sessaoPodeResponderPeloCanal, TEXTO_SEM_PERMISSAO_DE_RESPOSTA } from "@/lib/channels/acesso-ao-canal";
+import { recusaParaAgendar } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { ok, fail } from "@/lib/api/wrappers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -132,9 +132,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("not_found", "Conversa não encontrada.", 404, { requestId });
   }
   // Ver a conversa não basta: quem só visualiza a conexão não envia por ela, nem agendando.
-  if (!(await sessaoPodeResponderPeloCanal(sessao, orgId, conversa.channel_session_id))) {
-    return fail(SEM_PERMISSAO_DE_RESPOSTA, TEXTO_SEM_PERMISSAO_DE_RESPOSTA, 403, { requestId });
-  }
+  const recusa = await recusaParaAgendar(sessao, orgId, auth.user.id, conversa.channel_session_id);
+  if (recusa) return fail(recusa.codigo, recusa.mensagem, recusa.status, { requestId });
 
   const { data: criado, error } = await createAdminClient()
     .from("mensagens_agendadas")

@@ -63,6 +63,8 @@ const banco = vi.hoisted(() => ({
   encaminhadas: [] as string[],
 }));
 
+// A permissão de quem agendou tem teste próprio (permissao-do-autor.test.ts).
+vi.mock("@/lib/agendamento-mensagem/permissao-do-autor", () => ({ autorPodeResponder: async () => true }));
 vi.mock("@/lib/auth/cron-auth", () => ({ autorizaCron: () => true }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 

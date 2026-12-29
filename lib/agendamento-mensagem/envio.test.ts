@@ -8,6 +8,8 @@ import { audit } from "@/lib/audit";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+// A permissão de quem agendou tem teste próprio (permissao-do-autor.test.ts).
+vi.mock("@/lib/agendamento-mensagem/permissao-do-autor", () => ({ autorPodeResponder: async () => true }));
 vi.mock("@/lib/auth/cron-auth", () => ({ autorizaCron: vi.fn(() => true) }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
