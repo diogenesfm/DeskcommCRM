@@ -7,6 +7,8 @@ import { NextRequest } from "next/server";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const st = vi.hoisted(() => ({
+  papel: "agent",
+  acesso: { data: [{ can_reply: true }], error: null } as { data: unknown; error: unknown },
   agendamento: null as Record<string, unknown> | null,
   mensagem: null as Record<string, unknown> | null,
   lidas: [] as Array<{ tabela: string; eqs: unknown[][] }>,
@@ -16,13 +18,14 @@ const st = vi.hoisted(() => ({
 
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: async () => null }));
 vi.mock("@/lib/auth/require-role", () => ({
-  requireRole: async () => ({ ok: true, user: { id: "eu" }, org: { orgId: "org-1", role: "agent" } }),
+  requireRole: async () => ({ ok: true, user: { id: "eu" }, org: { orgId: "org-1", role: st.papel } }),
 }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/app/api/v1/messages/_handler", () => ({ sendMessageHandler: vi.fn() }));
 vi.mock("@/app/api/v1/messages/[id]/retry/route", () => ({ POST: st.retry }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: async () => st.acesso,
     from: (tabela: string) => {
       const c = { tabela, eqs: [] as unknown[][] };
       st.lidas.push(c);
@@ -66,11 +69,15 @@ const ag = (over = {}) => ({
   message_id: null,
   recorrencia: "nenhuma",
   scheduled_at: "2026-12-28T23:30:00+00:00",
+  channel_session_id: "canal-1",
+  created_by_user_id: "eu",
   contato: { is_anonymized: false },
   ...over,
 });
 
 beforeEach(() => {
+  st.papel = "agent";
+  st.acesso = { data: [{ can_reply: true }], error: null };
   st.agendamento = ag();
   st.mensagem = null;
   st.lidas.length = 0;
@@ -115,6 +122,24 @@ describe("POST /mensagens-agendadas/[id]/reenviar", () => {
     expect((await chamar()).status).toBe(409);
     expect(st.retry).not.toHaveBeenCalled();
     expect(st.escritas).toEqual([]);
+  });
+
+  it.each([
+    ["só visualiza a conexão", { data: [{ can_reply: false }], error: null }],
+    ["a permissão não pôde ser lida", { data: null, error: { message: "x" } }],
+    ["sem resposta da permissão", { data: [], error: null }],
+  ])("⭐ volta para a fila recusada: %s", async (_nome, acesso) => {
+    st.acesso = acesso;
+    expect((await chamar()).status).toBe(403);
+    expect(st.escritas).toEqual([]);
+  });
+
+  it("de outra pessoa: atendente não devolve à fila; gestor devolve", async () => {
+    st.agendamento = ag({ created_by_user_id: "outra" });
+    expect((await chamar()).status).toBe(403);
+    expect(st.escritas).toEqual([]);
+    st.papel = "manager";
+    expect((await chamar()).status).toBe(200);
   });
 
   it("agendamento que a pessoa não enxerga: 404", async () => {

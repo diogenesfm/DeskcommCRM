@@ -20,6 +20,8 @@ import { idDaOcorrencia } from "@/lib/agendamento-mensagem/envio";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { roleAtLeast } from "@/lib/auth/types";
+import { SEM_PERMISSAO_DE_RESPOSTA, sessaoPodeResponderPeloCanal, TEXTO_SEM_PERMISSAO_DE_RESPOSTA } from "@/lib/channels/acesso-ao-canal";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +35,8 @@ interface Linha {
   message_id: string | null;
   recorrencia: string;
   scheduled_at: string;
+  channel_session_id: string | null;
+  created_by_user_id: string | null;
   contato: { is_anonymized: boolean | null } | null;
 }
 
@@ -50,7 +54,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const sessao = await createClient();
   const { data, error } = await sessao
     .from("mensagens_agendadas")
-    .select("id, status, motivo, message_id, recorrencia, scheduled_at, contato:contacts(is_anonymized)")
+    .select("id, status, motivo, message_id, recorrencia, scheduled_at, channel_session_id, created_by_user_id, contato:contacts(is_anonymized)")
     .eq("id", id)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -75,6 +79,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
 
   if (mensagem) return reenviarMensagem(req, { params: Promise.resolve({ id: mensagem.id as string }) });
+
+  // Daqui em diante a escrita é do service role: as duas regras que o reenvio de
+  // mensagem já aplica (de quem é, e se pode responder pela conexão) valem aqui.
+  if (ag.created_by_user_id !== auth.user.id && !roleAtLeast(auth.org.role, "manager")) {
+    return fail("reenvio_indisponivel", "Só quem agendou ou um gestor pode reenviar.", 403, { requestId });
+  }
+  if (!(await sessaoPodeResponderPeloCanal(sessao, orgId, ag.channel_session_id))) {
+    return fail(SEM_PERMISSAO_DE_RESPOSTA, TEXTO_SEM_PERMISSAO_DE_RESPOSTA, 403, { requestId });
+  }
 
   const agora = new Date().toISOString();
   const { data: devolvida, error: erroDaFila } = await createAdminClient()

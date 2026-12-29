@@ -12,6 +12,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { audit } from "@/lib/audit";
+import { SEM_PERMISSAO_DE_RESPOSTA, sessaoPodeResponderPeloCanal, TEXTO_SEM_PERMISSAO_DE_RESPOSTA } from "@/lib/channels/acesso-ao-canal";
 import { ok, fail } from "@/lib/api/wrappers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -86,6 +87,18 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const visivel = await visivelPelaSessao(id, orgId);
   if (visivel === "erro") return fail("internal_error", "Erro ao ler o agendamento.", 500, { requestId });
   if (!visivel) return fail("not_found", "Agendamento não encontrado, já terminado ou saindo agora.", 404, { requestId });
+
+  // Trocar o texto é escrever ao cliente: pede a mesma permissão do envio.
+  const sessao = await createClient();
+  const { data: doCanal } = await sessao
+    .from("mensagens_agendadas")
+    .select("channel_session_id")
+    .eq("id", id)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  if (!(await sessaoPodeResponderPeloCanal(sessao, orgId, doCanal?.channel_session_id))) {
+    return fail(SEM_PERMISSAO_DE_RESPOSTA, TEXTO_SEM_PERMISSAO_DE_RESPOSTA, 403, { requestId });
+  }
 
   const { data, error } = await createAdminClient()
     .from("mensagens_agendadas")
