@@ -61,11 +61,13 @@ describe("fila ao reconectar, com o canal em modo de teste", () => {
     expect(await rodar("automation", AGENDADA)).toEqual({ saiu: true, bloqueada: false });
   });
 
-  it("⭐ a da integração sai pela conexão privada que o admin liberou, e só ela", async () => {
-    expect(await rodar("system", {}, true)).toEqual({ saiu: true, bloqueada: false });
-    expect(await rodar("system", {}, false)).toEqual({ saiu: false, bloqueada: true });
-    expect(await rodar("ai", {}, true)).toEqual({ saiu: false, bloqueada: true });
-    expect(await rodar("automation", {}, true)).toEqual({ saiu: false, bloqueada: true });
+  it.each([
+    ["⭐ a da integração sai pela conexão privada que o admin liberou", "system", true, true],
+    ["a da integração, sem a chave, continua bloqueada", "system", false, false],
+    ["a da IA continua bloqueada mesmo com a chave ligada", "ai", true, false],
+    ["a da regra continua bloqueada mesmo com a chave ligada", "automation", true, false],
+  ])("%s", async (_nome, via, liberada, sai) => {
+    expect(await rodar(via, {}, liberada)).toEqual({ saiu: sai, bloqueada: !sai });
   });
 
   it.each([
