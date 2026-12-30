@@ -154,7 +154,7 @@ describe("o comando da conversa lê o bit do contato (#2739)", () => {
   it("a definição EM VIGOR guarda o plano e é avaliada por último (9658)", () => {
     const forma = lastLine(
       sql(`
-        select l.lanname || '|' || p.procost || '|' || p.provolatile || '|' || coalesce(array_length(p.proargnames, 1), 0)
+        select l.lanname || '|' || p.procost || '|' || p.provolatile::text || '|' || coalesce(array_length(p.proargnames, 1), 0)
           from pg_proc p join pg_language l on l.oid = p.prolang
          where p.oid = 'public.comando_da_conversa(public.conversations)'::regprocedure
       `),
