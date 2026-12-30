@@ -146,4 +146,19 @@ describe("o comando da conversa lê o bit do contato (#2739)", () => {
     ).not.toContain("from public.contacts");
     expect(definicao, "a decisão da 0404 (issue #1571) foi perdida").toContain("SECURITY DEFINER");
   });
+
+  // A 9658: em `language sql` com security definer o Postgres não embute a função
+  // e refaz a preparação dela a CADA linha — 50 ms por contador da caixa numa
+  // empresa com 1.128 conversas sem dono; em plpgsql, 8 ms. E o custo alto é o que
+  // faz os filtros baratos da consulta virem antes dela.
+  it("a definição EM VIGOR guarda o plano e é avaliada por último (9658)", () => {
+    const forma = lastLine(
+      sql(`
+        select l.lanname || '|' || p.procost || '|' || p.provolatile || '|' || coalesce(array_length(p.proargnames, 1), 0)
+          from pg_proc p join pg_language l on l.oid = p.prolang
+         where p.oid = 'public.comando_da_conversa(public.conversations)'::regprocedure
+      `),
+    );
+    expect(forma).toBe("plpgsql|1000|s|0");
+  });
 });
