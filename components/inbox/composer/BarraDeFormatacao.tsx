@@ -7,8 +7,9 @@
  *
  * Sem sublinhado: o WhatsApp não tem, e a marca chegaria crua ao cliente.
  *
- * Atalhos de teclado no campo: Ctrl/Cmd+B negrito, Ctrl/Cmd+I itálico — use
- * `atalhoDeTeclado` no `onKeyDown` do campo.
+ * Atalhos de teclado no campo: Ctrl/Cmd+B negrito, Ctrl/Cmd+I itálico, e a lista
+ * que continua sozinha ao quebrar a linha — use `atalhoDeTeclado` no `onKeyDown`
+ * do campo.
  */
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
@@ -22,6 +23,7 @@ import {
   type TextoComSelecao,
   type TipoDeLinha,
 } from "@/lib/inbox/formatacao-whatsapp";
+import { continuarLista } from "@/lib/inbox/lista-automatica";
 import { Code, ListBullets, ListNumbers, Quotes, TextB, TextItalic, TextStrikethrough } from "@/lib/ui/icons";
 
 import { EmojiButton } from "./EmojiButton";
@@ -47,15 +49,37 @@ function aplicar(el: HTMLTextAreaElement | null, r: TextoComSelecao, onChange: (
     if (!el) return;
     el.focus();
     el.setSelectionRange(r.inicio, r.fim);
+    // Escrever por código não rola o campo: sem isto, a linha nova nasce escondida.
+    if (r.fim === r.texto.length) el.scrollTop = el.scrollHeight;
   });
 }
 
-/** Ctrl/Cmd+B e Ctrl/Cmd+I no campo. Devolve true quando tratou a tecla. */
+/**
+ * Quebra de linha dentro de uma lista ("1. ", "- "): abre o próximo item. Quem
+ * chama decide SE a tecla quebra linha (na conversa, Enter envia). Devolve true
+ * quando tratou; false deixa o navegador quebrar a linha.
+ */
+export function quebraDeLista(
+  e: KeyboardEvent<HTMLTextAreaElement>,
+  valor: string,
+  onChange: (v: string) => void,
+): boolean {
+  // Enter durante a composição (acento, teclado de sugestão) confirma a palavra.
+  if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return false;
+  const r = continuarLista(lerSelecao(e.currentTarget, valor));
+  if (!r) return false;
+  e.preventDefault();
+  aplicar(e.currentTarget, r, onChange);
+  return true;
+}
+
+/** Ctrl/Cmd+B, Ctrl/Cmd+I e a lista automática no campo. Devolve true quando tratou a tecla. */
 export function atalhoDeTeclado(
   e: KeyboardEvent<HTMLTextAreaElement>,
   valor: string,
   onChange: (v: string) => void,
 ): boolean {
+  if (e.key === "Enter") return quebraDeLista(e, valor, onChange);
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return false;
   const tecla = e.key.toLowerCase();
   const marca: MarcaDeTrecho | null = tecla === "b" ? "*" : tecla === "i" ? "_" : null;

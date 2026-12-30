@@ -12,6 +12,7 @@
  *      próximo minuto (carimbando `updated_at`, para a linha recém-solta ir ao FIM da
  *      fila); envio único com `cancelar` → `cancelada` (`numero_desconectado`).
  *      Série nunca cancela por desconexão.
+ *      Quem agendou não pode responder pela conexão ESCOLHIDA → `cancelada` (`sem_acesso`).
  *   5. encaminha; `encaminhada` com o `message_id`, ou `falhou`.
  *
  * ── Por que a fila ordena por `updated_at` e não só por `scheduled_at` (#5060)
@@ -43,7 +44,9 @@ import {
   autorAindaTemAcesso,
   encaminharAgendamento,
   type AgendamentoParaEnvio,
+  type DesfechoDoEnvio,
 } from "@/lib/agendamento-mensagem/envio";
+import { autorPodeResponder } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { resolverConversaConectada } from "@/lib/agendamento-mensagem/sessao-do-contato";
 import { proximoDaSerie } from "@/lib/agendamento-mensagem/serie";
 import { comVariacao } from "@/lib/agendamento-mensagem/variacao";
@@ -173,7 +176,19 @@ async function handle(req: NextRequest): Promise<Response> {
           }
           ag = { ...ag, conversation_id: escolha.conversation_id, channel_session_id: escolha.channel_session_id };
         }
-        const desfecho = await encaminharAgendamento(admin, { ...ag, conversa_de_grupo: escolha.is_group === true });
+        // Depois da escolha, porque a conexão que envia pode não ser a do agendamento.
+        // Sem conseguir ler a permissão, nada sai: a próxima rodada tenta de novo.
+        let podeResponder: boolean;
+        try {
+          podeResponder = await autorPodeResponder(admin, ag);
+        } catch (err) {
+          logger.error("[mensagens-agendadas] permissão de quem agendou não lida", { agendamento: ag.id, erro: String(err) });
+          await soltar(ag.id);
+          continue;
+        }
+        const desfecho: DesfechoDoEnvio | { desfecho: "sem_acesso" } = podeResponder
+          ? await encaminharAgendamento(admin, { ...ag, conversa_de_grupo: escolha.is_group === true })
+          : { desfecho: "sem_acesso" };
         // Org parada no meio do envio: não grava desfecho. O agendamento fica como
         // estava e a rota volta a ele quando a org for operante de novo.
         if (desfecho.desfecho === "org_parada") {
@@ -183,7 +198,9 @@ async function handle(req: NextRequest): Promise<Response> {
         final =
           desfecho.desfecho === "encaminhada"
             ? { status: "encaminhada", message_id: desfecho.message_id }
-            : { status: "falhou", motivo: desfecho.motivo };
+            : desfecho.desfecho === "sem_acesso"
+              ? { status: "cancelada", motivo: "sem_acesso" }
+              : { status: "falhou", motivo: desfecho.motivo };
       }
     }
 

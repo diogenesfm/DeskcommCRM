@@ -408,3 +408,38 @@ describe("campo e alvos pensados para o toque (F2)", () => {
     expect(enviar.className).toContain("h-11");
   });
 });
+
+describe("lista que continua sozinha no Shift+Enter", () => {
+  const campo = () => screen.getByRole("textbox") as HTMLTextAreaElement;
+  const digitar = (texto: string) => {
+    fireEvent.change(campo(), { target: { value: texto } });
+    campo().setSelectionRange(texto.length, texto.length);
+  };
+
+  it("⭐ '1. ' numera o próximo item, e o Enter continua enviando", () => {
+    renderComposer();
+    digitar("1. café");
+    fireEvent.keyDown(campo(), { key: "Enter", shiftKey: true });
+    expect(campo().value).toBe("1. café\n2. ");
+    expect(sendMutate).not.toHaveBeenCalled();
+
+    digitar("1. café\n2. pão");
+    fireEvent.keyDown(campo(), { key: "Enter" });
+    expect(sendMutate.mock.calls[0]![0]).toMatchObject({ body: "1. café\n2. pão" });
+  });
+
+  it("fora de lista, a quebra fica com o navegador", () => {
+    renderComposer();
+    digitar("olá");
+    // `fireEvent` devolve false quando alguém chamou preventDefault.
+    expect(fireEvent.keyDown(campo(), { key: "Enter", shiftKey: true })).toBe(true);
+    expect(campo().value).toBe("olá");
+  });
+
+  it("Enter que confirma a palavra em composição não abre item", () => {
+    renderComposer();
+    digitar("1. café");
+    expect(fireEvent.keyDown(campo(), { key: "Enter", shiftKey: true, isComposing: true })).toBe(true);
+    expect(campo().value).toBe("1. café");
+  });
+});

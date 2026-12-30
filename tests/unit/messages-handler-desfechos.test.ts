@@ -571,6 +571,28 @@ describe('sendMessageHandler — token de servidor (api_token) no ponto de uso',
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('⭐ o que uma PESSOA agendou sai com o canal em modo de teste; a regra de automação, não', async () => {
+    wahaConfigured(true);
+    const fetchMock = vi.fn(async (..._args: unknown[]) => Response.json({ id: { _serialized: 'AGENDADA1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const enviar = (agendadoPorPessoa?: string) =>
+      sendMessageHandler(
+        dubleDo(conversationRow(), null, {
+          channelMetadata: { ai_gate: 'allowlist', ai_gate_mode: 'pre_go_live', ai_test_phone_numbers: [] },
+        }),
+        { ...ctx, actor: { type: 'webhook_source', id: 'scheduled:1' }, ...(agendadoPorPessoa ? { agendadoPorPessoa } : {}) },
+        textInput(),
+      );
+
+    expect(await enviar()).toMatchObject({ status: 'failed', error_code: 'pre_go_live' });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const agendada = await enviar('pessoa-1');
+    expect(agendada.error_code).not.toBe('pre_go_live');
+    expect(agendada).toMatchObject({ status: 'sent', sent_via: 'automation' });
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
   it('grava sent_via = "system": a integração não é a IA', async () => {
     // A coluna tem CHECK de conjunto e `system` está nele desde sempre — e
     // nenhuma linha de app/, lib/ ou workers/ o gravava: o ternário do handler

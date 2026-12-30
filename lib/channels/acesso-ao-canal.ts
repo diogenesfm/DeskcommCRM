@@ -63,8 +63,29 @@ export async function assertPodeResponderPeloCanal(
       SEM_PERMISSAO_DE_RESPOSTA,
       undefined,
       ctx.requestId,
-      "Você não tem permissão para responder por esta conexão. Peça ao administrador.",
+      TEXTO_SEM_PERMISSAO_DE_RESPOSTA,
     );
+  }
+}
+
+export const TEXTO_SEM_PERMISSAO_DE_RESPOSTA =
+  "Você não tem permissão para responder por esta conexão. Peça ao administrador.";
+
+/**
+ * A pessoa da sessão pode responder por esta conexão? Para quem vai ESCREVER com
+ * o service role em nome dela (agendar, editar e reenviar agendamento), onde a
+ * RLS não confere mais nada. Falha FECHADA: erro ou resposta vazia é "não".
+ */
+export async function sessaoPodeResponderPeloCanal(
+  sessao: SupabaseClient,
+  organizationId: string,
+  canalId: string | null | undefined,
+): Promise<boolean> {
+  if (!canalId) return false;
+  try {
+    return (await acessoAoCanal(sessao, organizationId, canalId))?.can_reply === true;
+  } catch {
+    return false;
   }
 }
 

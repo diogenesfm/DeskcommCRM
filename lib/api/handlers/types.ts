@@ -161,6 +161,12 @@ export interface HandlerCtx {
    * continua valendo. Só a rota da integração preenche, nunca o corpo.
    */
   espelhoDeAgenda?: true;
+  /**
+   * Quem AGENDOU este envio (`auth.users.id`). O relógio dispara, mas a decisão é
+   * da pessoa: o modo de teste do canal, que segura IA e regras, não a segura.
+   * Só `encaminharAgendamento` preenche, depois de o cron conferir o acesso dela.
+   */
+  agendadoPorPessoa?: string;
   /** Identidade estável do job interno; não usar claim, que muda em cada reclaim. */
   sourceJobId?: string;
   organization_id: string;

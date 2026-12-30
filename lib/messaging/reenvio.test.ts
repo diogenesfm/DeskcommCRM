@@ -91,6 +91,38 @@ describe("reenvioDaMensagem", () => {
     expect(reenvioDaMensagem(msg({ sent_via: via, error_code: "channel_disabled" }), { userId: "eu", podeReenviarDeOutros: true })).toBe("nenhum");
   });
 
+  describe("mensagem agendada: quem escreveu foi uma pessoa", () => {
+    const agendada = (over: Partial<MensagemDoReenvio> = {}) =>
+      msg({
+        sent_via: "automation",
+        sent_by_user_id: null,
+        error_code: "pre_go_live",
+        metadata: { source: "scheduled_message", scheduled_message_id: "ag-1", scheduled_by_user_id: "eu" },
+        ...over,
+      });
+    const gestor = { userId: "outro", podeReenviarDeOutros: true };
+
+    it("⭐ parada pelo modo de teste: quem agendou reenvia", () => {
+      expect(reenvioDaMensagem(agendada(), agente)).toBe("seguro");
+    });
+    it("colega não reenvia; gestor reenvia, inclusive as antigas sem autor gravado", () => {
+      expect(reenvioDaMensagem(agendada(), { ...agente, userId: "colega" })).toBe("nenhum");
+      const antiga = agendada({ metadata: { source: "scheduled_message", scheduled_message_id: "ag-1" } });
+      expect(reenvioDaMensagem(antiga, agente)).toBe("nenhum");
+      expect(reenvioDaMensagem(antiga, gestor)).toBe("seguro");
+    });
+    it("na fila, quem manda é o motor de reconexão: sem botão, para não sair em dobro", () => {
+      expect(reenvioDaMensagem(agendada({ status: "queued", error_code: null, metadata: { source: "scheduled_message", scheduled_message_id: "ag-1", queued_reason: "x" } }), gestor)).toBe("nenhum");
+    });
+    it("falha incerta pede confirmação; número sem telefone segue sem reenvio", () => {
+      expect(reenvioDaMensagem(agendada({ error_code: "canal_x_error" }), agente)).toBe("confirmar");
+      expect(reenvioDaMensagem(agendada({ error_code: "missing_phone_number" }), agente)).toBe("nenhum");
+    });
+    it("integração não vira agendada só por escrever isso no metadata", () => {
+      expect(reenvioDaMensagem(agendada({ sent_via: "system" }), gestor)).toBe("nenhum");
+    });
+  });
+
   it("recebida: nenhum", () => {
     expect(reenvioDaMensagem(msg({ direction: "inbound" }), agente)).toBe("nenhum");
   });

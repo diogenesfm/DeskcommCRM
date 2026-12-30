@@ -27,6 +27,7 @@ import { roleAtLeast } from "@/lib/auth/types";
 import { estadoDaJanela } from "@/lib/channels/janela";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { registrarReenvioDoAgendamento } from "@/lib/agendamento-mensagem/reenvio";
 import { nomeOriginalDaMensagem } from "@/lib/messaging/media/nome-de-arquivo";
 import { reenvioDaMensagem } from "@/lib/messaging/reenvio";
 import type { SendMessageInput } from "@/lib/schemas";
@@ -175,6 +176,8 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
       .eq("id", id).eq("organization_id", orgId);
     if (!erroAoMover) message = { ...message, sent_at: agora };
   }
+  // Mensagem de agendamento: a tela "Mensagens agendadas" deixa de dizer "Falhou".
+  if (message.status !== "failed") await registrarReenvioDoAgendamento(orgId, { ...lida, id });
 
   await audit({
     action: "message.retried",
