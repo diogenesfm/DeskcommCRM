@@ -113,6 +113,7 @@ export const KIND_LABEL = {
   jev_parar_de_receber: "Pedido para parar de receber mensagens, percebido pelo Jev",
   proposta_travada: "Uma proposta ficou presa em envio e voltou a rascunho",
   proposta_pronta_para_revisao: "Uma proposta está pronta para revisão",
+  proposta_visualizada: "O cliente voltou a abrir a proposta",
   // Rótulo do KIND, embaixo de todo item org_reativada. Desde a 0583 o `title`
   // que fn_reativar_organizacao grava varia ("há conversas para revisar" ou
   // "há agendamentos e follow-ups para revisar"), e o rótulo não promete nenhum

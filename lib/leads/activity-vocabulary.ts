@@ -226,6 +226,11 @@ export type ActivityType =
   | "proposal_expired"
   | "proposal_value_changed"
   /**
+   * O cliente abriu o link rastreado da proposta (migration 9638): na primeira
+   * abertura e quando chega a 3 em 48 horas. O que aconteceu vai no `reason`.
+   */
+  | "proposal_viewed"
+  /**
    * N2 — o envio tentou agendar o follow-up automático e NÃO conseguiu por um
    * motivo que não é "já existe retorno" (esse tem atividade própria, a do
    * retorno que já serve). Sem esta linha, "a proposta foi enviada e nenhum
@@ -391,6 +396,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   proposal_declined: "Proposta recusada",
   proposal_expired: "Proposta venceu sem decisão",
   proposal_value_changed: "Valor do negócio atualizado pela proposta",
+  proposal_viewed: "Cliente abriu a proposta",
   proposal_followup_skipped: "Follow-up automático não agendado",
   // Rótulos com o veredito, nunca o mecanismo: quem lê a timeline quer saber
   // que o contato saiu da operação (ou voltou), não o nome da coluna.

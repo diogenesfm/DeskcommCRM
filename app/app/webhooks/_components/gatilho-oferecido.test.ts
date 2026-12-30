@@ -29,8 +29,14 @@ describe("gatilhoOferecido", () => {
     expect(gatilhoOferecido("voice_call.missed", [], "voice_call.missed")).toBe(true);
   });
 
+  it("a proposta aberta (link rastreado, 9638) só aparece com Propostas ligado", () => {
+    expect(gatilhoOferecido("proposal.viewed", [])).toBe(false);
+    expect(gatilhoOferecido("proposal.viewed", ["propostas"])).toBe(true);
+  });
+
   it("os gatilhos sem capacidade aparecem para todo mundo", () => {
-    const outros = TRIGGER_EVENTS.filter((ev) => ev !== "voice_call.missed");
+    const comCapacidade = new Set<string>(["voice_call.missed", "proposal.viewed"]);
+    const outros = TRIGGER_EVENTS.filter((ev) => !comCapacidade.has(ev));
     expect(outros.length).toBeGreaterThan(0);
     for (const ev of outros) expect(gatilhoOferecido(ev, [])).toBe(true);
   });

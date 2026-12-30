@@ -21,6 +21,7 @@ import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
+import { legendaComLinkRastreado } from "@/lib/propostas/legenda-com-link";
 import { resolverAvisoDeRevisaoSeProntaOuEncerrada } from "@/lib/propostas/aviso-de-revisao";
 import { gravarValorDaPropostaNoNegocio } from "@/lib/propostas/valor-do-negocio";
 
@@ -251,12 +252,26 @@ export async function POST(_req: NextRequest, ctx: Ctx): Promise<Response> {
     pdfPath = salvo.path;
     signedUrl = salvo.signedUrl;
 
+    // Link rastreado (migration 9638): a legenda leva um link curto que entrega
+    // o mesmo PDF e conta quem abriu. Falha ao gravar o link NUNCA impede o
+    // envio: a proposta sai como sempre saiu, só sem a legenda.
+    const legenda = await legendaComLinkRastreado(admin, {
+      orgId: authz.org.orgId,
+      propostaId: propostaAlvo.id,
+      numero: numeroEAno.numero,
+      ano: numeroEAno.ano,
+      idioma: authz.user.idioma,
+    });
+
     await espacarEnvio(conversa.channel_session_id);
 
     mensagem = await sendMessageHandler(
       admin,
       { organization_id: authz.org.orgId, actor: { type: "user", id: authz.user.id }, requestId, idioma: authz.user.idioma },
-      { conversation_id: conversa.id, type: "document", media_url: signedUrl, media_mime: "application/pdf" },
+      {
+        conversation_id: conversa.id, type: "document", media_url: signedUrl, media_mime: "application/pdf",
+        ...(legenda ? { body: legenda } : {}),
+      },
     );
 
     // O clique no anexo depois (GET /api/v1/messages/[id]/media) só reaproveita

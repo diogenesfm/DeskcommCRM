@@ -41,6 +41,8 @@ interface MundoOpts {
   /** Preço que o mock de catalog_products devolve; null = produto não resolve
    * (outra org, apagado, inativo). Default: 3000. */
   precoDoCatalogo?: number | null;
+  /** Linhas de crm_proposal_views que o mock devolve (link rastreado, 9638). */
+  aberturas?: Array<{ proposal_id: string; viewed_at: string }>;
   /** Moeda que o mock de catalog_products devolve (D11). Default: "BRL". */
   moedaDoCatalogo?: string;
   /** Quando true, a pré-checagem de rascunho encontra um rascunho aberto. */
@@ -151,6 +153,17 @@ function montarMundoDeProposta(opts: MundoOpts = {}) {
             return cadeia;
           },
         };
+      }
+      // Link rastreado (9638): a lista de UM negócio soma as aberturas.
+      if (tabela === "crm_proposal_views") {
+        const cadeia = {
+          select: () => cadeia,
+          eq: () => cadeia,
+          in: () => cadeia,
+          order: () => cadeia,
+          limit: async () => ({ data: opts.aberturas ?? [], error: null }),
+        };
+        return cadeia;
       }
       if (tabela === "catalog_products") {
         return {
@@ -413,6 +426,8 @@ describe("GET /api/v1/proposals", () => {
     const res = await mundo.GET(`?lead_id=${mundo.leadId}`);
     expect(res.status).toBe(200);
     expect(res.body.data.every((p: { lead_id: string }) => p.lead_id === mundo.leadId)).toBe(true);
+    // Link rastreado (9638): a lista de um negócio traz as aberturas, zeradas aqui.
+    expect(res.body.data.every((p: { visualizacoes: number }) => p.visualizacoes === 0)).toBe(true);
 
     const semFiltro = await mundo.GET(`?lead_id=algum-outro-id-que-nao-existe`);
     expect(semFiltro.body.data).toEqual([]);

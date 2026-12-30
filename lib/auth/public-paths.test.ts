@@ -164,6 +164,20 @@ describe("isPublicPath", () => {
   });
 
   /**
+   * O link rastreado da proposta (migration 9638): o cliente abre `/p/prp_<token>` sem sessão. Só a
+   * forma exata do token passa; o resto de `/p/` continua exigindo sessão.
+   */
+  it("libera o link rastreado da proposta pela forma exata do token, e nada mais em /p/", () => {
+    const token = `prp_${"a".repeat(43)}`;
+    expect(isPublicPath(`/p/${token}`)).toBe(true);
+    expect(isPublicPath(`/p/${token}/x`)).toBe(false);
+    expect(isPublicPath(`/p/prp_${"a".repeat(42)}`)).toBe(false);
+    expect(isPublicPath(`/p/prp_${"a".repeat(44)}`)).toBe(false);
+    expect(isPublicPath("/p/qualquer")).toBe(false);
+    expect(isPublicPath("/p/")).toBe(false);
+  });
+
+  /**
    * A GET de eventos do chat no site (spec 36, F1): o visitante também não tem sessão. O token
    * vai no cabeçalho, e a autoridade mora na rota. Âncora `$`: nenhum sub-path nasce público.
    */
