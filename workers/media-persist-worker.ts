@@ -11,6 +11,7 @@
  * reprocessar).
  */
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
+import { tipoParaServir } from "@/lib/messaging/media/tipo-que-abre";
 import {
   CHANNEL_SESSION_REF_COLUMNS,
   DEFAULT_CHANNEL_PROVIDER,
@@ -238,7 +239,9 @@ export async function persistMessageMedia(row: EventRow): Promise<HandlerResult>
   const path = storagePathFor(msg.organization_id, msg.conversation_id, msg.id, media.mime);
   const { error: uploadErr } = await admin.storage
     .from("whatsapp-media")
-    .upload(path, media.buffer, { contentType: media.mime, upsert: true });
+    // HTML, SVG e XML entram como bytes: o Storage responde com o tipo do upload,
+    // no mesmo endereço do CRM. A linha guarda o tipo de verdade (`media_mime`).
+    .upload(path, media.buffer, { contentType: tipoParaServir(media.mime), upsert: true });
   if (uploadErr) {
     if (isLastAttempt) {
       logger.error("[media-persist] upload failed permanently", {

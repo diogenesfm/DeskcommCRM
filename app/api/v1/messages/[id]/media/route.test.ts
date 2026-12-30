@@ -348,3 +348,33 @@ describe("antivírus (docs/specs/antivirus-na-midia.md)", () => {
     expect(res.status).toBe(410);
   });
 });
+
+describe("arquivo que executa no navegador não abre no endereço do CRM", () => {
+  const PERIGOSOS = ["text/html", "TEXT/HTML; charset=utf-8", "image/svg+xml", "application/xhtml+xml", "text/xml"];
+
+  it.each(PERIGOSOS)("guardado como %s: o clique comum também baixa", async (mime) => {
+    MENSAGENS = [linha({ media_mime: mime, metadata: { media_filename: "exame.html" } })];
+    const res = await GET(new NextRequest(url()), PARAMS);
+    expect(res.status).toBe(302);
+    expect(ASSINATURAS[0]?.opcoes).toEqual({ download: "exame.html" });
+  });
+
+  it.each(PERIGOSOS)("ainda no canal como %s: baixa como bytes, sem o tipo do remetente", async (mime) => {
+    // A linha diz PDF e o canal devolve outra coisa: quem decide é o que vai na resposta.
+    MENSAGENS = [linha({ media_storage_path: null, media_url: "https://canal.test/x", media_mime: "application/pdf" })];
+    vi.mocked(getAdapter).mockReturnValue({
+      fetchInboundMedia: async () => ({ buffer: Buffer.from("conteudo-de-teste"), mime }),
+    } as never);
+    const res = await GET(new NextRequest(url()), PARAMS);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/octet-stream");
+    expect(res.headers.get("content-disposition")).toMatch(/^attachment;/);
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("PDF guardado continua abrindo na tela", async () => {
+    MENSAGENS = [linha({ media_mime: "application/pdf", metadata: { media_filename: "exame.pdf" } })];
+    await GET(new NextRequest(url()), PARAMS);
+    expect(ASSINATURAS[0]?.opcoes).toBeUndefined();
+  });
+});
