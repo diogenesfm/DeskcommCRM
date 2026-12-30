@@ -179,7 +179,7 @@ function FormularioDeAcesso({ channelId, inicial, onClose }: { channelId: string
           <div className="flex flex-col gap-1">
             <Label htmlFor={`integracoes-enviam-${channelId}`}>{t("Integrações podem enviar por esta conexão")}</Label>
             <p className="text-sm text-muted-foreground">
-              {t("Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome.")}
+              {t("Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome. Vale também com a IA em modo de teste.")}
             </p>
           </div>
           <Switch id={`integracoes-enviam-${channelId}`} checked={integracoesEnviam} disabled={busy} onCheckedChange={(v) => { setIntegracoesEnviam(v); setError(null); }} />

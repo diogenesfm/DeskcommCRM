@@ -209,6 +209,20 @@ export function atorDeIntegracao(actor: AtorQualquer): boolean {
   return actor.type === "ai_agent" && Boolean(actor.api_token_id);
 }
 
+/**
+ * O token que o admin liberou para enviar por esta conexão privada não responde
+ * pelo modo de teste do canal, que existe para segurar a IA e as regras.
+ *
+ * ⚠️ Só `api_token`, NUNCA `atorDeIntegracao`: o turno da IA também carrega
+ * `api_token_id` (o token efêmero do run). Liberar por ele soltaria o agente para
+ * quem está fora da lista. Chamar DEPOIS de `assertIntegracaoPodeEnviar`, que já
+ * recusou a conexão privada sem as duas chaves. Fora do privado a chave não
+ * existe, e o modo de teste segue valendo para o token.
+ */
+export function integracaoLiberadaDoModoDeTeste(actor: AtorQualquer, conexaoPrivada: boolean): boolean {
+  return conexaoPrivada && actor.type === "api_token";
+}
+
 export const ENVIO_DE_INTEGRACAO_FECHADO =
   "Esta conexão é privada e não aceita envio de integrações. O administrador libera em Conexões, Quem acessa esta conexão.";
 

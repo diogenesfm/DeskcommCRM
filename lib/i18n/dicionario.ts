@@ -24241,8 +24241,8 @@ export const DICIONARIO: Traducoes = {
   "Integrações podem enviar por esta conexão": {
     es: "Las integraciones pueden enviar por esta conexión",
   },
-  "Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome.": {
-    es: "Quien usa un token de API de esta empresa con permiso de escritura, como el conector de Claude, pasa a enviar mensajes por este número, en su nombre.",
+  "Quem usa um token de API desta empresa com permissão de escrita, como o conector do Claude, passa a enviar mensagens por este número, em seu nome. Vale também com a IA em modo de teste.": {
+    es: "Quien usa un token de API de esta empresa con permiso de escritura, como el conector de Claude, pasa a enviar mensajes por este número, en su nombre. Vale también con la IA en modo de prueba.",
   },
   "Esta conexão é privada e não aceita envio de integrações. O administrador libera em Conexões, Quem acessa esta conexão.": {
     es: "Esta conexión es privada y no acepta envíos de integraciones. El administrador lo permite en Conexiones, Quién accede a esta conexión.",
