@@ -13,8 +13,9 @@ import {
   cssDaCorSecundaria,
 } from "./ajustes";
 import { TEMPLATES, templatePorId } from "./catalogo";
-import { cssDoTemplate, escopoDaAmostra, escopoDoTemplate } from "./css";
+import { cssDaAparenciaDaOrganizacao, cssDoTemplate, escopoDaAmostra, escopoDoTemplate } from "./css";
 import { CHAVES_DE_FONTE, FONTES } from "./fontes";
+import { TEMPLATE_ELEMENTAL } from "./montagem";
 
 /**
  * A APARÊNCIA É SÓ ESTÉTICA — e cada teste aqui vigia uma promessa disso.
@@ -133,11 +134,11 @@ describe("cssDaCorSecundaria", () => {
   });
 });
 
-describe("catálogo — os 12 templates", () => {
-  it("são doze, com id único no formato de atributo", () => {
-    expect(TEMPLATES).toHaveLength(12);
+describe("catálogo — os 13 templates", () => {
+  it("são treze, com id único no formato de atributo", () => {
+    expect(TEMPLATES).toHaveLength(13);
     const ids = TEMPLATES.map((t) => t.id);
-    expect(new Set(ids).size).toBe(12);
+    expect(new Set(ids).size).toBe(13);
     for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]{1,31}$/);
   });
 
@@ -196,6 +197,51 @@ describe("app/app/aparencia.css — o consumidor", () => {
   });
 });
 
+describe("cor de ação exata", () => {
+  const tpl = TEMPLATES.find((t) => t.id === TEMPLATE_ELEMENTAL)!;
+  const exata = tpl.cores.claro.acaoExata!;
+
+  it("lê com AA: branco no botão, e a cor como texto no fundo, no cartão e no tom suave", () => {
+    for (const [a, b] of [
+      ["#ffffff", exata.cor], ["#ffffff", exata.passar],
+      [exata.cor, tpl.cores.claro.fundo], [exata.cor, tpl.cores.claro.superficie], [exata.cor, exata.suave],
+    ] as const) expect(razaoDeContraste(a, b), `${a} em ${b}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("vence a da rampa, mas não a cor da empresa", () => {
+    const doTemplate = cssDaAparenciaDaOrganizacao({ ...AJUSTES_PADRAO, template: tpl.id }, false)!;
+    const cores = [...doTemplate.matchAll(/--color-accent: (#[0-9a-f]{6});/g)].map((m) => m[1]);
+    expect(cores.at(-1)).toBe(exata.cor);
+    const comMarca = cssDaAparenciaDaOrganizacao({ ...AJUSTES_PADRAO, template: tpl.id }, true)!;
+    expect(comMarca).not.toContain("--color-accent:");
+    const outraCor = cssDaAparenciaDaOrganizacao({ ...AJUSTES_PADRAO, template: tpl.id }, true, "#0cb9e2")!;
+    expect(outraCor).toBe(comMarca);
+  });
+
+  it("empresa com a MESMA cor na Marca recebe a exata, só no claro", () => {
+    const css = cssDaAparenciaDaOrganizacao({ ...AJUSTES_PADRAO, template: tpl.id }, true, "#007AA3")!;
+    const blocos = css.split("}").filter((b) => b.includes("--color-accent:"));
+    expect(blocos).toHaveLength(1);
+    expect(blocos[0]).toContain(`--color-accent: ${exata.cor};`);
+    expect(blocos[0]!.trim()).toMatch(/^\[data-theme="light"\] body:has\(/);
+  });
+});
+
+describe("app/app/aparencia-elemental.css — o tema Elemental Clinic", () => {
+  const folha = readFileSync(join(process.cwd(), "app/app/aparencia-elemental.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+
+  it("tudo mora dentro do seletor do template: quem não escolheu não casa nada", () => {
+    expect(folha.startsWith(`body:has([data-marca-org][data-aparencia="${TEMPLATE_ELEMENTAL}"]) {`)).toBe(true);
+    let nivel = 0;
+    const fechamentos = [...folha].flatMap((c, i) => {
+      if (c === "{") nivel += 1;
+      if (c === "}") nivel -= 1;
+      return c === "}" && nivel === 0 ? [i] : [];
+    });
+    expect(fechamentos).toEqual([folha.length - 1]);
+  });
+});
+
 describe("cssDoTemplate — o CSS que pinta a organização", () => {
   it("sem template, nenhum CSS", () => {
     expect(cssDoTemplate(null, { escopo: escopoDoTemplate("aurora") })).toBeNull();
@@ -224,7 +270,7 @@ describe("cssDoTemplate — o CSS que pinta a organização", () => {
     for (const t of TEMPLATES) {
       const css = cssDoTemplate(t, { escopo: escopoDoTemplate(t.id) })!;
       const acentos = [...css.matchAll(/--color-accent: (#[0-9a-f]{6});/g)].map((m) => m[1]);
-      expect(acentos, t.id).toHaveLength(2);
+      expect(acentos, t.id).toHaveLength(t.cores.claro.acaoExata ? 3 : 2);
       expect(acentos, t.id).not.toContain(fabrica);
     }
   });

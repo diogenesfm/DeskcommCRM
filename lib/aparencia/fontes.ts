@@ -18,6 +18,7 @@ export const CHAVES_DE_FONTE = [
   "source-serif",
   "fraunces",
   "jetbrains-mono",
+  "onest",
 ] as const;
 
 export type ChaveDeFonte = (typeof CHAVES_DE_FONTE)[number];
@@ -37,6 +38,7 @@ export const FONTES: Readonly<Record<ChaveDeFonte, { readonly nome: string; read
     nome: "JetBrains Mono",
     pilha: "var(--fonte-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace",
   },
+  onest: { nome: "Onest", pilha: `var(--fonte-onest), ${SEM_SERIFA}` },
 };
 
 export function ehChaveDeFonte(valor: unknown): valor is ChaveDeFonte {
