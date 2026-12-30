@@ -14,6 +14,7 @@ import {
   rotuloDoDesfecho,
   rotuloDoMotivo,
 } from "@/components/inbox/MensagensAgendadas";
+import { ReenviarAgendada } from "@/components/inbox/ReenviarAgendada";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -281,6 +282,7 @@ export function PainelDeAgendadas() {
                   {detalhes.length ? <p className="text-xs text-muted-foreground wrap-anywhere">{detalhes.join(" · ")}</p> : null}
                 </div>
                 <div className="flex shrink-0 justify-end gap-1">
+                  {podeGerenciar ? <ReenviarAgendada agendamento={a} onReenviada={atualizar} /> : null}
                   <Button asChild size="icon" variant="ghost" title={t("Abrir conversa")}>
                     <Link href={`/app/inbox?id=${a.conversation_id}`} aria-label={`${t("Abrir conversa")}: ${cliente}`}>
                       <ChatCircle size={16} aria-hidden />

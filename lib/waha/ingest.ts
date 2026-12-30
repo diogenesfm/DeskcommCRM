@@ -63,6 +63,10 @@ import {
 } from "@/lib/escalacao/numero-interno-de-aviso";
 import { consumirRespostaDoSuporteNoWhatsApp } from "@/lib/escalacao/resposta-whatsapp-ao-caso";
 import { pularPausaDaProspeccaoSemResposta } from "@/lib/prospecting/pausa-antes-da-resposta";
+import {
+  ehSaudacaoAutomatica,
+  MOTIVO_PAUSA_PULADA_SAUDACAO_AUTOMATICA,
+} from "@/lib/escalacao/saudacao-automatica";
 import { tratarEventoDeEtiqueta } from "@/lib/channels/sincronizar/etiquetas-webhook";
 
 export type Admin = ReturnType<typeof createAdminClient>;
@@ -1919,6 +1923,17 @@ async function handleOutboundFromUserPhone(
         session.organization_id,
         conversationId,
       );
+      // A saudação que o aplicativo manda sozinho não é uma pessoa assumindo.
+      if (
+        !pausaPulada &&
+        (await ehSaudacaoAutomatica(admin, {
+          organizationId: session.organization_id,
+          channelSessionId: session.id,
+          body: bodyOf(p),
+        }))
+      ) {
+        pausaPulada = MOTIVO_PAUSA_PULADA_SAUDACAO_AUTOMATICA;
+      }
       if (!pausaPulada) {
         // #534: o aviso é o que impede a falha da pausa de virar um `false` mudo.
         await pausarIaPorAtendimentoManual(admin, {
@@ -1952,7 +1967,8 @@ async function handleOutboundFromUserPhone(
   // `#on`/`#off` aplicado não é resposta ao cliente (é revogado do chat). Falha
   // aqui não derruba a ingestão: a mensagem já está gravada e carimbada, e o
   // pior caso é a conversa continuar na Fila, que é o comportamento de antes.
-  if (!ehEco && !comandoAplicado) {
+  // A saudação automática também não é resposta: o cliente continua esperando.
+  if (!ehEco && !comandoAplicado && pausaPulada !== MOTIVO_PAUSA_PULADA_SAUDACAO_AUTOMATICA) {
     const { error: erroDoCarimbo } = await admin.rpc("fn_marcar_respondida_pelo_celular" as never, {
       p_conv: conversationId,
       p_at: instanteDaFala,

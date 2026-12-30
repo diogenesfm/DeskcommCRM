@@ -19,6 +19,7 @@ import { roleAtLeast } from "@/lib/auth/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
 import type { SendMessageInput } from "@/lib/schemas";
 import { caminhoNaConversa } from "@/lib/avisos-equipe/lote";
+import { ORIGEM_AGENDADA } from "@/lib/agendamento-mensagem/origem";
 
 export interface AgendamentoParaEnvio {
   id: string;
@@ -106,13 +107,19 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
       organization_id: ag.organization_id,
       ...(boundary ? { serviceBoundary: boundary } : {}),
       actor: { type: "webhook_source", id: chave },
+      ...(ag.created_by_user_id ? { agendadoPorPessoa: ag.created_by_user_id } : {}),
       // O id da mensagem é o da ocorrência: se a rodada cair depois do envio e
       // antes de gravar o desfecho, a próxima reencontra a MESMA linha em vez de
       // mandar de novo (o handler devolve a linha já enviada no 23505).
       internalMessageId: idDaMensagem,
       requestId: chave,
     };
-    const metadata = { source: "scheduled_message", scheduled_message_id: ag.id, idempotency_key: chave };
+    const metadata = {
+      source: ORIGEM_AGENDADA,
+      scheduled_message_id: ag.id,
+      idempotency_key: chave,
+      ...(ag.created_by_user_id ? { scheduled_by_user_id: ag.created_by_user_id } : {}),
+    };
     let input: SendMessageInput;
     if (ag.midia_path && ag.midia_tipo) {
       const naConversa = await copiarMidiaParaConversa(admin, ag, conversationId, idDaMensagem);

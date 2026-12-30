@@ -14,6 +14,7 @@ import {
 import { PaperPlaneTilt } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
+import { quebraDeLista } from "@/components/inbox/composer/BarraDeFormatacao";
 import { AttachmentPreviewDialog, type AttachmentPreviewHandle } from "@/components/inbox/composer/AttachmentPreviewDialog";
 import { ChavePixDialog } from "@/components/inbox/composer/ChavePixDialog";
 import { ContactPickerDialog } from "@/components/inbox/composer/ContactPickerDialog";
@@ -1129,10 +1130,23 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       // servidor não sabe o ponteiro, e ler no render faria as duas pontas
       // desenharem coisas diferentes.
       const forcaEnvio = e.ctrlKey || e.metaKey;
-      if (!forcaEnvio && window.matchMedia?.("(pointer: coarse)").matches) return;
+      if (!forcaEnvio && window.matchMedia?.("(pointer: coarse)").matches) {
+        quebraDeLista(e, text, escreverDaLista);
+        return;
+      }
       e.preventDefault();
       handleSubmit();
+      return;
     }
+    // Shift+Enter dentro de "1. " ou "- " abre o próximo item, como no WhatsApp.
+    if (!menuOpen) quebraDeLista(e, text, escreverDaLista);
+  }
+
+  /** O item novo desloca o que está à direita: as menções andam junto (#2463). */
+  function escreverDaLista(proximo: string) {
+    setText(proximo);
+    setMencoes((atual) => podarMencoesDaEdicao(text, proximo, atual));
+    requestAnimationFrame(autoresize);
   }
 
   const mostrarEnviar = Boolean(text.trim()) || mode === "note" || recusaNotaDeVoz;

@@ -43,6 +43,7 @@ import { ContactCard } from "@/components/inbox/media/ContactCard";
 import { LocationCard } from "@/components/inbox/media/LocationCard";
 import { localizacaoDaMensagem } from "@/lib/messaging/localizacao";
 import { lerBotoesDoModelo } from "@/lib/messaging/botoes-do-modelo";
+import { origemAgendada } from "@/lib/agendamento-mensagem/origem";
 import { reenvioDaMensagem } from "@/lib/messaging/reenvio";
 import { ApiError } from "@/lib/api/types";
 import { resolveSharedContact } from "@/lib/messaging/contact-card";
@@ -1059,7 +1060,7 @@ export function MessageBubble({
             {reenvio !== "nenhum" && (
               <Button size="sm" variant="secondary" disabled={ocupado}
                 onClick={() => (reenvio === "confirmar" ? setConfirmandoReenvio(true) : void reenviar(false))}>
-                {t("Tentar de novo")}
+                {origemAgendada(message) ? t("Reenviar agora") : t("Tentar de novo")}
               </Button>
             )}
           </div>

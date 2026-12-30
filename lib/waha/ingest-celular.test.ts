@@ -12,7 +12,14 @@ vi.mock("@/lib/escalacao/atendimento-manual", async (importOriginal) => {
   return { ...real, pausarIaPorAtendimentoManual: vi.fn(async () => true) };
 });
 
+// A régua da saudação automática tem teste próprio; aqui se mede o que a ingestão faz com ela.
+vi.mock("@/lib/escalacao/saudacao-automatica", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/escalacao/saudacao-automatica")>()),
+  ehSaudacaoAutomatica: vi.fn(async () => false),
+}));
+
 import { audit } from "@/lib/audit";
+import { ehSaudacaoAutomatica } from "@/lib/escalacao/saudacao-automatica";
 import { pausarIaPorAtendimentoManual } from "@/lib/escalacao/atendimento-manual";
 import { dispatchWahaEvent, parseChatId, type WahaEnvelope, type WahaPayload } from "@/lib/waha/ingest";
 
@@ -631,5 +638,34 @@ describe("#5179 — pausa da IA na prospecção antes da primeira resposta", () 
 
     expect(pausa, "conversa de atendimento comum foi tratada como prospecção").toHaveBeenCalledTimes(1);
     expect(await eventoSentido()).not.toHaveProperty("pausa_pulada");
+  });
+});
+
+describe("saudação automática do WhatsApp Business", () => {
+  beforeEach(() => {
+    pausa.mockClear();
+    vi.mocked(audit).mockClear();
+  });
+
+  it("grava a mensagem, mas não cala a IA nem dá a conversa por respondida", async () => {
+    vi.mocked(ehSaudacaoAutomatica).mockResolvedValueOnce(true);
+    const { admin, messages, rpcs } = bancoDeMentira();
+
+    await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
+
+    expect(messages).toHaveLength(1);
+    expect(pausa).not.toHaveBeenCalled();
+    expect(rpcs.some((c) => c.fn === "fn_marcar_respondida_pelo_celular")).toBe(false);
+    const enviado = vi.mocked(audit).mock.calls.find(([e]) => (e as { action?: string }).action === "message.sent");
+    expect(enviado![0]).toMatchObject({ metadata: { pausa_pulada: "saudacao_automatica_do_whatsapp" } });
+  });
+
+  it("controle: a fala de uma pessoa pelo celular continua calando a IA", async () => {
+    const { admin, rpcs } = bancoDeMentira();
+
+    await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
+
+    expect(pausa).toHaveBeenCalledTimes(1);
+    expect(rpcs.some((c) => c.fn === "fn_marcar_respondida_pelo_celular")).toBe(true);
   });
 });

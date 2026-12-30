@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { get, patch, remover, niveis } = vi.hoisted(() => ({
+const { get, post, patch, remover, niveis } = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ data: { status: "sent" } })),
   patch: vi.fn(async (..._a: unknown[]) => ({})),
   remover: vi.fn(async (..._a: unknown[]) => ({})),
   niveis: new Map<string, boolean>(),
@@ -16,8 +17,9 @@ vi.mock("@/hooks/auth/usePermissao", () => ({
   usePodeGerenciar: (id: string) => niveis.get(id) ?? true,
   usePermissao: () => "gerenciar",
 }));
-vi.mock("@/lib/api/client", () => ({ apiClient: { get, post: vi.fn(), patch, delete: remover } }));
+vi.mock("@/lib/api/client", () => ({ apiClient: { get, post, patch, delete: remover } }));
 
+import { ApiError } from "@/lib/api/types";
 import { buscaDosFiltros, PainelDeAgendadas } from "./PainelDeAgendadas";
 
 const LINHA = {
@@ -84,6 +86,27 @@ describe("PainelDeAgendadas", () => {
     expect(within(item).getByRole("link").getAttribute("href")).toBe("/app/inbox?id=conv-1");
   });
 
+  it("⭐ a que falhou tem \"Reenviar agora\"; a pendente e a cancelada por alguém, não", async () => {
+    linhas = [
+      { ...LINHA, id: "ag-falhou", status: "falhou", motivo: "envio_recusado" },
+      LINHA,
+      { ...LINHA, id: "ag-canc", status: "cancelada", motivo: "cancelada_pelo_atendente" },
+    ];
+    abrir();
+    const botao = await screen.findByRole("button", { name: "Reenviar agora" });
+    fireEvent.click(botao);
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/api/v1/mensagens-agendadas/ag-falhou/reenviar", {}));
+  });
+
+  it("quando a mensagem pode já ter chegado, pergunta antes de reenviar", async () => {
+    linhas = [{ ...LINHA, status: "falhou", motivo: "envio_recusado" }];
+    post.mockRejectedValueOnce(new ApiError(409, "confirmacao_necessaria", undefined, "r", "x"));
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reenviar agora" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enviar de novo" }));
+    await waitFor(() => expect(post).toHaveBeenLastCalledWith("/api/v1/mensagens-agendadas/ag-1/reenviar", { confirmado: true }));
+  });
+
   it("os filtros vão para o servidor", async () => {
     abrir();
     await screen.findByRole("option", { name: "Filipi" });
@@ -132,7 +155,7 @@ describe("PainelDeAgendadas", () => {
     abrir();
     const item = await screen.findByRole("listitem");
     expect(item.textContent).toContain("Falhou");
-    expect(within(item).queryByRole("button")).toBeNull();
+    expect(within(item).getAllByRole("button").map((b) => b.textContent)).toEqual(["Reenviar agora"]);
   });
 
   it("sem linha com filtro, oferece limpar", async () => {

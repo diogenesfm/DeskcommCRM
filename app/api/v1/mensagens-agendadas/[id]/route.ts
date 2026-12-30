@@ -12,6 +12,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { audit } from "@/lib/audit";
+import { recusaParaAgendar } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { ok, fail } from "@/lib/api/wrappers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,17 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   if (visivel === "erro") return fail("internal_error", "Erro ao ler o agendamento.", 500, { requestId });
   if (!visivel) return fail("not_found", "Agendamento não encontrado, já terminado ou saindo agora.", 404, { requestId });
 
+  // Trocar o texto é escrever ao cliente: pede a mesma permissão do envio.
+  const sessao = await createClient();
+  const { data: doCanal } = await sessao
+    .from("mensagens_agendadas")
+    .select("channel_session_id")
+    .eq("id", id)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  const recusa = await recusaParaAgendar(sessao, orgId, auth.user.id, doCanal?.channel_session_id);
+  if (recusa) return fail(recusa.codigo, recusa.mensagem, recusa.status, { requestId });
+
   const { data, error } = await createAdminClient()
     .from("mensagens_agendadas")
     .update({
@@ -109,6 +121,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
             midia_tamanho: v.midia?.tamanho ?? null,
           }
         : {}),
+      // Quem escreveu por último responde pelo envio: a autoria e a conferência de
+      // acesso na hora de enviar seguem essa pessoa, não quem criou.
+      created_by_user_id: auth.user.id,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

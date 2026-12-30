@@ -46,6 +46,13 @@ describe("envio do agendamento", () => {
     expect((ctx as { serviceBoundary?: unknown }).serviceBoundary).toBeUndefined();
   });
 
+  it("leva quem agendou: o modo de teste do canal e o reenvio dependem disso", async () => {
+    await encaminharAgendamento({} as SupabaseClient, ag);
+    const [, ctx, input] = vi.mocked(sendMessageHandler).mock.calls[0]!;
+    expect(ctx.agendadoPorPessoa).toBe("user-1");
+    expect(input.metadata).toMatchObject({ source: "scheduled_message", scheduled_by_user_id: "user-1" });
+  });
+
   it("individual segue como sempre: atendimento aberto pelo contato", async () => {
     await encaminharAgendamento({} as SupabaseClient, ag);
     expect(beginServiceAtOrigin).toHaveBeenCalledOnce();
