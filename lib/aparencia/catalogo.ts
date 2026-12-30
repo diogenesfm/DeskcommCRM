@@ -706,7 +706,7 @@ export const TEMPLATES: readonly Template[] = [
     nome: "Elemental Clinic",
     categoria: "Sistema da clínica",
     descricao:
-      "A mesma cara do Elemental Clinic: topo e menu brancos, um grupo do menu aberto por vez, azul petróleo nas ações e cartões de borda fina.",
+      "A mesma cara do Elemental Clinic: topo e menu brancos, grupos do menu com ícone, azul petróleo nas ações e cartões de borda fina.",
     fonteTexto: "onest",
     fonteTitulo: "onest",
     forma: {
