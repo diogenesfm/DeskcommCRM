@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowRight, BookOpen, CaretDoubleLeft, CaretDoubleRight, CaretDown, Gear } from "@/lib/ui/icons";
+import { ArrowRight, BookOpen, CaretDoubleLeft, CaretDoubleRight, CaretDown, ChartBar, ChatsCircle, Gear, Plugs, PuzzlePiece, Robot, Users } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import { useMontagemElemental } from "@/hooks/aparencia/useTemplateDaCasca";
 import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
@@ -16,6 +17,7 @@ import { LogotipoDoProduto, SimboloDoProduto } from "@/components/branding/Marca
 import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { GRUPO_NO_RODAPE, sidebarGroups } from "@/lib/navigation/registry";
+import type { NavGroupId } from "@/lib/navigation/catalogo";
 import {
   CLASSE_DO_ITEM_ATIVO,
   classeDoGrupo,
@@ -25,10 +27,42 @@ import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 
 const CHAVE_GRUPOS_FECHADOS = "sidebar-grupos-fechados";
 
+/** Na montagem do Elemental Clinic cada grupo é um módulo, e módulo tem ícone. */
+const ICONE_DO_MODULO: Partial<Record<NavGroupId, typeof Users>> = {
+  atendimento: ChatsCircle,
+  crm: Users,
+  ia: Robot,
+  canais: Plugs,
+  analise: ChartBar,
+};
+
 interface SidebarContentProps {
   collapsed: boolean;
   showCollapseControl?: boolean;
   onNavigate?: () => void;
+}
+
+/** Item dentro de um módulo aberto, nas medidas do Elemental Clinic. */
+const CLASSE_DO_SUBITEM = "gap-2 px-2 py-1.5 text-[13px] leading-5";
+
+/** O que um destino avisa no menu: saúde da conexão e contadores. */
+function SinaisDoItem({
+  item,
+  collapsed,
+}: {
+  item: ReturnType<typeof sidebarGroups>[number]["items"][number];
+  collapsed: boolean;
+}) {
+  return (
+    <>
+      {item.healthDot && (
+        <ConnectionHealthDot className={cn(collapsed ? "absolute top-1.5 right-1.5" : "ml-auto")} />
+      )}
+      {item.contador === "casos" && <ContadorDeCasos compacto={collapsed} />}
+      {item.contador === "fila" && <ContadorDaFila compacto={collapsed} />}
+      {item.contador === "tarefas" && <ContadorDeTarefas compacto={collapsed} />}
+    </>
+  );
 }
 
 /**
@@ -114,6 +148,21 @@ export function SidebarContent({
       return next;
     });
   }
+
+  /**
+   * MONTAGEM DO ELEMENTAL CLINIC (tema `elemental-clinic`): um grupo aberto por
+   * vez, o da tela atual. Clicar em outro mostra os itens dele sem sair da tela;
+   * a escolha vale só enquanto a tela não muda, e por isso guarda o caminho em
+   * vez de precisar de um efeito para limpá-la.
+   */
+  const elemental = useMontagemElemental();
+  const [escolha, setEscolha] = useState<{ caminho: string; id: string | null } | null>(null);
+  const dentroDe = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const grupoDaTela =
+    grupos.find((g) => g.items.some((i) => dentroDe(i.href)))?.group.id ??
+    grupos.find((g) => g.group.hub && dentroDe(g.group.hub.href))?.group.id ??
+    null;
+  const moduloAberto = escolha?.caminho === pathname ? escolha.id : grupoDaTela;
 
   const brand = useMarcaDaInstalacao();
   /**
@@ -235,6 +284,7 @@ export function SidebarContent({
           <span
             className={cn(
               "min-w-0 truncate font-semibold tracking-tight",
+              elemental && "text-[15px]",
               collapsed && "sr-only",
             )}
             title={nome}
@@ -243,7 +293,14 @@ export function SidebarContent({
           </span>
         )}
         {collapsed && !marcaDoProduto && (
-          <span aria-hidden className="text-lg font-bold text-primary">
+          <span
+            aria-hidden
+            className={
+              elemental
+                ? "grid size-7 place-items-center rounded-lg bg-primary text-[13px] font-bold text-primary-foreground"
+                : "text-lg font-bold text-primary"
+            }
+          >
             {/* Spread e não `[0]`: nome começando com emoji ou acento composto
                 quebraria no meio do code point. Mesma regra de `resolveBranding`
                 — a inicial precisa acompanhar o nome que a barra mostra, senão
@@ -253,7 +310,7 @@ export function SidebarContent({
         )}
         {/* Issue #2722 — o controle de recolher mora no ALTO, como no
             mercado: na linha da logo, à direita, quando a barra está aberta. */}
-        {showCollapseControl && !collapsed && (
+        {showCollapseControl && !collapsed && !elemental && (
           // `shrink-0`: sem isso o botão é o primeiro a ser espremido quando a
           // marca é larga — e ele é o controle, não sobra.
           <div className="ml-auto shrink-0 pl-2">
@@ -268,7 +325,7 @@ export function SidebarContent({
       </div>
       {/* Issue #2722 — no trilho recolhido (64px) não cabe controle ao lado
           do símbolo: ele vira uma faixa imediatamente abaixo da marca. */}
-      {showCollapseControl && collapsed && (
+      {showCollapseControl && collapsed && !elemental && (
         <div className="border-b px-2 py-1">
           <BotaoDeRecolher
             collapsed
@@ -332,21 +389,25 @@ export function SidebarContent({
         e nenhum destino novo apareceu aqui.
       */}
       <nav
-        className="flex-1 space-y-2 overflow-y-auto px-2 py-1"
+        className={cn(
+          "flex-1 overflow-y-auto",
+          elemental && !collapsed ? "space-y-0.5 px-2.5 py-3" : "space-y-2 px-2 py-1",
+        )}
         aria-label={t("Navegação principal")}
       >
         {grupos.map(({ group, items }) => {
           const tituloId = `nav-grupo-${group.id}`;
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
-          const aberto = collapsed || !gruposFechados.has(group.id);
+          const aberto = collapsed || (elemental ? moduloAberto === group.id : !gruposFechados.has(group.id));
+          const IconeDoModulo = ICONE_DO_MODULO[group.id] ?? PuzzlePiece;
           return (
             // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
             // público: é por elas que o CSS personalizado de /admin/marca, que só
             // aceita seletor de classe, dá cor ao menu inteiro ou a uma seção dele
             // (#4463). Renomear quebra a folha de quem já instalou; documentado em
             // docs/white-label.md.
-            <div key={group.id} className={cn("space-y-1 nav-grupo", classeDoGrupo(group.id))}>
+            <div key={group.id} className={cn("space-y-1 nav-grupo", elemental && "space-y-0.5", classeDoGrupo(group.id))}>
               {/* Colapsado, o sidebar tem 64px: seis rótulos ali seriam ilegíveis.
                   Vira um filete separador, que preserva o agrupamento sem texto. */}
               {collapsed ? (
@@ -355,12 +416,33 @@ export function SidebarContent({
                 <h2 id={tituloId}>
                   <button
                     type="button"
-                    onClick={() => toggleGrupo(group.id)}
+                    onClick={() =>
+                      elemental
+                        ? setEscolha({ caminho: pathname, id: aberto ? null : group.id })
+                        : toggleGrupo(group.id)
+                    }
                     aria-expanded={aberto}
-                    className="flex w-full items-center justify-between rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+                    data-casca-modulo={elemental ? (aberto ? "aberto" : "fechado") : undefined}
+                    className={
+                      elemental
+                        ? cn(
+                            "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors",
+                            aberto ? "font-semibold" : "font-normal",
+                          )
+                        : "flex w-full items-center justify-between rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+                    }
                   >
-                    {t(group.label)}
-                    <CaretDown
+                    {elemental && <IconeDoModulo size={18} className="shrink-0" aria-hidden />}
+                    {elemental ? <span className="truncate">{t(group.label)}</span> : t(group.label)}
+                    {/* Fechado, o módulo mostra o que os itens dele mostrariam. */}
+                    {elemental && !aberto && (
+                      <span className="ml-auto flex shrink-0 items-center gap-1">
+                        {items.map((item) => (
+                          <SinaisDoItem key={item.href} item={item} collapsed={false} />
+                        ))}
+                      </span>
+                    )}
+                    {!elemental && <CaretDown
                       size={12}
                       weight="bold"
                       className={cn(
@@ -368,7 +450,7 @@ export function SidebarContent({
                         !aberto && "-rotate-90",
                       )}
                       aria-hidden
-                    />
+                    />}
                   </button>
                 </h2>
               )}
@@ -376,7 +458,10 @@ export function SidebarContent({
                 <ul
                   aria-labelledby={collapsed ? undefined : tituloId}
                   aria-label={collapsed ? t(group.label) : undefined}
-                  className="space-y-1"
+                  className={cn(
+                    "space-y-1",
+                    elemental && !collapsed && "mb-2 ml-[19px] space-y-0.5 border-l pl-2.5",
+                  )}
                 >
                   {items.map((item) => {
                     const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -399,24 +484,22 @@ export function SidebarContent({
                             // atributo e sem `:not()` (#4463).
                             isActive && CLASSE_DO_ITEM_ATIVO,
                             "relative flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
+                            elemental && !collapsed && CLASSE_DO_SUBITEM,
+                            elemental && isActive && "font-medium",
                             isActive
                               ? "bg-accent text-accent-foreground"
                               : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                             collapsed && "justify-center px-2",
                           )}
                         >
-                          <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden />
+                          <Icon
+                            size={elemental && !collapsed ? 15 : 18}
+                            weight={isActive && !elemental ? "fill" : "regular"}
+                            className={elemental ? "shrink-0" : undefined}
+                            aria-hidden
+                          />
                           {!collapsed && <span className="truncate">{t(item.label)}</span>}
-                          {item.healthDot && (
-                            <ConnectionHealthDot
-                              className={cn(collapsed ? "absolute top-1.5 right-1.5" : "ml-auto")}
-                            />
-                          )}
-                          {item.contador === "casos" && <ContadorDeCasos compacto={collapsed} />}
-                          {item.contador === "fila" && <ContadorDaFila compacto={collapsed} />}
-                          {item.contador === "tarefas" && (
-                            <ContadorDeTarefas compacto={collapsed} />
-                          )}
+                          <SinaisDoItem item={item} collapsed={collapsed} />
                         </Link>
                       </li>
                     );
@@ -437,13 +520,14 @@ export function SidebarContent({
                           classeDoItem(group.hub.href),
                           pathname === group.hub.href && CLASSE_DO_ITEM_ATIVO,
                           "flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
+                          elemental && !collapsed && CLASSE_DO_SUBITEM,
                           pathname === group.hub.href
                             ? "bg-accent text-accent-foreground"
                             : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                           collapsed && "justify-center px-2",
                         )}
                       >
-                        <ArrowRight size={18} aria-hidden />
+                        <ArrowRight size={elemental && !collapsed ? 15 : 18} className={elemental ? "shrink-0" : undefined} aria-hidden />
                         {!collapsed && <span className="truncate">{t(group.hub.label)}</span>}
                       </Link>
                     </li>
@@ -503,6 +587,17 @@ export function SidebarContent({
         )}
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
       </div>
+      {/* No Elemental Clinic o controle de recolher fica no pé do menu, com rótulo. */}
+      {showCollapseControl && elemental && (
+        <div className="border-t px-2 py-1">
+          <BotaoDeRecolher
+            collapsed={collapsed}
+            isPending={isPending}
+            noPe
+            onClick={() => startTransition(() => toggleSidebar(collapsed))}
+          />
+        </div>
+      )}
     </>
   );
 }
@@ -519,6 +614,7 @@ function BotaoDeRecolher({
   isPending,
   onClick,
   soIcone = false,
+  noPe = false,
 }: {
   collapsed: boolean;
   isPending: boolean;
@@ -532,6 +628,8 @@ function BotaoDeRecolher({
    * e o `title` cobre o hover para quem só enxerga o desenho.
    */
   soIcone?: boolean;
+  /** No pé do menu (montagem do Elemental Clinic) o rótulo é "Recolher menu". */
+  noPe?: boolean;
 }) {
   const t = useT();
   // Um rótulo só para `aria-label` e `title`: os dois nomeiam a MESMA ação.
@@ -553,12 +651,13 @@ function BotaoDeRecolher({
       ) : (
         <CaretDoubleLeft size={14} aria-hidden />
       )}
-      {!collapsed && !soIcone && <span>{t("Recolher")}</span>}
+      {!collapsed && !soIcone && <span>{noPe ? t("Recolher menu") : t("Recolher")}</span>}
     </button>
   );
 }
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
+  const elemental = useMontagemElemental();
   return (
     <aside
       // Ganchos da tela Aparência (`app/app/aparencia.css`): sem template
@@ -602,7 +701,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         // número, mas vindo de `--duration-base`. A Lei de movimento fecha a
         // tabela de durações, e número solto é o que a faz apodrecer.
         "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col border-r bg-card transition-[width] duration-base",
-        collapsed ? "w-16" : "w-60",
+        collapsed ? (elemental ? "w-[60px]" : "w-16") : "w-60",
       )}
     >
       {/*

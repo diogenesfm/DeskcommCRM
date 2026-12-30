@@ -7,7 +7,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     return (
       <input
         type={type}
-        className={cn(
+        data-ui="campo" className={cn(
           // `min-h-11 lg:min-h-0` — 44px de altura onde o dedo aciona.
           //
           // `h-10` são 40px, quatro abaixo do piso. Medido em 360px: 74 campos

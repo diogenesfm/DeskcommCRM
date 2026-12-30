@@ -1,5 +1,8 @@
 "use client";
 import { useTransition } from "react";
+import { useMontagemElemental } from "@/hooks/aparencia/useTemplateDaCasca";
+import { cn } from "@/lib/utils";
+import { rotuloDoPapel } from "@/lib/auth/types";
 import { useUser, useAuth } from "@/hooks/auth/AuthProvider";
 import {
   DropdownMenu,
@@ -23,7 +26,9 @@ import { useFotoDoPerfil } from "@/components/perfil/useFotoDoPerfil";
 export function UserMenu() {
   const t = useT();
   const user = useUser();
-  const { signOut } = useAuth();
+  const { signOut, activeOrg } = useAuth();
+  // Como no Elemental Clinic: nome e papel ao lado da foto, e Sair à vista.
+  const elemental = useMontagemElemental();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const foto = useFotoDoPerfil();
@@ -50,11 +55,19 @@ export function UserMenu() {
       <ThemeToggle className="max-[359px]:hidden" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${iniciaisDoUsuario(user.full_name, user.email)}`}>
+          <Button variant="ghost" size="icon" className={cn("rounded-full", elemental && "xl:h-auto xl:w-auto xl:gap-2.5 xl:rounded-lg xl:py-1 xl:pr-2 xl:pl-1")} aria-label={`${t("Menu do usuário")}: ${iniciaisDoUsuario(user.full_name, user.email)}`}>
             <Avatar className="h-8 w-8">
               {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
               <AvatarFallback>{iniciaisDoUsuario(user.full_name, user.email)}</AvatarFallback>
             </Avatar>
+            {elemental && (
+              <span className="hidden text-left leading-tight xl:block">
+                <span className="block max-w-40 truncate text-sm font-medium">{user.full_name ?? user.email}</span>
+                {activeOrg?.role && (
+                  <span className="block text-xs font-normal text-muted-foreground">{t(rotuloDoPapel(activeOrg.role))}</span>
+                )}
+              </span>
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[220px]">
@@ -157,6 +170,19 @@ export function UserMenu() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {elemental && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden text-muted-foreground lg:inline-flex"
+          aria-label={t("Sair")}
+          title={t("Sair")}
+          disabled={isPending}
+          onClick={() => startTransition(async () => { await signOut(); })}
+        >
+          <SignOut size={18} aria-hidden />
+        </Button>
+      )}
       <input {...foto.propsDaEntrada} />
     </div>
   );

@@ -18,6 +18,8 @@ import { EstiloDaMarcaDaOrganizacao } from "./_components/EstiloDaMarcaDaOrganiz
 import { EstiloDoTemaDaExtensao } from "./_components/EstiloDoTemaDaExtensao";
 import { EstiloDaAparencia } from "./_components/EstiloDaAparencia";
 import "./aparencia.css";
+import "./aparencia-elemental.css";
+import { ProvedorDoTemplateDaCasca } from "@/hooks/aparencia/useTemplateDaCasca";
 import { MfaEnrollGate } from "@/components/auth/MfaEnrollGate";
 import { cssDaMarca, ESCOPO_DA_ORGANIZACAO } from "@/lib/branding/css";
 import { cssDaExtensaoDeTema, linhaBrutaDeTema, temaAplicavel } from "@/lib/extensions/tema";
@@ -308,7 +310,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
     // A cor que a empresa definiu na tela Marca vence a cor de ação do template.
     aparencia = aparenciaDeSettings(orgRow?.settings);
-    cssDaAparencia = cssDaAparenciaDaOrganizacao(aparencia, marca.origens.cor === "organizacao");
+    cssDaAparencia = cssDaAparenciaDaOrganizacao(
+      aparencia,
+      marca.origens.cor === "organizacao",
+      marca.cor?.semente ?? null,
+    );
 
     cssDoTemaDaExtensao = await temaDaExtensao;
 
@@ -380,6 +386,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </VoiceCallProvider>
     </ProvedorDaOcupacaoDoRodape>
   );
+  // O menu e o topo leem daqui se a casca é montada como a do Elemental Clinic.
+  const casca = (
+    <ProvedorDoTemplateDaCasca template={aparencia.template}>{shell}</ProvedorDoTemplateDaCasca>
+  );
 
   return (
     // O idioma envolve a árvore inteira e recebe o código PRONTO — ele não
@@ -433,9 +443,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           // Gate always mounted for MFA-required roles; it latches the blocking
           // decision client-side so the enroll Server Action's revalidation
           // can't tear down the recovery-codes screen mid-flow.
-          <MfaEnrollGate enrolled={enrolled}>{shell}</MfaEnrollGate>
+          <MfaEnrollGate enrolled={enrolled}>{casca}</MfaEnrollGate>
         ) : (
-          shell
+          casca
         )}
       </div>
       </ProvedorDeCoresDasEtiquetas>
