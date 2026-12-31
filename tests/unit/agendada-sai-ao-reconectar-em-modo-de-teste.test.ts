@@ -10,7 +10,7 @@ import { createLogger } from "@/lib/agent-engine/obs/logger";
 
 afterEach(() => vi.restoreAllMocks());
 
-async function rodar(sent_via: string, message_metadata: Record<string, unknown>) {
+async function rodar(sent_via: string, message_metadata: Record<string, unknown>, integracao_liberada = false) {
   const envio = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async () => Response.json({ id: { id: "3EB0AGENDADA" } }));
@@ -37,6 +37,7 @@ async function rodar(sent_via: string, message_metadata: Record<string, unknown>
               metadata: { ai_gate: "allowlist", ai_gate_mode: "pre_go_live", ai_test_phone_numbers: [] },
               phone_number: "+5531999998888", operante: true, conversation_status: "open", message_metadata,
               ...(/m\.sent_via/.test(sql) ? { sent_via } : {}),
+              ...(/s\.is_private and s\.integracoes_leem and s\.integracoes_enviam/.test(sql) ? { integracao_liberada } : {}),
             },
           ],
         };
@@ -58,6 +59,15 @@ const AGENDADA = { source: "scheduled_message", scheduled_message_id: "ag-1" };
 describe("fila ao reconectar, com o canal em modo de teste", () => {
   it("⭐ a agendada por uma pessoa sai", async () => {
     expect(await rodar("automation", AGENDADA)).toEqual({ saiu: true, bloqueada: false });
+  });
+
+  it.each([
+    ["⭐ a da integração sai pela conexão privada que o admin liberou", "system", true, true],
+    ["a da integração, sem a chave, continua bloqueada", "system", false, false],
+    ["a da IA continua bloqueada mesmo com a chave ligada", "ai", true, false],
+    ["a da regra continua bloqueada mesmo com a chave ligada", "automation", true, false],
+  ])("%s", async (_nome, via, liberada, sai) => {
+    expect(await rodar(via, {}, liberada)).toEqual({ saiu: sai, bloqueada: !sai });
   });
 
   it.each([

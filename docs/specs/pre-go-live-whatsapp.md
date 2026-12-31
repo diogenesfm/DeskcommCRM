@@ -65,7 +65,8 @@ turnos, runtime legado, handoff e follow-up. A automação `send_ai_message`
 checa antes do modelo; o sweep de silêncio usa a mesma regra. O sink
 `sendMessageHandler` relê antes de enviar mensagens não humanas: se o
 operador fechou o canal durante a geração, registra falha `pre_go_live`,
-sem envio nem opt-out. O redrive de mensagens pendentes em `session-reconciler.ts`
+sem envio nem opt-out. Não passam por essa releitura o envio de uma pessoa, o que ela
+agendou e o token de API numa conexão privada com `integracoes_enviam` ligada. O redrive de mensagens pendentes em `session-reconciler.ts`
 também relê a lista antes de cada reenvio direto ao WAHA. Falha de leitura não envia.
 Uma requisição já entregue ao provedor não pode ser recolhida por este modo.
 O Inbox pergunta o mesmo em SQL: `fn_automatico_da_conversa` (o comando da

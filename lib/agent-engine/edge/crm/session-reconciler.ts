@@ -755,8 +755,10 @@ export async function redriveQueued(
         conversation_status?: string | null;
         message_metadata?: unknown;
         sent_via?: string | null;
+        integracao_liberada?: boolean;
       }>(
-        `select s.metadata, c.phone_number, public.fn_org_operante(m.organization_id) as operante,
+        `select s.metadata, c.phone_number,
+                (s.is_private and s.integracoes_leem and s.integracoes_enviam) as integracao_liberada, public.fn_org_operante(m.organization_id) as operante,
                 v.status as conversation_status, m.metadata as message_metadata, m.sent_via
          from messages m
          join channel_sessions s on s.id = m.channel_session_id and s.organization_id = m.organization_id
@@ -815,7 +817,13 @@ export async function redriveQueued(
       // O que uma PESSOA agendou não responde pelo modo de teste da IA — a mesma
       // régua do `messages/_handler`.
       const agendada = origemAgendada({ sent_via: atual.sent_via, metadata: atual.message_metadata }) !== null;
-      if (!agendada && preGoLiveAtivo(atual.metadata) && !numeroPodeTestar(atual.phone_number ?? '', lerNumerosDeTeste(atual.metadata))) {
+      // Nem o que uma INTEGRAÇÃO mandou pela conexão privada que o admin liberou.
+      // O aviso institucional também grava `system`, com qualquer emissor: fica fora.
+      const deIntegracaoLiberada =
+        atual.integracao_liberada === true &&
+        atual.sent_via === 'system' &&
+        !ehMensagemInstitucional(atual.message_metadata);
+      if (!agendada && !deIntegracaoLiberada && preGoLiveAtivo(atual.metadata) && !numeroPodeTestar(atual.phone_number ?? '', lerNumerosDeTeste(atual.metadata))) {
         await pool.query(
           `update messages set status = 'failed', error_code = 'pre_go_live',
              error_message = 'Envio automático bloqueado pelo modo de teste do canal.'

@@ -226,4 +226,37 @@ describe("a conexão PRIVADA da própria organização (migrations 9640 e 9654)"
     expect(msg.id).toBeTruthy();
     expect(await mensagensDa(CONVERSA_A)).toBe(antes + 1);
   });
+
+  describe("com o canal em modo de teste e ninguém na lista", () => {
+    const modo = (metadata: object, privada: boolean) =>
+      pool.query(
+        "update channel_sessions set metadata = $2, is_private = $3, integracoes_leem = $3, integracoes_enviam = $3 where id = $1",
+        [SESSAO_A, metadata, privada],
+      );
+    const EM_TESTE = { ai_gate: "allowlist", ai_gate_mode: "pre_go_live", ai_test_phone_numbers: [] };
+    const como = (actor: HandlerCtx["actor"]) =>
+      sendMessageHandler(db, { ...ctxDoTokenDeA(), organization_id: ORG_A, actor }, texto(CONVERSA_A));
+
+    afterAll(() => modo({}, false));
+
+    it("⭐ o token liberado pelo admin não é barrado", async () => {
+      await modo(EM_TESTE, true);
+      expect((await como({ type: "api_token", id: "tok-de-a" })).error_code).not.toBe("pre_go_live");
+    });
+
+    it.each<[string, HandlerCtx["actor"]]>([
+      ["o turno da IA, com o token efêmero dele", { type: "ai_agent", id: "run", role: "ai_operator", api_token_id: "tok-de-a" }],
+      ["o motor da IA", { type: "ai_agent", id: "agent-engine", role: "agent" }],
+      ["a regra de automação", { type: "webhook_source", id: "regra" }],
+      ["o módulo", { type: "module", id: "tok-de-a", slug: "a/b" }],
+    ])("⭐ %s continua barrado", async (_nome, actor) => {
+      await modo(EM_TESTE, true);
+      expect(await como(actor)).toMatchObject({ status: "failed", error_code: "pre_go_live" });
+    });
+
+    it("em conexão que não é privada, o token continua barrado", async () => {
+      await modo(EM_TESTE, false);
+      expect(await como({ type: "api_token", id: "tok-de-a" })).toMatchObject({ status: "failed", error_code: "pre_go_live" });
+    });
+  });
 });

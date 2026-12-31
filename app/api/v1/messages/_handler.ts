@@ -34,7 +34,7 @@ import { decidirPreGoLiveDoCanalViaSupabase } from "@/lib/ai/elegibilidade/consu
 import { lerModoIaComDono } from "@/lib/ai/elegibilidade/ia-com-dono";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
-import { assertIntegracaoPodeEnviar, assertPodeResponderPeloCanal, atorSemAcessoAoPrivado, conexaoEhPrivada } from "@/lib/channels/acesso-ao-canal";
+import { assertIntegracaoPodeEnviar, assertPodeResponderPeloCanal, atorSemAcessoAoPrivado, conexaoEhPrivada, integracaoLiberadaDoModoDeTeste } from "@/lib/channels/acesso-ao-canal";
 import { metadataDoModulo } from "@/lib/audit/ator-modulo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { podeVerPessoal } from "@/lib/inbox/pessoal";
@@ -1471,8 +1471,14 @@ export async function sendMessageHandler(
 
   // Releitura no sink: o operador pode ter fechado o canal enquanto o modelo
   // gerava a resposta. Envio humano não passa por esta restrição da IA — e o que
-  // uma pessoa agendou é envio humano, só que com hora marcada.
-  const acessoAtual = ctx.actor.type === "user" || ctx.agendadoPorPessoa ? null : await decidirPreGoLiveDoCanalViaSupabase(supabase, {
+  // uma pessoa agendou é envio humano, só que com hora marcada. Nem o token que o
+  // admin liberou para enviar por esta conexão privada (a chave já foi conferida
+  // em `assertIntegracaoPodeEnviar`).
+  const foraDoModoDeTeste =
+    ctx.actor.type === "user" ||
+    Boolean(ctx.agendadoPorPessoa) ||
+    integracaoLiberadaDoModoDeTeste(ctx.actor, c.channel_sessions?.is_private === true);
+  const acessoAtual = foraDoModoDeTeste ? null : await decidirPreGoLiveDoCanalViaSupabase(supabase, {
     organizationId: ctx.organization_id,
     channelSessionId: c.channel_session_id,
     contactPhoneNumber: c.contacts?.phone_number ?? "",
