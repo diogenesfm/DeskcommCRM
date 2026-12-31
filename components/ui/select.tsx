@@ -18,6 +18,7 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
+    data-ui="escolha"
     className={cn(
       // `min-h-11 lg:min-h-0` — 44px de altura onde o dedo aciona.
       //

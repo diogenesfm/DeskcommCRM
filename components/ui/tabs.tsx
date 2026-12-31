@@ -13,7 +13,7 @@ const TabsList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn(
+    data-ui="abas" className={cn(
       // `max-w-full overflow-x-auto` porque uma fila de abas cresce com o
       // produto e nunca encolhe: no detalhe do agente são SEIS, e em 390px de
       // largura a fila mede 814px — a página inteira passava a rolar na
@@ -52,7 +52,7 @@ const TabsTrigger = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
-    className={cn(
+    data-ui="aba" className={cn(
       // `transition-[background-color,color,box-shadow]` em vez de
       // `transition-all`: o que muda ao ativar a aba é exatamente isto —
       // `data-[state=active]` troca fundo, cor do texto e sombra. `all` é

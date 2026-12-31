@@ -663,6 +663,76 @@ describe("o buffer vale contra o BLOQUEIO, não só contra o compromisso", () =>
     expect(horas(slots)).toEqual(["09:00", "10:00", "15:00", "16:00", "17:00"]);
   });
 
+  const FOLGA_DE_30: TipoDeAgendamento = {
+    ...CONSULTA_DE_1H,
+    duracaoMin: 30,
+    bufferAntesMin: 30,
+    bufferDepoisMin: 30,
+  };
+
+  it("bloqueio só FORA do expediente não tira o primeiro nem o último horário", () => {
+    // A ponte com o Elemental Clinic grava "fechado" como bloqueio: 0h-9h e
+    // 18h-24h. Com 30min de folga, o último horário (17:30) e o primeiro (9:00)
+    // sumiam, embora ninguém pudesse ser atendido do outro lado da borda.
+    const comum = {
+      jornada: JORNADA_COMERCIAL,
+      ocupados: [],
+      tipo: FOLGA_DE_30,
+      ...oDiaDe("2026-03-09"),
+      agora: new Date("2026-03-01T12:00:00Z"),
+    };
+    const fechado = horariosLivres({
+      ...comum,
+      excecoes: [
+        { data: "2026-03-09", indisponivel: true, inicioMinuto: 0, fimMinuto: 540 },
+        { data: "2026-03-09", indisponivel: true, inicioMinuto: 720, fimMinuto: 780 },
+        { data: "2026-03-09", indisponivel: true, inicioMinuto: 1080, fimMinuto: 1440 },
+      ],
+    });
+    expect(horas(fechado)).toEqual(horas(horariosLivres({ ...comum, excecoes: [] })));
+    expect(horas(fechado)).toContain("09:00");
+    expect(horas(fechado)).toContain("11:30");
+    expect(horas(fechado)).toContain("17:30");
+  });
+
+  it("bloqueio que ENTRA no expediente continua pedindo a folga", () => {
+    const slots = horariosLivres({
+      jornada: JORNADA_COMERCIAL,
+      excecoes: [
+        { data: "2026-03-09", indisponivel: true, inicioMinuto: 0, fimMinuto: 600 },
+        { data: "2026-03-09", indisponivel: true, inicioMinuto: 1020, fimMinuto: 1440 },
+      ],
+      ocupados: [],
+      tipo: FOLGA_DE_30,
+      ...oDiaDe("2026-03-09"),
+      agora: new Date("2026-03-01T12:00:00Z"),
+    });
+    // Livre das 10h às 17h: 10:00 e 16:30 encostam no bloqueio e saem.
+    expect(horas(slots)).toEqual([
+      "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00",
+    ]);
+  });
+
+  it("compromisso fora do expediente continua pedindo a folga", () => {
+    // Bloqueio fora do expediente repete o que a jornada já diz. Compromisso é
+    // gente marcada: quem atende às 18h precisa da folga antes.
+    const slots = horariosLivres({
+      jornada: JORNADA_COMERCIAL,
+      excecoes: [],
+      ocupados: [
+        {
+          inicio: new Date("2026-03-09T21:00:00Z"), // 18:00 SP
+          fim: new Date("2026-03-09T22:00:00Z"),
+        },
+      ],
+      tipo: FOLGA_DE_30,
+      ...oDiaDe("2026-03-09"),
+      agora: new Date("2026-03-01T12:00:00Z"),
+    });
+    expect(horas(slots)).not.toContain("17:30");
+    expect(horas(slots)).toContain("17:00");
+  });
+
   it("bloqueio e compromisso com o mesmo buffer devolvem os mesmos horários", () => {
     const comum = {
       jornada: { timezone: SP, windows: [{ dow: 1, start: "09:00", end: "18:00" }] },

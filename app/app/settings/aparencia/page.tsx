@@ -60,13 +60,14 @@ export default async function AparenciaDaOrganizacaoPage() {
   const gravada = aparenciaDeSettings(settings);
   const marca = resolverMarcaDaOrganizacao(settings, await marcaDaInstalacao(), env);
   const temCorPropria = marca.origens.cor === "organizacao";
+  const corDaEmpresa = temCorPropria ? (marca.cor?.semente ?? null) : null;
   const idioma = user.idioma;
 
   // A cor da Marca vence a do template: com cor própria, nem a prévia nem a
   // miniatura declaram a cor de ação, e herdam a da empresa do `<body>`.
   const cssDasPrevias = TEMPLATES.flatMap((t) => [
-    cssDoTemplate(t, { escopo: escopoDoTemplate(t.id), incluirAcento: !temCorPropria }),
-    cssDoTemplate(t, { escopo: escopoDaAmostra(t.id), incluirAcento: !temCorPropria }),
+    cssDoTemplate(t, { escopo: escopoDoTemplate(t.id), incluirAcento: !temCorPropria, corDaEmpresa }),
+    cssDoTemplate(t, { escopo: escopoDaAmostra(t.id), incluirAcento: !temCorPropria, corDaEmpresa }),
   ])
     .filter((css): css is string => Boolean(css))
     .join("\n");
@@ -87,7 +88,7 @@ export default async function AparenciaDaOrganizacaoPage() {
 
       <GaleriaDeAparencia
         gravada={gravada}
-        corDaMarca={temCorPropria ? (marca.cor?.semente ?? null) : null}
+        corDaMarca={corDaEmpresa}
       />
     </div>
   );

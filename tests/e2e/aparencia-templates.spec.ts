@@ -8,7 +8,7 @@
  *   3. Aplicar grava para a empresa e vale em outra tela, nos dois modos;
  *   4. os ajustes (arredondamento, efeitos) passam por cima do template e
  *      sobrevivem à troca de template;
- *   5. os dez templates, claro e escuro, numa tela de módulo — a evidência.
+ *   5. os templates, claro e escuro, numa tela de módulo — a evidência.
  *
  * Medido por `getComputedStyle`, nunca a olho. Cada caso devolve a empresa à
  * aparência de fábrica no fim (pela tela), para não pintar as outras specs.
@@ -153,7 +153,7 @@ test.describe("Configurações › Aparência", () => {
     expect(await estiloDe(page, '[data-casca="raiz"]', "background-image")).toBe("none");
   });
 
-  test("os dez templates, claro e escuro, numa tela de módulo (evidência)", async ({ page }) => {
+  test("os templates, claro e escuro, numa tela de módulo (evidência)", async ({ page }) => {
     test.setTimeout(240_000);
     fs.mkdirSync(EVIDENCIA, { recursive: true });
     // A própria tela: galeria com as miniaturas reais e a personalização.
@@ -182,6 +182,32 @@ test.describe("Configurações › Aparência", () => {
       }
       await modo(page, "light");
     }
+  });
+
+  test("Elemental Clinic: um grupo do menu por vez, recolher no pé, e o padrão volta inteiro", async ({ page }) => {
+    const menu = page.locator('[data-casca-lugar="lateral"]');
+    const abertos = menu.locator('h2 button[aria-expanded="true"]');
+    const deFabrica = await abertos.count();
+    expect(deFabrica).toBeGreaterThan(1);
+
+    // A prévia já troca a montagem, sem gravar; descartar devolve a de fábrica.
+    await page.getByRole("button", { name: "Visualizar Elemental Clinic", exact: true }).click();
+    await expect(abertos).toHaveCount(0);
+    await page.getByRole("button", { name: "Descartar" }).click();
+    await expect(abertos).toHaveCount(deFabrica);
+
+    await page.getByRole("button", { name: "Aplicar Elemental Clinic", exact: true }).click();
+    await expect(page.getByText("Aparência salva para toda a equipe.")).toBeVisible();
+    await page.goto("/app/contacts");
+    await expect(abertos).toHaveText(["CRM"]);
+    await menu.getByRole("button", { name: /^Análise/ }).click();
+    await expect(abertos).toHaveText(["Análise"]);
+    expect(page.url()).toContain("/app/contacts");
+    await expect(menu.getByText("Recolher menu")).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/onest/i);
+    // A caixa de seleção continua quadrada: redonda, pareceria opção única.
+    await expect(page.locator('table [role="checkbox"]').first()).toBeVisible();
+    expect(await estiloDe(page, 'table [role="checkbox"]', "border-top-left-radius")).toBe("4px");
   });
 
   test("no celular, o menu da gaveta usa as cores do template e nada estoura a largura", async ({ page }) => {

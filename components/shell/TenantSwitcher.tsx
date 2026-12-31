@@ -56,6 +56,7 @@ export function TenantSwitcher() {
         title={active.name}
         role="img"
         data-testid="empresa-atual"
+        data-casca="empresa"
       >
         <Storefront size={16} weight="duotone" aria-hidden />
         <span className="hidden max-w-[200px] truncate md:inline">{active.name}</span>
@@ -94,6 +95,7 @@ export function TenantSwitcher() {
           aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
           title={user.support ? "Saia do acompanhamento para trocar de organização" : undefined}
           data-testid="tenant-switcher"
+          data-casca="empresa"
         >
           <Storefront size={16} weight="duotone" aria-hidden />
           <span className="hidden max-w-[160px] truncate md:inline">

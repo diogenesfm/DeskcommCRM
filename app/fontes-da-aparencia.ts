@@ -71,7 +71,15 @@ export const fonteJetbrainsMono = localFont({
   variable: "--fonte-jetbrains-mono",
 });
 
-/** As classes que declaram as sete custom properties no `<html>`. */
+export const fonteOnest = localFont({
+  src: "./fonts/onest-100-900-latin.woff2",
+  weight: "100 900",
+  display: "swap",
+  preload: false,
+  variable: "--fonte-onest",
+});
+
+/** As classes que declaram as oito custom properties no `<html>`. */
 export const VARIAVEIS_DAS_FONTES_DA_APARENCIA = [
   fonteManrope,
   fonteJakarta,
@@ -80,6 +88,7 @@ export const VARIAVEIS_DAS_FONTES_DA_APARENCIA = [
   fonteSourceSerif,
   fonteFraunces,
   fonteJetbrainsMono,
+  fonteOnest,
 ]
   .map((f) => f.variable)
   .join(" ");

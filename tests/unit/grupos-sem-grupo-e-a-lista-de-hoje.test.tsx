@@ -40,9 +40,18 @@ function referencia(arquivo: string): string {
   );
 }
 
-/** Contadores de contexto do dnd são por render; o resto do markup não é. */
+/**
+ * Contadores de contexto do dnd são por render; o resto do markup não é.
+ *
+ * `data-ui` e `data-variante` são os ganchos que os componentes de `components/ui`
+ * passaram a levar para o tema Elemental Clinic (`app/app/aparencia-elemental.css`).
+ * Não desenham nada sem aquele tema, e a fixture é de antes deles.
+ */
 function normalizar(html: string): string {
-  return html.replace(/_r_[a-z0-9]+_/g, "_r_X_").trim();
+  return html
+    .replace(/_r_[a-z0-9]+_/g, "_r_X_")
+    .replace(/ data-(?:ui|variante)="[a-z-]+"/g, "")
+    .trim();
 }
 
 /**
