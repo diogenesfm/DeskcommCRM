@@ -40,6 +40,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       const fim = async () => ({ data: { id: ID, status: "agendada" }, error: null });
       const q = { eq: () => q, or: () => q, select: () => q, single: fim, maybeSingle: fim };
       return {
+        select: () => q,
         insert: () => (st.escritas.push("insert"), q),
         update: (p: Record<string, unknown>) => (st.escritas.push("update"), st.payloads.push(p), q),
       };

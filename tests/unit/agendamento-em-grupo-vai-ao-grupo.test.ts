@@ -30,6 +30,10 @@ const ag: AgendamentoParaEnvio = {
   body: "Bom dia pessoal tudo bem?",
 };
 
+/** Nenhuma mensagem deste agendamento existe ainda. */
+const leitura = { select: () => leitura, eq: () => leitura, maybeSingle: async () => ({ data: null, error: null }) };
+const semEnvioAnterior = { from: () => leitura } as unknown as SupabaseClient;
+
 beforeEach(() => {
   vi.mocked(beginServiceAtOrigin).mockClear();
   vi.mocked(sendMessageHandler).mockReset();
@@ -38,7 +42,7 @@ beforeEach(() => {
 
 describe("envio do agendamento", () => {
   it("⭐ em grupo, vai à conversa do grupo, sem abrir atendimento pelo contato", async () => {
-    const desfecho = await encaminharAgendamento({} as SupabaseClient, { ...ag, conversa_de_grupo: true });
+    const desfecho = await encaminharAgendamento(semEnvioAnterior, { ...ag, conversa_de_grupo: true });
     expect(desfecho).toEqual({ desfecho: "encaminhada", message_id: "msg-1" });
     expect(beginServiceAtOrigin).not.toHaveBeenCalled();
     const [, ctx, input] = vi.mocked(sendMessageHandler).mock.calls[0]!;
@@ -47,14 +51,14 @@ describe("envio do agendamento", () => {
   });
 
   it("leva quem agendou: o modo de teste do canal e o reenvio dependem disso", async () => {
-    await encaminharAgendamento({} as SupabaseClient, ag);
+    await encaminharAgendamento(semEnvioAnterior, ag);
     const [, ctx, input] = vi.mocked(sendMessageHandler).mock.calls[0]!;
     expect(ctx.agendadoPorPessoa).toBe("user-1");
     expect(input.metadata).toMatchObject({ source: "scheduled_message", scheduled_by_user_id: "user-1" });
   });
 
   it("individual segue como sempre: atendimento aberto pelo contato", async () => {
-    await encaminharAgendamento({} as SupabaseClient, ag);
+    await encaminharAgendamento(semEnvioAnterior, ag);
     expect(beginServiceAtOrigin).toHaveBeenCalledOnce();
     expect(vi.mocked(sendMessageHandler).mock.calls[0]![2]).toMatchObject({ conversation_id: "conversa-individual-nova" });
   });
