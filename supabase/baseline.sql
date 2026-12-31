@@ -89300,6 +89300,32 @@ revoke all on function public.fn_texto_comparavel(text) from public, anon, authe
 revoke all on function public.fn_recusa_texto_de_outra_empresa() from public, anon, authenticated;
 grant execute on function public.fn_texto_comparavel(text) to service_role;
 
+-- ---- agendadas com vários anexos: anonimização (migration 9659) ----
+-- As colunas `anexos_extras` e `nova_tentativa_em` nascem no apêndice da 9659, no fim do arquivo.
+create or replace function public.fn_mensagens_agendadas_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to 'public', 'pg_temp'
+as $$
+begin
+  update public.mensagens_agendadas
+     set body = '[redigido]',
+         title = null,
+         midia_nome = null,
+         anexos_extras = '[]'::jsonb,
+         nova_tentativa_em = null,
+         status = case when status = 'agendada' then 'cancelada' else status end,
+         motivo = case when status = 'agendada' then 'contato_anonimizado' else motivo end,
+         claimed_until = null,
+         updated_at = now()
+   where organization_id = new.organization_id
+     and contact_id = new.id;
+  return new;
+end$$;
+
+revoke all on function public.fn_mensagens_agendadas_contato_anonimizado() from public, anon, authenticated;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -96595,30 +96621,6 @@ alter table public.mensagens_agendadas add constraint mensagens_agendadas_anexos
       else false
     end
   );
-
-create or replace function public.fn_mensagens_agendadas_contato_anonimizado()
-  returns trigger
-  language plpgsql
-  security definer
-  set search_path to 'public', 'pg_temp'
-as $$
-begin
-  update public.mensagens_agendadas
-     set body = '[redigido]',
-         title = null,
-         midia_nome = null,
-         anexos_extras = '[]'::jsonb,
-         nova_tentativa_em = null,
-         status = case when status = 'agendada' then 'cancelada' else status end,
-         motivo = case when status = 'agendada' then 'contato_anonimizado' else motivo end,
-         claimed_until = null,
-         updated_at = now()
-   where organization_id = new.organization_id
-     and contact_id = new.id;
-  return new;
-end$$;
-
-revoke all on function public.fn_mensagens_agendadas_contato_anonimizado() from public, anon, authenticated;
 
 -- ---- código pendente fecha os dados: políticas (migration 9644) ----
 -- ⚠️ POR ÚLTIMO: percorre as tabelas que existem neste ponto. Bloco novo que cria

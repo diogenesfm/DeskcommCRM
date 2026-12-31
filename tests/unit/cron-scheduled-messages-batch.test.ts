@@ -69,7 +69,7 @@ describe("scheduled messages batch", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ data: { processadas: 1, encaminhadas: 1 } });
     expect(encaminharAgendamento).toHaveBeenCalledTimes(1);
-    expect(encaminharAgendamento).toHaveBeenCalledWith(admin, expect.objectContaining({ id: ativa.id }));
+    expect(encaminharAgendamento).toHaveBeenCalledWith(admin, expect.objectContaining({ id: ativa.id }), expect.any(Function));
   });
 
   it("⭐ confere a permissão na conexão ESCOLHIDA: sem ela cancela, sem conseguir ler espera", async () => {

@@ -719,8 +719,8 @@ export function FormularioDeAgendamento({
           type="button"
           variant="outline"
           size="sm"
-          disabled={enviandoArquivo || anexos.length >= MAX_ANEXOS}
           onClick={() => campoDoArquivo.current?.click()}
+          disabled={enviandoArquivo || anexos.length >= MAX_ANEXOS}
           data-testid="ag-anexar"
         >
           <Paperclip size={16} className="mr-1" aria-hidden />
