@@ -26,12 +26,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/types";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { Paperclip, PencilSimple, Trash } from "@/lib/ui/icons";
 import { usePermissao } from "@/hooks/auth/usePermissao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { desfechoDoAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
+import { desfechoDoAgendamento, podeCancelarAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
 import {
   dataDoAtalho,
   momentoDoAtalho,
@@ -466,6 +467,18 @@ function MensagensAgendadasDialog({
                             </div>
                             <Badge variant={d.tom}>{rotuloDoDesfecho(d.desfecho, t)}</Badge>
                             <ReenviarAgendada agendamento={a} onReenviada={atualizarTudo} />
+                            {podeCancelarAgendamento(a) ? (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={t("Cancelar mensagem agendada")}
+                                title={t("Cancelar mensagem agendada")}
+                                onClick={() => void cancelar(a.id)}
+                              >
+                                <Trash size={16} weight="regular" aria-hidden />
+                              </Button>
+                            ) : null}
                           </li>
                         );
                       })}
@@ -657,7 +670,11 @@ export function FormularioDeAgendamento({
         toast.success(t("Mensagem agendada."));
       }
       await onSalvo();
-    } catch {
+    } catch (err) {
+      if (inicial && err instanceof ApiError && err.status === 409) {
+        toast.error(t("Parte desta mensagem já foi enviada. Cancele o que falta e crie outra."));
+        return;
+      }
       toast.error(inicial ? t("Não consegui salvar a edição. Confira os campos.") : t("Não consegui criar o agendamento. Confira os campos."));
     } finally {
       setSalvando(false);

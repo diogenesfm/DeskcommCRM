@@ -13,7 +13,6 @@ const st = vi.hoisted(() => ({
   podeResponder: true,
   envio: { desfecho: "falhou", motivo: "midia_indisponivel" } as Record<string, unknown>,
   push: vi.fn(async (..._a: unknown[]) => undefined),
-  registrar: vi.fn(async (..._a: unknown[]) => undefined),
 }));
 
 function banco() {
@@ -30,7 +29,14 @@ function banco() {
       select: () => q,
       update: (p: Linha) => ((patch = p), q),
       insert: async (l: Linha) => (linhas.push({ ...l }), { error: null }),
-      eq: (c: string, v: unknown) => (c.includes(".") || testes.push((l) => l[c] === v), q),
+      eq: (c: string, v: unknown) => {
+        const [coluna, chave] = c.split("->>");
+        if (chave) testes.push((l) => (l[coluna!] as Linha | null)?.[chave] === v);
+        else if (!c.includes(".")) testes.push((l) => l[c] === v);
+        return q;
+      },
+      neq: (c: string, v: unknown) => (testes.push((l) => l[c] !== v), q),
+      gte: (c: string, v: string) => (testes.push((l) => String(l[c]) >= v), q),
       is: (c: string, v: unknown) => (testes.push((l) => (l[c] ?? null) === v), q),
       in: (c: string, vs: unknown[]) => (testes.push((l) => vs.includes(l[c])), q),
       lte: (c: string, v: string) => (testes.push((l) => String(l[c]) <= v), q),
@@ -61,7 +67,6 @@ vi.mock("@/lib/notifications/web_push", () => ({ enviarPushAoUsuario: st.push })
 vi.mock("@/lib/auth/cron-auth", () => ({ autorizaCron: () => true }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/app/api/v1/messages/_handler", () => ({ sendMessageHandler: vi.fn() }));
-vi.mock("@/lib/agendamento-mensagem/reenvio", () => ({ registrarReenvioDoAgendamento: st.registrar }));
 vi.mock("@/lib/agendamento-mensagem/permissao-do-autor", () => ({ autorPodeResponder: async () => st.podeResponder }));
 vi.mock("@/lib/agendamento-mensagem/sessao-do-contato", () => ({
   resolverConversaConectada: async () => ({ conversation_id: "conv", channel_session_id: "canal", is_group: false }),
@@ -98,18 +103,17 @@ beforeEach(() => {
   st.relogio = INICIO;
   st.podeResponder = true;
   st.push.mockClear();
-  st.registrar.mockClear();
   st.tabelas = {
     messages: [
       {
         id: "msg", organization_id: "org", conversation_id: "conv", contact_id: "contato", direction: "outbound", status: "failed",
         type: "text", body: "Lembrete", media_storage_path: null, media_mime: null, media_size_bytes: null, reply_to_message_id: null,
-        sent_via: "automation", sent_by_user_id: null, external_id: "ext", error_code: "waha_error", error_message: "waha_500",
+        sent_via: "automation", sent_by_user_id: null, external_id: null, error_code: "waha_error", error_message: "waha_500",
         metadata: { source: "scheduled_message", scheduled_message_id: "ag", idempotency_key: "scheduled:ag", scheduled_by_user_id: "autor" },
         created_at: iso(INICIO), updated_at: iso(INICIO),
       },
     ],
-    conversations: [{ id: "conv", organization_id: "org", channel_session_id: "canal", contacts: { is_anonymized: false } }],
+    conversations: [{ id: "conv", organization_id: "org", channel_session_id: "canal", contacts: { is_anonymized: false }, channel_sessions: { status: "WORKING" } }],
     mensagens_agendadas: [
       {
         id: "ag", organization_id: "org", conversation_id: "conv", contact_id: "contato", channel_session_id: "canal", created_by_user_id: "autor",
@@ -138,8 +142,7 @@ describe("a mensagem falhou no canal", () => {
     expect(await tratar(enviar)).toMatchObject({ status: "ok", detail: "nova_tentativa_sent" });
     expect(enviar.mock.calls[0]![1]).toMatchObject({ internalMessageId: "msg", organization_id: "org" });
     expect(mensagem()).toMatchObject({ status: "sent", metadata: { agendada_tentativas: 1 } });
-    expect(st.registrar).toHaveBeenCalledOnce();
-    expect(agendamento().nova_tentativa_em).toBeNull();
+    expect(agendamento()).toMatchObject({ status: "encaminhada", motivo: null, nova_tentativa_em: null });
     expect(avisos()).toEqual([]);
   });
 
@@ -181,6 +184,65 @@ describe("a mensagem falhou no canal", () => {
     expect((await tratar(enviar)).status).toBe("skipped");
     expect(enviar).not.toHaveBeenCalled();
     expect(avisos()).toEqual([]);
+  });
+
+  it("⭐ o canal disse que falhou, mas a mensagem apareceu na conversa: não manda de novo", async () => {
+    st.tabelas.messages!.push({
+      id: "eco", organization_id: "org", conversation_id: "conv", sent_via: "external_device", type: "text", body: "Lembrete",
+      status: "sent", created_at: iso(INICIO + 2000), metadata: {},
+    });
+    const enviar = canal("sent");
+    st.relogio += 3 * MIN;
+    expect(await tratar(enviar)).toMatchObject({ detail: "avisado_pode_ter_chegado" });
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("⭐ cancelou durante a espera: não sai e ninguém é avisado", async () => {
+    Object.assign(agendamento(), { status: "cancelada", motivo: "cancelada_pelo_atendente" });
+    const enviar = canal("sent");
+    st.relogio += 3 * MIN;
+    expect(await tratar(enviar)).toMatchObject({ status: "skipped", detail: "agendamento_cancelado" });
+    expect(enviar).not.toHaveBeenCalled();
+    expect(avisos()).toEqual([]);
+  });
+
+  it("conexão fora do ar: espera sem gastar tentativa, e avisa depois de 1 hora", async () => {
+    st.tabelas.conversations![0]!.channel_sessions = { status: "SCAN_QR_CODE" };
+    const enviar = canal("sent");
+    st.relogio += 3 * MIN;
+    expect(await tratar(enviar)).toMatchObject({ status: "retry", detail: "conexao_fora_do_ar" });
+    st.relogio += 57 * MIN;
+    expect(await tratar(enviar)).toMatchObject({ detail: "avisado_numero_desconectado" });
+    expect(enviar).not.toHaveBeenCalled();
+    expect(mensagem().metadata).not.toHaveProperty("agendada_tentativas");
+  });
+
+  it("⭐ caiu no meio da nova tentativa: não repete, vira falha sem confirmação", async () => {
+    Object.assign(mensagem(), { status: "queued", error_code: null, metadata: { ...(mensagem().metadata as Linha), agendada_tentativas: 1 } });
+    const enviar = canal("sent");
+    st.relogio += MIN;
+    expect(await tratar(enviar)).toMatchObject({ status: "retry", detail: "tentativa_em_voo" });
+    st.relogio += 4 * MIN;
+    expect(await tratar(enviar)).toMatchObject({ detail: "avisado_pode_ter_chegado" });
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("⭐ dois anexos falharam: um aviso só, e o que saiu depois não esconde o que falta", async () => {
+    const outro = { ...mensagem(), id: "msg2", metadata: { ...(mensagem().metadata as Linha) } };
+    st.tabelas.messages!.push(outro);
+    Object.assign(mensagem(), { error_code: "131026" });
+    await tratar(canal());
+    Object.assign(outro, { error_code: "131026" });
+    const tratarOutro = (enviar: typeof sendMessageHandler) =>
+      tratarFalhaDaAgendada("org", "msg2", { admin: banco(), agora: () => st.relogio, enviar });
+    await tratarOutro(canal());
+    expect(avisos()).toHaveLength(1);
+
+    Object.assign(outro, { error_code: "canal_error", error_message: "canal_500", metadata: { ...(outro.metadata as Linha), agendada_avisada_em: undefined } });
+    const enviar = vi.fn(async () => (Object.assign(outro, { status: "sent" }), { id: "msg2", status: "sent" })) as unknown as typeof sendMessageHandler;
+    st.relogio += 3 * MIN;
+    expect(await tratarOutro(enviar)).toMatchObject({ detail: "nova_tentativa_sent" });
+    expect(agendamento()).toMatchObject({ status: "falhou", message_id: "msg" });
   });
 
   it("quem agendou perdeu a permissão: não envia e avisa", async () => {

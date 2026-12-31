@@ -1,13 +1,15 @@
 /**
  * PATCH  /api/v1/mensagens-agendadas/[id] — edita um agendamento pendente
  *        (texto, horário e o que fazer com o número fora do ar).
- * DELETE /api/v1/mensagens-agendadas/[id] — cancela um agendamento pendente.
+ * DELETE /api/v1/mensagens-agendadas/[id] — cancela um agendamento pendente, ou a nova
+ *        tentativa de um que falhou.
  *
  * As duas conferem pela SESSÃO que o agendamento é visível (a policy exige a
  * conversa visível) antes de escrever com o service role.
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { envioJaComecou } from "@/lib/agendamento-mensagem/envio";
 import { colunasDosAnexos } from "@/lib/agendamento-mensagem/anexos";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
@@ -102,7 +104,16 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const recusa = await recusaParaAgendar(sessao, orgId, auth.user.id, doCanal?.channel_session_id);
   if (recusa) return fail(recusa.codigo, recusa.mensagem, recusa.status, { requestId });
 
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  // Um envio com vários anexos pode ter parado no meio. Trocar o conteúdo agora
+  // repetiria o que já chegou ou perderia a troca: dá para cancelar o que falta.
+  const comecou = await envioJaComecou(admin, orgId, id);
+  if (comecou === "erro") return fail("internal_error", "Erro ao ler o agendamento.", 500, { requestId });
+  if (comecou) {
+    return fail("conflict", "Parte desta mensagem já foi enviada. Cancele o que falta e crie outra.", 409, { requestId });
+  }
+
+  const { data, error } = await admin
     .from("mensagens_agendadas")
     .update({
       title: v.title ?? null,
@@ -161,10 +172,11 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: str
 
   const { data, error } = await createAdminClient()
     .from("mensagens_agendadas")
-    .update({ status: "cancelada", motivo: "cancelada_pelo_atendente", updated_at: new Date().toISOString() })
+    .update({ status: "cancelada", motivo: "cancelada_pelo_atendente", nova_tentativa_em: null, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("organization_id", orgId)
-    .eq("status", "agendada")
+    // Pendente, ou que falhou e ainda vai tentar de novo (`podeCancelarAgendamento`).
+    .or("status.eq.agendada,and(status.in.(encaminhada,falhou),nova_tentativa_em.not.is.null)")
     .or(semEnvioEmCurso())
     .select("id");
   if (error) return fail("internal_error", "Não consegui cancelar o agendamento.", 500, { requestId });

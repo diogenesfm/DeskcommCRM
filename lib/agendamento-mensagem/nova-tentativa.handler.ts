@@ -16,13 +16,19 @@
  *     entrega atrasada e "Reenviar agora" tiram a linha dali;
  *  2. a espera conta do `updated_at`, e a trava é um UPDATE que só pega se a linha
  *     está como foi lida, como no reenvio pela bolha;
- *  3. sem resposta do canal (`pode_ter_chegado`) nada é reenviado sozinho.
+ *  3. sem prova de que não chegou (`pode_ter_chegado`) nada é reenviado sozinho;
+ *  4. se a mensagem aparece na conversa como saída de fora do CRM (o eco de um
+ *     envio que o canal disse ter falhado), ela chegou: não sai de novo;
+ *  5. o resgate de fila do worker não toca em agendada em voo (`redriveQueued`).
+ *
+ * Cancelar o agendamento durante a espera para tudo. Com a conexão fora do ar, a
+ * tentativa espera por ela sem ser gasta, até `TETO_SEM_CONEXAO_MS`.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { avisarAgendadaNaoEntregue, type MotivoDoAviso } from "@/lib/agendamento-mensagem/aviso-de-falha";
-import { autorAindaTemAcesso } from "@/lib/agendamento-mensagem/envio";
+import { autorAindaTemAcesso, pararDeEsperarNaFila } from "@/lib/agendamento-mensagem/envio";
 import {
   ESPERA_DA_NOVA_TENTATIVA_MS,
   MAX_NOVAS_TENTATIVAS,
@@ -30,15 +36,20 @@ import {
 } from "@/lib/agendamento-mensagem/nova-tentativa";
 import { origemAgendada, type OrigemAgendada } from "@/lib/agendamento-mensagem/origem";
 import { autorPodeResponder } from "@/lib/agendamento-mensagem/permissao-do-autor";
-import { registrarReenvioDoAgendamento } from "@/lib/agendamento-mensagem/reenvio";
+import { outraEmFalha, registrarReenvioDoAgendamento } from "@/lib/agendamento-mensagem/reenvio";
 import { ApiError } from "@/lib/api/types";
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
+import { CHAVE_DA_FALHA_DE_ENVIO } from "@/lib/channels/falha-de-envio";
 import { logger } from "@/lib/logger";
 import { COLUNAS_DO_REENVIO, corpoDoReenvio, type LinhaDaMensagem } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const CONSUMER_KEY = "messages.agendada_nova_tentativa";
 const ESPERA_DE_LEITURA_MS = 60_000;
+/** Quanto a nova tentativa espera a conexão voltar antes de avisar quem agendou. */
+const TETO_SEM_CONEXAO_MS = 60 * 60_000;
+/** Em voo há mais que isto: o processo caiu no meio do envio. */
+const EM_VOO_MS = 5 * 60_000;
 
 interface Linha extends LinhaDaMensagem {
   external_id: string | null;
@@ -101,18 +112,43 @@ export async function tratarFalhaDaAgendada(
   const m = data as unknown as Linha | null;
   const origem = m ? origemAgendada(m) : null;
   if (!m || !origem) return resultado("skipped", "nao_e_agendada");
+  if (m.status === "queued" && m.metadata?.agendada_tentativas && !m.metadata.queued_reason) {
+    // Uma nova tentativa em voo. Se o processo caiu no meio dela, ninguém sabe se
+    // saiu: depois de um tempo vira falha sem confirmação, e quem agendou confere.
+    const parada = Date.parse(m.updated_at) + EM_VOO_MS;
+    if (agora < parada) return resultado("retry", "tentativa_em_voo", parada);
+    await admin
+      .from("messages")
+      .update({ status: "failed", error_code: "send_timeout", error_message: "" })
+      .eq("organization_id", org)
+      .eq("id", m.id)
+      .eq("status", "queued")
+      .eq("updated_at", m.updated_at);
+    return tratarFalhaDaAgendada(org, messageId, deps);
+  }
   if (m.status !== "failed") return resultado("skipped", "ja_nao_esta_em_falha");
   if (m.metadata?.agendada_avisada_em) return resultado("skipped", "ja_avisada");
 
   const { data: conversa, error: erroDaConversa } = await admin
     .from("conversations")
-    .select("channel_session_id, contacts:contact_id(is_anonymized)")
+    .select("channel_session_id, contacts:contact_id(is_anonymized), channel_sessions:channel_session_id(status)")
     .eq("organization_id", org)
     .eq("id", m.conversation_id)
     .maybeSingle();
   if (erroDaConversa) return depois(`leitura da conversa falhou: ${erroDaConversa.message}`);
   const contato = conversa?.contacts as unknown as { is_anonymized: boolean | null } | null;
   if (!conversa || contato?.is_anonymized) return resultado("skipped", "contato_anonimizado");
+
+  const { data: agendamento, error: erroDoAgendamento } = await admin
+    .from("mensagens_agendadas")
+    .select("status, motivo, scheduled_at, tz")
+    .eq("organization_id", org)
+    .eq("id", origem.agendamentoId)
+    .maybeSingle();
+  if (erroDoAgendamento) return depois(`leitura do agendamento falhou: ${erroDoAgendamento.message}`);
+  if (agendamento?.status === "cancelada" && agendamento.motivo === "cancelada_pelo_atendente") {
+    return resultado("skipped", "agendamento_cancelado");
+  }
 
   const feitas = typeof m.metadata?.agendada_tentativas === "number" ? m.metadata.agendada_tentativas : 0;
 
@@ -129,18 +165,19 @@ export async function tratarFalhaDaAgendada(
       .maybeSingle();
     // Alguém mexeu na linha (o outro caminho, um aviso de entrega): relê e decide de novo.
     if (!marcada) return depois("linha_mudou_antes_do_aviso");
-    const { data: ag } = await admin
-      .from("mensagens_agendadas")
-      .select("scheduled_at, tz")
-      .eq("organization_id", org)
-      .eq("id", origem.agendamentoId)
-      .maybeSingle();
-    const avisou = await avisarAgendadaNaoEntregue(admin, {
+    // Vários anexos: cada um é uma mensagem, mas quem agendou recebe UM aviso.
+    let jaAvisou = false;
+    try {
+      jaAvisou = (await outraEmFalha(admin, org, linha))?.avisada === true;
+    } catch {
+      // Sem conseguir ler, avisa: aviso repetido é melhor que nenhum.
+    }
+    const avisou = jaAvisou || await avisarAgendadaNaoEntregue(admin, {
       organizationId: org,
       conversationId: linha.conversation_id,
       autorId: origem.autorId,
-      previstaPara: origem.previstaPara ?? (ag?.scheduled_at as string | undefined) ?? linha.created_at,
-      tz: (ag?.tz as string | undefined) ?? null,
+      previstaPara: origem.previstaPara ?? (agendamento?.scheduled_at as string | undefined) ?? linha.created_at,
+      tz: (agendamento?.tz as string | undefined) ?? null,
       motivo,
     });
     if (!avisou) {
@@ -170,6 +207,28 @@ export async function tratarFalhaDaAgendada(
     await anotarNoAgendamento(admin, org, origem, { message_id: m.id, nova_tentativa_em: new Date(quando).toISOString() });
     return resultado("retry", "esperando_a_nova_tentativa", quando);
   }
+
+  // Conexão fora do ar: a tentativa não é gasta à toa, espera a volta.
+  const conexao = conversa.channel_sessions as unknown as { status: string | null } | null;
+  if (conexao?.status !== "WORKING") {
+    if (agora >= Date.parse(m.updated_at) + TETO_SEM_CONEXAO_MS) return avisar(m, "numero_desconectado");
+    return depois("conexao_fora_do_ar");
+  }
+
+  // O canal disse que falhou, mas a mensagem apareceu na conversa vinda de fora do
+  // CRM: é o eco dela. Chegou.
+  let eco = admin
+    .from("messages")
+    .select("id")
+    .eq("organization_id", org)
+    .eq("conversation_id", m.conversation_id)
+    .eq("sent_via", "external_device")
+    .eq("type", m.type)
+    .gte("created_at", m.created_at);
+  if (m.type === "text" && m.body) eco = eco.eq("body", m.body);
+  const { data: ecos, error: erroDoEco } = await eco.limit(1);
+  if (erroDoEco) return depois(`leitura do eco falhou: ${erroDoEco.message}`);
+  if (ecos?.length) return avisar(m, "pode_ter_chegado");
 
   const corpo = corpoDoReenvio(org, m);
   if (!corpo) return avisar(m, "nao_adianta");
@@ -228,7 +287,11 @@ export async function tratarFalhaDaAgendada(
         error_code: err instanceof ApiError ? err.code : "erro_no_envio",
         error_message: err instanceof ApiError ? err.message : "Não foi possível enviar.",
         external_id: m.external_id,
-        metadata,
+        // Recusa do próprio CRM: nada saiu. Outro erro não prova nada, e a régua para aqui.
+        metadata: {
+          ...metadata,
+          [CHAVE_DA_FALHA_DE_ENVIO]: { natureza: "transitoria", ...(err instanceof ApiError ? { nao_chegou: true } : {}) },
+        },
       })
       .eq("organization_id", org)
       .eq("id", m.id)
@@ -238,6 +301,10 @@ export async function tratarFalhaDaAgendada(
     return resultado("retry", "tentativa_recusada", agora + (feitas + 1 >= MAX_NOVAS_TENTATIVAS ? 0 : ESPERA_DA_NOVA_TENTATIVA_MS));
   }
 
+  if (status === "queued" && (await pararDeEsperarNaFila(admin, org, m.id))) {
+    // A conexão caiu bem na hora: ninguém leva esta linha da fila com o anexo.
+    return tratarFalhaDaAgendada(org, messageId, deps);
+  }
   if (status === "failed") {
     // Falhou de novo. Relê: a próxima tentativa, ou o aviso, sai da linha como ficou.
     return tratarFalhaDaAgendada(org, messageId, deps);
@@ -247,7 +314,6 @@ export async function tratarFalhaDaAgendada(
     await admin.from("messages").update({ sent_at: new Date(agora).toISOString() }).eq("organization_id", org).eq("id", m.id);
   }
   await registrarReenvioDoAgendamento(org, m);
-  await anotarNoAgendamento(admin, org, origem, { nova_tentativa_em: null });
   return resultado("ok", `nova_tentativa_${status}`);
 }
 

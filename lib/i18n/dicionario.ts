@@ -406,6 +406,9 @@ export const DICIONARIO: Traducoes = {
   // e em espanhol viram "Cita…" — uma mensagem programada não é uma cita.
   "Mensagem agendada.": { es: "Mensaje programado." },
   "Mensagem agendada cancelada.": { es: "Mensaje programado cancelado." },
+  "Parte desta mensagem já foi enviada. Cancele o que falta e crie outra.": {
+    es: "Parte de este mensaje ya se envió. Cancela lo que falta y crea otro.",
+  },
   "Cancelar mensagem agendada": { es: "Cancelar mensaje programado" },
   "Não consegui cancelar o agendamento.": { es: "No pude cancelar la programación." },
   "Não consegui criar o agendamento. Confira os campos.": { es: "No pude crear la programación. Revise los campos." },

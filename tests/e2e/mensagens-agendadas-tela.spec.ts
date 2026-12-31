@@ -320,6 +320,19 @@ test.describe("anexos e novas tentativas", () => {
     await page.screenshot({ path: `${EVIDENCIA}/tentando-de-novo.png`, fullPage: true });
   });
 
+  test("dá para cancelar a nova tentativa, e ela não sai", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await entrar(page, pessoas.agent);
+    await page.goto(`/app/inbox?id=${cliente.id}`);
+    await page.getByTestId("botao-mensagens-agendadas").click({ timeout: ESPERA });
+    const janela = page.getByRole("dialog");
+    await janela.getByRole("button", { name: /Relatório/ }).click();
+    await janela.getByRole("button", { name: "Cancelar mensagem agendada" }).click({ timeout: ESPERA });
+    await expect(page.getByText("Mensagem agendada cancelada.")).toBeVisible({ timeout: ESPERA });
+    const { data } = await db.from("mensagens_agendadas").select("status, nova_tentativa_em").eq("conversation_id", cliente.id);
+    expect(data).toEqual([{ status: "cancelada", nova_tentativa_em: null }]);
+  });
+
   test("passados 3 minutos, sai de novo sozinha; esgotadas as 2 tentativas, quem agendou é avisado", async ({ page }) => {
     recusarArquivo = false;
     enviados.length = 0;

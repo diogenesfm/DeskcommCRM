@@ -11724,6 +11724,7 @@
   "{n} anexos": "{n} ek",
   "não saiu, tentando de novo às {hora}": "gönderilemedi, {hora} saatinde yeniden denenecek",
   "São no máximo {n} anexos por mensagem.": "Mesaj başına en fazla {n} ek.",
+  "Parte desta mensagem já foi enviada. Cancele o que falta e crie outra.": "Bu mesajın bir kısmı zaten gönderildi. Kalanını iptal edip yeni bir mesaj oluşturun.",
   "Anexar imagens ou arquivos": "Görsel veya dosya ekle",
   "O que conta no número vermelho": "Kırmızı sayıya neler dahil",
   "Escolha quais mensagens não lidas entram no número do menu e no do ícone do app. Vale só para você. As conversas continuam na lista, com o próprio número.": "Menüdeki ve uygulama simgesindeki sayıya hangi okunmamış mesajların dahil olacağını seçin. Yalnızca sizin için geçerlidir. Konuşmalar kendi sayılarıyla listede kalır.",

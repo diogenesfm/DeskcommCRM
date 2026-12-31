@@ -20,6 +20,9 @@ import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
 import type { SendMessageInput } from "@/lib/schemas";
 import { caminhoNaConversa } from "@/lib/avisos-equipe/lote";
 import { anexosDaLinha, indiceComLegenda, type AnexoAgendado } from "@/lib/agendamento-mensagem/anexos";
+import { CHAVE_DA_FALHA_DE_ENVIO } from "@/lib/channels/falha-de-envio";
+import { MOTIVO_CANAL_INALCANCAVEL } from "@/lib/channels/envio-nao-chegou";
+import { MOTIVO_CONEXAO_FORA } from "@/lib/messaging/fila-ao-reconectar";
 import { ORIGEM_AGENDADA } from "@/lib/agendamento-mensagem/origem";
 import { midiaDoAgendamentoDaEmpresa } from "@/lib/agendamento-mensagem/schema";
 
@@ -73,12 +76,37 @@ export function idDoAnexo(idDaMensagem: string, indice: number): string {
   return indice === 0 ? idDaMensagem : idDaOcorrencia(idDaMensagem, `anexo|${indice}`);
 }
 
+/**
+ * Um agendamento ainda pendente que já tentou sair chegou a criar mensagem? Só
+ * acontece com vários anexos, quando o envio parou depois do primeiro.
+ */
+export async function envioJaComecou(admin: SupabaseClient, org: string, agendamentoId: string): Promise<boolean | "erro"> {
+  const { data: ag, error } = await admin
+    .from("mensagens_agendadas")
+    .select("recorrencia, scheduled_at, tentativas")
+    .eq("organization_id", org)
+    .eq("id", agendamentoId)
+    .maybeSingle();
+  if (error) return "erro";
+  if (!ag?.tentativas) return false;
+  const id = ag.recorrencia && ag.recorrencia !== "nenhuma" ? idDaOcorrencia(agendamentoId, ag.scheduled_at as string) : agendamentoId;
+  const { data: mensagem, error: erroDaMensagem } = await admin
+    .from("messages")
+    .select("id")
+    .eq("organization_id", org)
+    .eq("id", id)
+    .maybeSingle();
+  return erroDaMensagem ? "erro" : mensagem !== null;
+}
+
 export type DesfechoDoEnvio =
   | { desfecho: "encaminhada"; message_id: string }
   /** Com `message_id`, a mensagem existe e falhou; sem ele, nem chegou a existir. */
   | { desfecho: "falhou"; motivo: string; message_id?: string }
   /** Org suspensa, redigida ou arquivada no meio do envio: nada é gravado; o envio espera. */
-  | { desfecho: "org_parada" };
+  | { desfecho: "org_parada" }
+  /** Outra rodada assumiu o agendamento no meio dos anexos: esta para, sem gravar nada. */
+  | { desfecho: "trava_perdida" };
 
 /**
  * Quem agendou ainda é da equipe, com papel de atendente ou acima? Conferido na
@@ -101,7 +129,68 @@ export async function autorAindaTemAcesso(admin: SupabaseClient, ag: Agendamento
   return roleAtLeast(data?.role, "agent");
 }
 
-export async function encaminharAgendamento(admin: SupabaseClient, ag: AgendamentoParaEnvio): Promise<DesfechoDoEnvio> {
+/**
+ * A linha ficou em `queued` porque o canal não foi alcançado. O texto sai pela fila
+ * de reconexão; o ANEXO não, porque aquele caminho só manda texto. Vira falha com a
+ * marca de que nada saiu, e a nova tentativa cuida dela. `false` = não era o caso.
+ */
+export async function pararDeEsperarNaFila(admin: SupabaseClient, org: string, messageId: string): Promise<boolean> {
+  const { data: linha } = await admin
+    .from("messages")
+    .select("id, metadata")
+    .eq("organization_id", org)
+    .eq("id", messageId)
+    .eq("status", "queued")
+    .maybeSingle();
+  const { queued_reason: motivo, ...metadata } = (linha?.metadata ?? {}) as Record<string, unknown>;
+  if (motivo !== MOTIVO_CANAL_INALCANCAVEL && motivo !== MOTIVO_CONEXAO_FORA) return false;
+  const { data } = await admin
+    .from("messages")
+    .update({
+      status: "failed",
+      error_code: "canal_fora_do_ar",
+      error_message: "O número estava fora do ar.",
+      metadata: { ...metadata, [CHAVE_DA_FALHA_DE_ENVIO]: { natureza: "transitoria", nao_chegou: true } },
+    })
+    .eq("organization_id", org)
+    .eq("id", messageId)
+    .eq("status", "queued")
+    .select("id")
+    .maybeSingle();
+  return data !== null;
+}
+
+/**
+ * Uma rodada anterior caiu no meio deste envio: a linha existe, em fila e sem
+ * motivo. Não dá para saber se saiu, então ela vira falha sem confirmação em vez de
+ * sair de novo. `true` = era o caso.
+ */
+async function interrompidaNoMeio(admin: SupabaseClient, org: string, messageId: string): Promise<boolean> {
+  const { data: linha } = await admin
+    .from("messages")
+    .select("id, metadata")
+    .eq("organization_id", org)
+    .eq("id", messageId)
+    .eq("status", "queued")
+    .maybeSingle();
+  if (!linha || ((linha.metadata ?? {}) as Record<string, unknown>).queued_reason) return false;
+  const { data } = await admin
+    .from("messages")
+    .update({ status: "failed", error_code: "send_timeout", error_message: "" })
+    .eq("organization_id", org)
+    .eq("id", messageId)
+    .eq("status", "queued")
+    .select("id")
+    .maybeSingle();
+  return data !== null;
+}
+
+export async function encaminharAgendamento(
+  admin: SupabaseClient,
+  ag: AgendamentoParaEnvio,
+  /** Renova a trava da rodada antes de cada mensagem. `false` = outra rodada assumiu. */
+  aindaMinha: () => Promise<boolean> = async () => true,
+): Promise<DesfechoDoEnvio> {
   try {
     // Grupo: a mensagem vai para a conversa do grupo, sem fronteira de
     // atendimento — o mesmo caminho do envio pela caixa de entrada num grupo.
@@ -153,9 +242,17 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
       // O id de cada mensagem é determinístico: se a rodada cair no meio, a próxima
       // reencontra as MESMAS linhas em vez de mandar de novo (o handler devolve a
       // linha já enviada, ou já falha, no 23505).
-      const message = await sendMessageHandler(admin, { ...ctxBase, internalMessageId: idDoAnexo(idDaMensagem, i) }, input);
+      if (!(await aindaMinha())) return { desfecho: "trava_perdida" };
+      const id = idDoAnexo(idDaMensagem, i);
+      if (await interrompidaNoMeio(admin, ag.organization_id, id)) {
+        falhou ??= id;
+        continue;
+      }
+      const message = await sendMessageHandler(admin, { ...ctxBase, internalMessageId: id }, input);
       primeira ??= message.id;
-      if (message.status === "failed") falhou ??= message.id;
+      const semSaida =
+        message.status === "queued" && input.type !== "text" && (await pararDeEsperarNaFila(admin, ag.organization_id, message.id));
+      if (message.status === "failed" || semSaida) falhou ??= message.id;
     }
     if (falhou) return { desfecho: "falhou", motivo: "envio_recusado", message_id: falhou };
     return { desfecho: "encaminhada", message_id: primeira as string };

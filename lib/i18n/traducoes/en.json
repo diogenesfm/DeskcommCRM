@@ -10360,6 +10360,7 @@
   "{n} anexos": "{n} attachments",
   "não saiu, tentando de novo às {hora}": "not sent, trying again at {hora}",
   "São no máximo {n} anexos por mensagem.": "Up to {n} attachments per message.",
+  "Parte desta mensagem já foi enviada. Cancele o que falta e crie outra.": "Part of this message has already been sent. Cancel the rest and create another one.",
   "Anexar imagens ou arquivos": "Attach images or files",
   "O que conta no número vermelho": "What counts in the red number",
   "Escolha quais mensagens não lidas entram no número do menu e no do ícone do app. Vale só para você. As conversas continuam na lista, com o próprio número.": "Choose which unread messages count in the menu number and in the app icon number. This applies only to you. Conversations stay in the list with their own number.",

@@ -503,6 +503,18 @@ describe("desfecho de entrega", () => {
     expect(up?.payload).toMatchObject({ status: "delivered" });
   });
 
+  it("⭐ failed avisa quem escuta a falha, e a reentrega do mesmo aviso não conta de novo", async () => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: statusEvt("message.failed", { error: { code: 1, title: "x" } }) });
+    const emitido = ops.find((o) => o.tabela === "rpc" && o.op === "emit_event");
+    expect(emitido?.payload).toMatchObject({ p_event_type: "message.failed", p_entity_id: "row-1" });
+    expect(ops.some((o) => o.tabela === "messages" && o.op === "update.neq" && o.payload === "status")).toBe(true);
+  });
+
+  it("delivered não emite falha", async () => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: statusEvt("message.delivered") });
+    expect(ops.some((o) => o.tabela === "rpc" && o.op === "emit_event")).toBe(false);
+  });
+
   it("failed grava o motivo — é o que o operador lê para saber o que fazer", async () => {
     await ingestZernioInbound(admin, {
       ...ENTRADA,

@@ -6192,6 +6192,7 @@
   "{n} anexos": "{n} 个附件",
   "não saiu, tentando de novo às {hora}": "未发出，将于 {hora} 重试",
   "São no máximo {n} anexos por mensagem.": "每条消息最多 {n} 个附件。",
+  "Parte desta mensagem já foi enviada. Cancele o que falta e crie outra.": "此消息的一部分已发送。请取消剩余部分并重新创建。",
   "Anexar imagens ou arquivos": "附加图片或文件",
   "O que conta no número vermelho": "红色数字包含哪些内容",
   "Escolha quais mensagens não lidas entram no número do menu e no do ícone do app. Vale só para você. As conversas continuam na lista, com o próprio número.": "选择哪些未读消息计入菜单数字和应用图标数字。仅对您生效。对话仍会保留在列表中，并显示各自的数字。",

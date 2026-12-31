@@ -130,13 +130,21 @@ async function handle(req: NextRequest): Promise<Response> {
 
   for (const candidata of candidatas ?? []) {
     if (!ehOperante(statusDaOrgEmbutida(candidata.organizations))) continue;
-    const trava = new Date(agora.getTime() + TRAVA_S * 1000).toISOString();
+    // Do relógio de AGORA, não do começo da rodada: com muitos anexos antes desta
+    // linha, a trava contada do começo já nasceria vencida.
+    const novaTrava = () => new Date(Date.now() + TRAVA_S * 1000).toISOString();
+    const naHora = new Date().toISOString();
+    let trava = novaTrava();
     const { data: reservada } = await admin
       .from("mensagens_agendadas")
       .update({ claimed_until: trava })
       .eq("id", candidata.id)
       .eq("status", "agendada")
-      .or(`claimed_until.is.null,claimed_until.lt.${agora.toISOString()}`)
+      // De novo aqui: outra rodada pode ter enviado e avançado a série, ou marcado a
+      // espera, depois da leitura da fila.
+      .lte("scheduled_at", naHora)
+      .or(`nova_tentativa_em.is.null,nova_tentativa_em.lte.${naHora}`)
+      .or(`claimed_until.is.null,claimed_until.lt.${naHora}`)
       .select(COLUNAS);
     // As colunas vêm do CLAIM, não da leitura da fila: uma edição feita entre as
     // duas não pode sair com o texto antigo.
@@ -197,8 +205,22 @@ async function handle(req: NextRequest): Promise<Response> {
           await soltar(ag.id);
           continue;
         }
+        const idDaLinha = ag.id;
+        const aindaMinha = async () => {
+          const renovada = novaTrava();
+          const { data: minha } = await admin
+            .from("mensagens_agendadas")
+            .update({ claimed_until: renovada })
+            .eq("id", idDaLinha)
+            .eq("status", "agendada")
+            .eq("claimed_until", trava)
+            .select("id");
+          if (!minha?.length) return false;
+          trava = renovada;
+          return true;
+        };
         const desfecho: DesfechoDoEnvio | { desfecho: "sem_acesso" } = podeResponder
-          ? await encaminharAgendamento(admin, { ...ag, conversa_de_grupo: escolha.is_group === true })
+          ? await encaminharAgendamento(admin, { ...ag, conversa_de_grupo: escolha.is_group === true }, aindaMinha)
           : { desfecho: "sem_acesso" };
         // Org parada no meio do envio: não grava desfecho. O agendamento fica como
         // estava e a rota volta a ele quando a org for operante de novo.
@@ -206,6 +228,7 @@ async function handle(req: NextRequest): Promise<Response> {
           await soltar(ag.id);
           continue;
         }
+        if (desfecho.desfecho === "trava_perdida") continue;
         final =
           desfecho.desfecho === "encaminhada"
             ? { status: "encaminhada", message_id: desfecho.message_id }

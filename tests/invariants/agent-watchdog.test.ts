@@ -202,6 +202,26 @@ describe("4A-2 — watchdog reconcilia o espelho e reenvia queued", () => {
     expect(sendTextCalls).toHaveLength(1); // nenhum sendText novo
   });
 
+  it("mensagem agendada em voo não é reenviada; parada na fila com motivo, só o texto sai", async () => {
+    const agendada = (meta: string, tipo = "text") =>
+      pool.query(
+        `update messages set status = 'queued', external_id = null, sent_via = 'automation', type = $3,
+                created_at = now() - interval '10 minutes', metadata = $2::jsonb where id = $1`,
+        [QUEUED_MSG, meta, tipo],
+      );
+    sendTextCalls.length = 0;
+    // A nova tentativa reusa a linha: ela é antiga, mas o envio está acontecendo agora.
+    await agendada('{"source":"scheduled_message","agendada_tentativas":1}');
+    expect(await redriveQueued(pool, watchdogCfg(), log)).toBe(0);
+    // Este resgate só manda texto: a imagem sairia sem o arquivo.
+    await agendada('{"source":"scheduled_message","queued_reason":"channel_session_not_working"}', "image");
+    expect(await redriveQueued(pool, watchdogCfg(), log)).toBe(0);
+    expect(sendTextCalls).toHaveLength(0);
+    await agendada('{"source":"scheduled_message","queued_reason":"channel_session_not_working"}');
+    expect(await redriveQueued(pool, watchdogCfg(), log)).toBe(1);
+    await pool.query(`update messages set sent_via = 'ai', metadata = '{}' where id = $1`, [QUEUED_MSG]);
+  });
+
   it("pré-go-live: testador recebe o reenvio, mas removê-lo barra a próxima queued", async () => {
     await pool.query(
       `update channel_sessions set metadata = '{"ai_gate":"allowlist","ai_gate_mode":"pre_go_live","ai_test_phone_numbers":["+5511900000002"]}'

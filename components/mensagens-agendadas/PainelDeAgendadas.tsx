@@ -36,7 +36,7 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
-import { desfechoDoAgendamento } from "@/lib/agendamento-mensagem/desfecho";
+import { desfechoDoAgendamento, podeCancelarAgendamento } from "@/lib/agendamento-mensagem/desfecho";
 import type { AgendamentoDaLista, SituacaoDaLista } from "@/lib/agendamento-mensagem/lista";
 import { apiClient } from "@/lib/api/client";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
@@ -289,8 +289,9 @@ export function PainelDeAgendadas() {
                       <ChatCircle size={16} aria-hidden />
                     </Link>
                   </Button>
-                  {podeGerenciar && a.status === "agendada" ? (
+                  {podeGerenciar && podeCancelarAgendamento(a) ? (
                     <>
+                      {a.status === "agendada" ? (
                       <Button
                         type="button"
                         size="icon"
@@ -301,6 +302,7 @@ export function PainelDeAgendadas() {
                       >
                         <PencilSimple size={16} aria-hidden />
                       </Button>
+                      ) : null}
                       <Button
                         type="button"
                         size="icon"
