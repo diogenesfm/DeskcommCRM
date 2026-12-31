@@ -115,7 +115,9 @@ async function entrar(page: Page, quem: Pessoa): Promise<void> {
 
 async function abrirPermissoes(page: Page): Promise<void> {
   await page.goto("/app/team?aba=permissoes");
-  await expect(page.getByText("Permissões por cargo", { exact: true })).toBeVisible({ timeout: ESPERA });
+  // Dentro da aba: a empresa deste teste tem o mesmo nome do cartão, e o cabeçalho também o mostra.
+  const aba = page.getByRole("tabpanel", { name: "Permissões" });
+  await expect(aba.getByText("Permissões por cargo", { exact: true })).toBeVisible({ timeout: ESPERA });
 }
 
 /** A tela de Desempenho e a API dela, do ponto de vista de quem está logado. */
