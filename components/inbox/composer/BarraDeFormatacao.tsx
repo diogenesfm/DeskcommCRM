@@ -11,7 +11,7 @@
  * que continua sozinha ao quebrar a linha — use `atalhoDeTeclado` no `onKeyDown`
  * do campo.
  */
-import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
@@ -33,8 +33,6 @@ interface Props {
   valor: string;
   onChange: (valor: string) => void;
   disabled?: boolean;
-  /** Botões a mais no fim da barra (ex.: anexar arquivo no agendamento). */
-  extra?: ReactNode;
 }
 
 function lerSelecao(el: HTMLTextAreaElement | null, valor: string): TextoComSelecao {
@@ -89,7 +87,7 @@ export function atalhoDeTeclado(
   return true;
 }
 
-export function BarraDeFormatacao({ campo, valor, onChange, disabled, extra }: Props) {
+export function BarraDeFormatacao({ campo, valor, onChange, disabled }: Props) {
   const t = useT();
 
   const trecho = (marca: MarcaDeTrecho) => () =>
@@ -137,7 +135,6 @@ export function BarraDeFormatacao({ campo, valor, onChange, disabled, extra }: P
         disabled={disabled}
         onPick={(emoji) => aplicar(campo.current, inserirNoCursor(lerSelecao(campo.current, valor), emoji), onChange)}
       />
-      {extra}
     </div>
   );
 }

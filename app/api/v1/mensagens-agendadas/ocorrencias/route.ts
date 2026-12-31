@@ -17,7 +17,7 @@ import { paginaDaConsulta, temMaisPagina } from "@/lib/agendamento-mensagem/list
 export const dynamic = "force-dynamic";
 
 const COLUNAS =
-  "id, agendamento_id, conversation_id, prevista_para, status, motivo, message_id, created_at, agendamento:mensagens_agendadas(title, body, recorrencia, intervalo_dias), mensagem:messages(status)";
+  "id, agendamento_id, conversation_id, prevista_para, status, motivo, message_id, created_at, agendamento:mensagens_agendadas(title, body, midia_nome, recorrencia, intervalo_dias), mensagem:messages(status)";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();

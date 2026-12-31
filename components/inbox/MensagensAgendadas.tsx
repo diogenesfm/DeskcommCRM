@@ -26,12 +26,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/types";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { Paperclip, PencilSimple, Trash } from "@/lib/ui/icons";
 import { usePermissao } from "@/hooks/auth/usePermissao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { desfechoDoAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
+import { desfechoDoAgendamento, podeCancelarAgendamento, type Desfecho } from "@/lib/agendamento-mensagem/desfecho";
 import {
   dataDoAtalho,
   momentoDoAtalho,
@@ -39,6 +40,7 @@ import {
   type AtalhoDeData,
   type AtalhoDeHora,
 } from "@/lib/agendamento-mensagem/atalhos";
+import { anexosDaLinha, indiceComLegenda, MAX_ANEXOS, type AnexoAgendado, type LinhaComAnexos } from "@/lib/agendamento-mensagem/anexos";
 import type { MidiaDoAgendamento } from "@/lib/agendamento-mensagem/schema";
 import { ReenviarAgendada } from "@/components/inbox/ReenviarAgendada";
 import { BarraDeFormatacao, atalhoDeTeclado } from "@/components/inbox/composer/BarraDeFormatacao";
@@ -63,6 +65,8 @@ export interface Agendamento {
   midia_mime?: string | null;
   midia_nome?: string | null;
   midia_tamanho?: number | null;
+  anexos_extras?: AnexoAgendado[] | null;
+  nova_tentativa_em?: string | null;
   /** Só na visão "Exibir todos": o cliente da conversa, para a linha dizer de quem é. */
   contato?: { name: string | null; display_name?: string | null; address_book_name?: string | null; phone_number: string | null } | null;
 }
@@ -98,9 +102,32 @@ export function rotuloDoMotivo(motivo: string | null, t: (texto: string) => stri
       return t("envio recusado, o motivo está na conversa");
     case "midia_indisponivel":
       return t("o anexo não foi encontrado");
+    case "pode_ter_chegado":
+      return t("sem confirmação de entrega, pode ter chegado");
     default:
       return motivo;
   }
+}
+
+/** Linha da lista: título, texto ou, sem os dois, o nome do anexo; com clipe e a quantidade quando há mais de um. */
+export function ResumoDoAgendamento({ a }: { a: { title: string | null; body: string } & LinhaComAnexos }) {
+  const t = useT();
+  const anexos = anexosDaLinha(a);
+  const texto = a.title || a.body || a.midia_nome || (anexos.length > 0 ? t("Anexo") : t("Mensagem"));
+  return (
+    <>
+      {anexos.length > 0 ? <Paperclip size={14} className="mr-1 inline" aria-label={t("Anexo")} /> : null}
+      {texto}
+      {anexos.length > 1 ? ` · ${t("{n} anexos").replace("{n}", String(anexos.length))}` : ""}
+    </>
+  );
+}
+
+/** "tentando de novo às 14:33", enquanto o CRM ainda vai tentar sozinho. */
+export function rotuloDaNovaTentativa(iso: string | null | undefined, tag: string, t: (texto: string) => string): string | null {
+  if (!iso) return null;
+  const hora = new Date(iso).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
+  return t("não saiu, tentando de novo às {hora}").replace("{hora}", hora);
 }
 
 const chave = (conversationId: string) => ["mensagens-agendadas", conversationId] as const;
@@ -145,7 +172,7 @@ interface OcorrenciaLinha {
   status: "encaminhada" | "falhou" | "cancelada";
   motivo: string | null;
   mensagem: { status: string } | null;
-  agendamento: { title: string | null; body: string; recorrencia: string } | null;
+  agendamento: { title: string | null; body: string; midia_nome?: string | null; recorrencia: string } | null;
 }
 
 /** Histórico das ocorrências da conversa. Filha da chave da conversa: quando a conversa muda, este cache acompanha. */
@@ -247,6 +274,10 @@ function MensagensAgendadasDialog({
   const ocorrencias = useOcorrencias(conversationId, relatorio);
   const historicoDasSeries = ocorrencias.data?.data ?? [];
   const quando = (iso: string) => new Date(iso).toLocaleString(tag, { dateStyle: "short", timeStyle: "short" });
+  const novaTentativa = (a: Agendamento) => {
+    const rotulo = rotuloDaNovaTentativa(a.nova_tentativa_em, tag, t);
+    return rotulo ? ` · ${rotulo}` : "";
+  };
   const atualizar = () => qc.invalidateQueries({ queryKey: chave(conversationId) });
   /** O reenvio muda também a lista da empresa e a bolha na conversa. */
   const atualizarTudo = () =>
@@ -343,12 +374,13 @@ function MensagensAgendadasDialog({
                       return (
                         <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium">{a.title || a.body}</p>
+                            <p className="truncate font-medium"><ResumoDoAgendamento a={a} /></p>
                             {/* Sem `truncate`, como o subtítulo do histórico logo abaixo: com
                                 ele, a 375px o popup passava a rolar de lado (scrollWidth 381 x
                                 373, medido na prova de tela do #4604). Quebrar a linha cabe. */}
                             <p className="text-xs text-muted-foreground">
                               {rotuloParaAEquipe(a.contato, t)} · {quando(a.scheduled_at)}
+                              {novaTentativa(a)}
                             </p>
                           </div>
                           <Badge variant={a.status === "agendada" ? "info" : d.tom}>
@@ -406,7 +438,7 @@ function MensagensAgendadasDialog({
                         return (
                           <li key={o.id} className="flex items-center gap-3 p-3 text-sm">
                             <div className="min-w-0 flex-1">
-                              <p className="truncate font-medium">{o.agendamento?.title || o.agendamento?.body || t("Mensagem")}</p>
+                              <p className="truncate font-medium">{o.agendamento?.title || o.agendamento?.body || o.agendamento?.midia_nome || t("Mensagem")}</p>
                               <p className="text-xs text-muted-foreground">
                                 {quando(o.prevista_para)}
                                 {o.agendamento && o.agendamento.recorrencia !== "nenhuma" ? ` · ${t("repetição")}` : ""}
@@ -427,14 +459,26 @@ function MensagensAgendadasDialog({
                         return (
                           <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
                             <div className="min-w-0 flex-1">
-                              <p className="truncate font-medium">{a.title || a.body}</p>
+                              <p className="truncate font-medium"><ResumoDoAgendamento a={a} /></p>
                               <p className="text-xs text-muted-foreground">
                                 {quando(a.scheduled_at)}
-                                {motivo ? ` · ${motivo}` : ""}
+                                {novaTentativa(a) || (motivo ? ` · ${motivo}` : "")}
                               </p>
                             </div>
                             <Badge variant={d.tom}>{rotuloDoDesfecho(d.desfecho, t)}</Badge>
                             <ReenviarAgendada agendamento={a} onReenviada={atualizarTudo} />
+                            {podeCancelarAgendamento(a) ? (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={t("Cancelar mensagem agendada")}
+                                title={t("Cancelar mensagem agendada")}
+                                onClick={() => void cancelar(a.id)}
+                              >
+                                <Trash size={16} weight="regular" aria-hidden />
+                              </Button>
+                            ) : null}
                           </li>
                         );
                       })}
@@ -449,9 +493,10 @@ function MensagensAgendadasDialog({
                 {pendentes.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{a.title || a.body}</p>
+                      <p className="truncate font-medium"><ResumoDoAgendamento a={a} /></p>
                       <p className="text-xs text-muted-foreground">
                         {quando(a.scheduled_at)}
+                        {novaTentativa(a)}
                         {a.se_desconectado === "cancelar"
                           ? ` · ${
                               a.recorrencia !== "nenhuma"
@@ -500,6 +545,9 @@ function MensagensAgendadasDialog({
   );
 }
 
+/** Os mesmos tipos do "Anexar" da conversa; quem valida de verdade é a rota. */
+const ARQUIVOS_ACEITOS = "image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.xml";
+
 /** Data e hora no fuso do navegador, no formato dos campos `date` e `time`. */
 function partesLocais(iso: string): { data: string; hora: string } {
   const d = new Date(iso);
@@ -540,38 +588,34 @@ export function FormularioDeAgendamento({
   const [salvando, setSalvando] = useState(false);
   const campoDoTexto = useRef<HTMLTextAreaElement>(null);
   const campoDoArquivo = useRef<HTMLInputElement>(null);
-  const [midia, setMidia] = useState<MidiaDoAgendamento | null>(
-    inicial?.midia_path && inicial.midia_tipo
-      ? {
-          path: inicial.midia_path,
-          tipo: inicial.midia_tipo,
-          mime: inicial.midia_mime ?? "application/octet-stream",
-          nome: inicial.midia_nome ?? null,
-          tamanho: inicial.midia_tamanho ?? 1,
-        }
-      : null,
-  );
+  const [anexos, setAnexos] = useState<MidiaDoAgendamento[]>(() => (inicial ? anexosDaLinha(inicial) : []));
   const [enviandoArquivo, setEnviandoArquivo] = useState(false);
 
-  async function anexar(arquivo: File | undefined) {
-    if (!arquivo) return;
+  async function anexar(escolhidos: File[]) {
+    if (escolhidos.length === 0) return;
+    const cabem = MAX_ANEXOS - anexos.length;
+    if (escolhidos.length > cabem) toast.error(t("São no máximo {n} anexos por mensagem.").replace("{n}", String(MAX_ANEXOS)));
     setEnviandoArquivo(true);
+    // Um de cada vez, na ordem escolhida: é a ordem em que o cliente recebe.
+    for (const arquivo of escolhidos.slice(0, cabem)) await subir(arquivo);
+    setEnviandoArquivo(false);
+    if (campoDoArquivo.current) campoDoArquivo.current.value = "";
+  }
+
+  async function subir(arquivo: File) {
     try {
       const form = new FormData();
       form.append("file", arquivo);
       const res = await fetch("/api/v1/mensagens-agendadas/midia", { method: "POST", body: form, credentials: "same-origin" });
       const json = (await res.json().catch(() => null)) as { data?: MidiaDoAgendamento; error?: { message?: string } } | null;
       if (!res.ok || !json?.data) {
-        toast.error(json?.error?.message ?? t("Não consegui anexar o arquivo."));
+        toast.error(json?.error?.message ?? t("Não consegui anexar o arquivo."), { description: arquivo.name });
         return;
       }
       const { path, tipo, mime, nome, tamanho } = json.data;
-      setMidia({ path, tipo, mime, nome, tamanho });
+      setAnexos((atuais) => [...atuais, { path, tipo, mime, nome, tamanho }]);
     } catch {
-      toast.error(t("Não consegui anexar o arquivo."));
-    } finally {
-      setEnviandoArquivo(false);
-      if (campoDoArquivo.current) campoDoArquivo.current.value = "";
+      toast.error(t("Não consegui anexar o arquivo."), { description: arquivo.name });
     }
   }
 
@@ -595,8 +639,8 @@ export function FormularioDeAgendamento({
   };
 
   async function salvar() {
-    if (!texto.trim() && !midia) return toast.error(t("Escreva a mensagem."));
-    if (midia?.tipo === "audio" && texto.trim()) return toast.error(t("Áudio sai como mensagem de voz, sem texto. Apague o texto ou troque o anexo."));
+    if (!texto.trim() && anexos.length === 0) return toast.error(t("Escreva a mensagem."));
+    if (texto.trim() && anexos.length > 0 && indiceComLegenda(anexos) < 0) return toast.error(t("Áudio sai como mensagem de voz, sem texto. Apague o texto ou troque o anexo."));
     if (!data || !hora) return toast.error(t("Escolha a data e a hora."));
     if (recorrencia === "a_cada_n_dias" && !intervaloDias) return toast.error(t("Informe de quantos em quantos dias."));
     // `new Date("AAAA-MM-DDTHH:mm")` lê no fuso do navegador: é a hora que a pessoa viu na tela.
@@ -615,7 +659,7 @@ export function FormularioDeAgendamento({
       termino_local: temTermino && termino ? `${termino}T23:59` : null,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       se_desconectado: seDesconectado,
-      midia,
+      midias: anexos,
     };
     try {
       if (inicial) {
@@ -626,7 +670,11 @@ export function FormularioDeAgendamento({
         toast.success(t("Mensagem agendada."));
       }
       await onSalvo();
-    } catch {
+    } catch (err) {
+      if (inicial && err instanceof ApiError && err.status === 409) {
+        toast.error(t("Parte desta mensagem já foi enviada. Cancele o que falta e crie outra."));
+        return;
+      }
       toast.error(inicial ? t("Não consegui salvar a edição. Confira os campos.") : t("Não consegui criar o agendamento. Confira os campos."));
     } finally {
       setSalvando(false);
@@ -646,31 +694,6 @@ export function FormularioDeAgendamento({
             campo={campoDoTexto}
             valor={texto}
             onChange={setTexto}
-            extra={
-              <>
-                <input
-                  ref={campoDoArquivo}
-                  type="file"
-                  className="hidden"
-                  accept="image/*,video/*,audio/*,application/pdf"
-                  data-testid="ag-arquivo"
-                  onChange={(e) => void anexar(e.target.files?.[0])}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  aria-label={t("Anexar imagem ou arquivo")}
-                  title={t("Anexar imagem ou arquivo")}
-                  disabled={enviandoArquivo}
-                  onClick={() => campoDoArquivo.current?.click()}
-                  data-testid="ag-anexar"
-                >
-                  <Paperclip size={16} aria-hidden />
-                </Button>
-              </>
-            }
           />
           <Textarea
             ref={campoDoTexto}
@@ -683,23 +706,42 @@ export function FormularioDeAgendamento({
             rows={5}
           />
         </div>
-        {enviandoArquivo && <p className="text-xs text-muted-foreground">{t("Enviando o arquivo…")}</p>}
-        {midia && (
-          <div className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs" data-testid="ag-anexo">
+        <input
+          ref={campoDoArquivo}
+          type="file"
+          multiple
+          className="hidden"
+          accept={ARQUIVOS_ACEITOS}
+          data-testid="ag-arquivo"
+          onChange={(e) => void anexar(Array.from(e.target.files ?? []))}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => campoDoArquivo.current?.click()}
+          disabled={enviandoArquivo || anexos.length >= MAX_ANEXOS}
+          data-testid="ag-anexar"
+        >
+          <Paperclip size={16} className="mr-1" aria-hidden />
+          {enviandoArquivo ? t("Enviando o arquivo…") : t("Anexar imagens ou arquivos")}
+        </Button>
+        {anexos.map((anexo, i) => (
+          <div key={anexo.path} className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs" data-testid="ag-anexo">
             <Paperclip size={14} aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{midia.nome ?? t("Anexo")}</span>
+            <span className="min-w-0 flex-1 truncate">{anexo.nome ?? t("Anexo")}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="size-6"
-              aria-label={t("Remover anexo")}
-              onClick={() => setMidia(null)}
+              aria-label={`${t("Remover anexo")}: ${anexo.nome ?? i + 1}`}
+              onClick={() => setAnexos((atuais) => atuais.filter((x) => x.path !== anexo.path))}
             >
               <X className="size-3.5" aria-hidden />
             </Button>
           </div>
-        )}
+        ))}
         <p className="text-xs text-muted-foreground">
           {t("A formatação segue a do WhatsApp: *negrito*, _itálico_, ~tachado~. O WhatsApp não tem sublinhado.")}
         </p>
@@ -798,7 +840,7 @@ export function FormularioDeAgendamento({
         <Button type="button" variant="outline" onClick={onCancelar}>
           <X className="mr-1 size-4" aria-hidden /> {t("Cancelar")}
         </Button>
-        <Button type="button" onClick={() => void salvar()} disabled={salvando}>
+        <Button type="button" onClick={() => void salvar()} disabled={salvando || enviandoArquivo}>
           {salvando ? t("Salvando…") : inicial ? t("Salvar") : t("Criar")}
         </Button>
       </div>

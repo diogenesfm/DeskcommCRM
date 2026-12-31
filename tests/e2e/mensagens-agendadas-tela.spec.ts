@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { createClient } from "@supabase/supabase-js";
 
 import { expect, test, type Page } from "./helpers/test";
@@ -231,4 +232,191 @@ test("com a Inbox em 'Só vê', a lista abre sem editar nem cancelar; filtro inv
 
   const invalida = await page.request.get("/api/v1/mensagens-agendadas?situacao=qualquer");
   expect(invalida.status()).toBe(422);
+});
+
+/**
+ * ANEXOS, NOVAS TENTATIVAS E AVISO: da tela ao canal. O transporte é um servidor
+ * local na porta do `.env.e2e`; upload, Storage, rotina de envio e barramento de
+ * eventos são os de produção.
+ */
+test.describe("anexos e novas tentativas", () => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+  const enviados: Array<{ rota: string; legenda: string }> = [];
+  let recusarArquivo = true;
+  let servidor: Server;
+  let cliente: Awaited<ReturnType<typeof conversa>>;
+
+  const rotina = async (page: Page, nome: string) => {
+    const segredo = process.env.INTERNAL_CRON_SECRET || process.env.INTERNAL_SECRET;
+    const res = await page.request.post(`/api/v1/cron/${nome}`, { headers: { authorization: `Bearer ${segredo}` } });
+    expect(res.status()).toBe(200);
+  };
+
+  test.beforeAll(async () => {
+    expect(process.env.WAHA_API_BASE_URL, "a prova exige o transporte simulado do ambiente de teste").toBe("http://127.0.0.1:3999");
+    servidor = createServer((req, res) => {
+      const partes: Buffer[] = [];
+      req.on("data", (p: Buffer) => partes.push(p));
+      req.on("end", () => {
+        const rota = new URL(req.url ?? "/", "http://127.0.0.1:3999").pathname;
+        res.setHeader("content-type", "application/json");
+        if (rota.startsWith("/api/send") && rota !== "/api/sendSeen") {
+          const corpo = JSON.parse(Buffer.concat(partes).toString() || "{}") as { caption?: string; text?: string };
+          enviados.push({ rota, legenda: corpo.caption ?? corpo.text ?? "" });
+          if (rota === "/api/sendFile" && recusarArquivo) res.statusCode = 500;
+          return res.end(JSON.stringify({ id: `true_5511@c.us_${randomUUID()}` }));
+        }
+        if (rota.endsWith("/check-exists")) return res.end(JSON.stringify({ numberExists: true, chatId: "5511@c.us" }));
+        return res.end(JSON.stringify({ status: "WORKING" }));
+      });
+    });
+    await new Promise<void>((ok, erro) => servidor.once("error", erro).listen(3999, "127.0.0.1", ok));
+    cliente = await conversa("Cliente dos anexos", recepcao, pessoas.agent.id);
+  });
+
+  test.afterAll(async () => {
+    await new Promise<void>((ok) => servidor.close(() => ok()));
+  });
+
+  test("anexa imagem e PDF na conversa; saem os dois, e o que falhou fica marcado para tentar de novo", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await entrar(page, pessoas.agent);
+    await page.goto(`/app/inbox?id=${cliente.id}`);
+    await page.getByTestId("botao-mensagens-agendadas").click({ timeout: ESPERA });
+    const janela = page.getByRole("dialog");
+    await janela.getByRole("button", { name: "Adicionar" }).click();
+    await janela.getByLabel("Mensagem", { exact: true }).fill("Segue o material");
+    await janela.getByTestId("ag-arquivo").setInputFiles([
+      { name: "foto.png", mimeType: "image/png", buffer: PNG },
+      { name: "preparo.pdf", mimeType: "application/pdf", buffer: PDF },
+    ]);
+    await expect(janela.getByTestId("ag-anexo")).toHaveCount(2, { timeout: ESPERA });
+    await page.screenshot({ path: `${EVIDENCIA}/formulario-com-anexos.png` });
+    await janela.getByRole("button", { name: "Criar", exact: true }).click();
+    await expect(janela.getByRole("listitem")).toContainText("2 anexos", { timeout: ESPERA });
+
+    const vencida = await db
+      .from("mensagens_agendadas")
+      .update({ scheduled_at: new Date(Date.now() - 60_000).toISOString() })
+      .eq("conversation_id", cliente.id)
+      .select("id");
+    expect(vencida.data).toHaveLength(1);
+    await rotina(page, "mensagens-agendadas");
+
+    expect(enviados).toEqual([
+      { rota: "/api/sendImage", legenda: "Segue o material" },
+      { rota: "/api/sendFile", legenda: "" },
+    ]);
+    const { data: mensagens } = await db.from("messages").select("type, status").eq("conversation_id", cliente.id).order("type");
+    expect(mensagens).toEqual([
+      { type: "document", status: "failed" },
+      { type: "image", status: "sent" },
+    ]);
+
+    await page.goto("/app/mensagens-agendadas");
+    await page.getByLabel("Situação", { exact: true }).selectOption("falhou");
+    await expect(linhas(page).filter({ hasText: "Cliente dos anexos" })).toContainText("tentando de novo às", { timeout: ESPERA });
+    await page.screenshot({ path: `${EVIDENCIA}/tentando-de-novo.png`, fullPage: true });
+  });
+
+  test("dá para cancelar a nova tentativa, e ela não sai", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await entrar(page, pessoas.agent);
+    await page.goto(`/app/inbox?id=${cliente.id}`);
+    await page.getByTestId("botao-mensagens-agendadas").click({ timeout: ESPERA });
+    const janela = page.getByRole("dialog");
+    await janela.getByRole("button", { name: /Relatório/ }).click();
+    await janela.getByRole("button", { name: "Cancelar mensagem agendada" }).click({ timeout: ESPERA });
+    await expect(page.getByText("Mensagem agendada cancelada.")).toBeVisible({ timeout: ESPERA });
+    const { data } = await db.from("mensagens_agendadas").select("status, nova_tentativa_em").eq("conversation_id", cliente.id);
+    expect(data).toEqual([{ status: "cancelada", nova_tentativa_em: null }]);
+  });
+
+  test("passados 3 minutos, sai de novo sozinha; esgotadas as 2 tentativas, quem agendou é avisado", async ({ page }) => {
+    recusarArquivo = false;
+    enviados.length = 0;
+    const falhou = async (texto: string, tentativas: number) => {
+      const agendamento = await agendar(cliente, pessoas.agent.id, {
+        body: texto,
+        scheduled_at: new Date(Date.now() - 300_000).toISOString(),
+        status: "falhou",
+        motivo: "envio_recusado",
+      });
+      const id = await inserir("messages", {
+        organization_id: org,
+        conversation_id: cliente.id,
+        channel_session_id: cliente.sessao,
+        contact_id: cliente.contato,
+        direction: "outbound",
+        type: "text",
+        body: texto,
+        status: "failed",
+        sent_via: "automation",
+        error_code: "ack_error",
+        updated_at: new Date(Date.now() - 240_000).toISOString(),
+        metadata: {
+          source: "scheduled_message",
+          scheduled_message_id: agendamento,
+          idempotency_key: `scheduled:${agendamento}`,
+          scheduled_by_user_id: pessoas.agent.id,
+          agendada_tentativas: tentativas,
+        },
+      });
+      const { data: evento, error } = await db.rpc("emit_event", {
+        p_event_type: "message.failed",
+        p_entity_kind: "message",
+        p_entity_id: id,
+        p_payload: { message_id: id, sent_via: "automation" },
+        p_metadata: {},
+        p_organization_id: org,
+      });
+      expect(error?.message).toBeUndefined();
+      // Na frente da fila: num banco reusado, a rotina levaria dezenas de rodadas nos eventos antigos.
+      const frente = await db.from("event_log").update({ created_at: "2020-01-01T00:00:00Z" }).eq("id", evento as string).select("id");
+      expect(frente.data).toHaveLength(1);
+      return { id, agendamento };
+    };
+    const volta = await falhou("Lembrete que volta", 0);
+    const acabou = await falhou("Lembrete que não saiu", 2);
+    const situacao = async (id: string) => (await db.from("messages").select("status").eq("id", id).single()).data?.status;
+
+    await expect(async () => {
+      await rotina(page, "event-log-drain");
+      expect(await situacao(volta.id)).toBe("sent");
+    }).toPass({ timeout: ESPERA });
+    expect(enviados.map((e) => e.legenda)).toEqual(["Lembrete que volta"]);
+    expect(await situacao(acabou.id)).toBe("failed");
+    const { data: desfechos } = await db.from("mensagens_agendadas").select("status").in("id", [volta.agendamento, acabou.agendamento]).order("status");
+    expect(desfechos).toEqual([{ status: "encaminhada" }, { status: "falhou" }]);
+
+    await expect
+      .poll(async () => (await db.from("agent_inbox_items").select("para_user_id, ref_id").eq("organization_id", org).eq("title", "Mensagem agendada não entregue")).data)
+      .toEqual([{ para_user_id: pessoas.agent.id, ref_id: cliente.id }]);
+    await entrar(page, pessoas.agent);
+    await page.goto("/app/ai/inbox");
+    await expect(page.getByText("Mensagem agendada não entregue").first()).toBeVisible({ timeout: ESPERA });
+    await page.screenshot({ path: `${EVIDENCIA}/aviso-na-central.png` });
+  });
+
+  test("a pessoa tira os grupos do número vermelho, e só ele muda", async ({ page }) => {
+    const marcar = (id: string, valor: Record<string, unknown>) => db.from("conversations").update(valor).eq("id", id);
+    const grupo = await conversa("Grupo do condomínio", recepcao, pessoas.agent.id);
+    const feito = await Promise.all([
+      marcar(cliente.id, { unread_count_for_assignee: 2 }),
+      marcar(grupo.id, { unread_count_for_assignee: 7, is_group: true, group_chat_id: `${Date.now()}@g.us` }),
+    ]);
+    expect(feito.map((r) => r.error?.message)).toEqual([undefined, undefined]);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await entrar(page, pessoas.agent);
+    await page.goto("/app/settings/notifications");
+    const numero = page.getByTestId("contador-da-fila").first();
+    await expect(numero).toHaveText("9", { timeout: ESPERA });
+    await page.getByTestId("contagem-grupos").click();
+    await expect(numero).toHaveText("2", { timeout: ESPERA });
+    await page.getByTestId("contagem-de-nao-lidas").screenshot({ path: `${EVIDENCIA}/numero-vermelho.png` });
+    await page.reload();
+    await expect(page.getByTestId("contagem-grupos")).toHaveAttribute("aria-checked", "false", { timeout: ESPERA });
+    await expect(numero).toHaveText("2");
+  });
 });

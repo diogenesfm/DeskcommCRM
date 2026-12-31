@@ -90,7 +90,7 @@ const JANELA_DA_FILA_MS = 30 * 60_000;
 
 const TIPOS_DE_MIDIA = new Set(["image", "audio", "video", "document"]);
 
-interface LinhaDaMensagem {
+export interface LinhaDaMensagem {
   id: string;
   conversation_id: string;
   contact_id: string | null;
@@ -109,7 +109,7 @@ interface LinhaDaMensagem {
   updated_at: string;
 }
 
-const COLUNAS =
+export const COLUNAS_DO_REENVIO =
   "id, conversation_id, contact_id, direction, status, type, body, media_storage_path, media_mime, media_size_bytes, reply_to_message_id, sent_via, sent_by_user_id, metadata, created_at, updated_at";
 
 const resultado = (status: HandlerResult["status"], detail: string, retryAt?: number): HandlerResult => ({
@@ -126,7 +126,7 @@ export function esperaDoPedido(esperaMs: unknown): number {
 }
 
 /** O que mandar de novo, lido da própria linha — ou `null` quando não dá para reconstruir. */
-function corpoDoReenvio(organizationId: string, m: LinhaDaMensagem): SendMessageInput | null {
+export function corpoDoReenvio(organizationId: string, m: LinhaDaMensagem): SendMessageInput | null {
   if (m.type === "text") {
     if (!m.body) return null;
     return {
@@ -273,7 +273,7 @@ export async function tratarReenvioDesacelerado(
   const org = row.organization_id;
   const { data, error } = await admin
     .from("messages")
-    .select(COLUNAS)
+    .select(COLUNAS_DO_REENVIO)
     .eq("organization_id", org)
     .eq("id", messageId)
     .maybeSingle();

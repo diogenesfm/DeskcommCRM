@@ -60,7 +60,7 @@ const FALHA_SEGURA = new Set([
 ]);
 
 /** Reenviar não resolve, ou insistir piora a reputação do número. */
-const FALHA_SEM_REENVIO = new Set([
+export const FALHA_SEM_REENVIO = new Set([
   "channel_archived",
   "missing_phone_number",
   // #3848 — o fluxo escolheu NÃO enviar porque o contato tem compromisso na

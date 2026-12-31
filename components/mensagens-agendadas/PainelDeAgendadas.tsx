@@ -11,6 +11,8 @@ import { toast } from "sonner";
 
 import {
   FormularioDeAgendamento,
+  ResumoDoAgendamento,
+  rotuloDaNovaTentativa,
   rotuloDoDesfecho,
   rotuloDoMotivo,
 } from "@/components/inbox/MensagensAgendadas";
@@ -34,11 +36,11 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
-import { desfechoDoAgendamento } from "@/lib/agendamento-mensagem/desfecho";
+import { desfechoDoAgendamento, podeCancelarAgendamento } from "@/lib/agendamento-mensagem/desfecho";
 import type { AgendamentoDaLista, SituacaoDaLista } from "@/lib/agendamento-mensagem/lista";
 import { apiClient } from "@/lib/api/client";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { ChatCircle, Paperclip, PencilSimple, Trash } from "@/lib/ui/icons";
+import { ChatCircle, PencilSimple, Trash } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 const POR_PAGINA = 20;
@@ -262,7 +264,7 @@ export function PainelDeAgendadas() {
               nomeDoCanal(a.channel_session_id),
               nomeDeQuemAgendou(a.created_by_user_id),
               rotuloDaRecorrencia(a.recorrencia, a.intervalo_dias, t),
-              motivo,
+              rotuloDaNovaTentativa(a.nova_tentativa_em, tag, t) ?? motivo,
             ].filter(Boolean);
             const cliente = rotuloParaAEquipe(a.contato, t);
             return (
@@ -276,8 +278,7 @@ export function PainelDeAgendadas() {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium wrap-anywhere">{cliente}</p>
                   <p className="line-clamp-2 wrap-anywhere">
-                    {a.midia_path ? <Paperclip size={14} className="mr-1 inline" aria-label={t("Anexo")} /> : null}
-                    {a.title || a.body || a.midia_nome || t("Anexo")}
+                    <ResumoDoAgendamento a={a} />
                   </p>
                   {detalhes.length ? <p className="text-xs text-muted-foreground wrap-anywhere">{detalhes.join(" · ")}</p> : null}
                 </div>
@@ -288,8 +289,9 @@ export function PainelDeAgendadas() {
                       <ChatCircle size={16} aria-hidden />
                     </Link>
                   </Button>
-                  {podeGerenciar && a.status === "agendada" ? (
+                  {podeGerenciar && podeCancelarAgendamento(a) ? (
                     <>
+                      {a.status === "agendada" ? (
                       <Button
                         type="button"
                         size="icon"
@@ -300,6 +302,7 @@ export function PainelDeAgendadas() {
                       >
                         <PencilSimple size={16} aria-hidden />
                       </Button>
+                      ) : null}
                       <Button
                         type="button"
                         size="icon"

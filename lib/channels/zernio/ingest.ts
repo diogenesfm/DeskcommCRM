@@ -27,6 +27,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "@/lib/logger";
 import { audit } from "@/lib/audit";
 import { corpoDaLocalizacao } from "@/lib/messaging/localizacao";
+import { emitirFalhaDeEntrega, telefoneDoEmbed, type EmbedDoContato } from "@/lib/messaging/falha-de-entrega";
 import { ehMensagemInstitucional } from "@/lib/messaging/modo-de-envio";
 import { encontrarContatoPorTelefone } from "@/lib/channels/contato-por-telefone";
 import { canonicalPhoneBR } from "@/lib/channels/phone-variants";
@@ -139,7 +140,7 @@ export async function ingestZernioInbound(
   // status — inserir aqui criaria uma segunda linha para a mesma mensagem, uma
   // por transição de estado.
   if (msg.kind === "status") {
-    const { data } = await admin
+    let mudanca = admin
       .from("messages")
       .update({
         status: msg.status,
@@ -151,9 +152,40 @@ export async function ingestZernioInbound(
       // Não rebaixa: `read` chegando depois de `delivered` é progresso, mas um
       // `delivered` atrasado depois de `read` voltaria o tique para trás. A
       // ordem de entrega do webhook não é garantida.
-      .not("status", "in", "(read)")
-      .select("id");
-    const afetadas = (data ?? []).length;
+      .not("status", "in", "(read)");
+    // Reentrega do mesmo aviso de falha não é outra falha: sem isto, uma mensagem
+    // agendada já em nova tentativa contaria a mesma recusa duas vezes.
+    if (msg.status === "failed") mudanca = mudanca.neq("status", "failed");
+    const { data } = await mudanca.select(
+      "id, conversation_id, contact_id, sent_via, error_code, error_message, contacts:contact_id(phone_number)",
+    );
+    const linhas = (data ?? []) as unknown as Array<{
+      id: string;
+      conversation_id: string | null;
+      contact_id: string | null;
+      sent_via: string | null;
+      error_code: string | null;
+      error_message: string | null;
+      contacts: EmbedDoContato;
+    }>;
+    const afetadas = linhas.length;
+    // A entrega recusada depois do envio avisa quem escuta `message.failed`, como nos outros canais.
+    if (msg.status === "failed") {
+      for (const linha of linhas) {
+        await emitirFalhaDeEntrega(admin, {
+          organizationId: input.organizationId,
+          source: "zernio-status-webhook",
+          falha: {
+            message_id: linha.id,
+            conversation_id: linha.conversation_id,
+            contact_id: linha.contact_id,
+            contact: telefoneDoEmbed(linha.contacts),
+            sent_via: linha.sent_via,
+            erro: { codigo: linha.error_code ?? "zernio_error", titulo: linha.error_message },
+          },
+        });
+      }
+    }
     await carimbarHoraDoDesfecho(admin, input, msg);
     return afetadas > 0
       ? { status: "ingested", reason: `status_${msg.status}` }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { indiceComLegenda, MAX_ANEXOS } from "@/lib/agendamento-mensagem/anexos";
 import {
   RECORRENCIAS,
   motivoRegraInvalida,
@@ -37,12 +38,27 @@ export function midiaDoAgendamentoDaEmpresa(path: string, organizationId: string
 
 /**
  * Texto e anexo juntos fazem sentido? Sem nenhum dos dois não há mensagem; áudio
- * sai como voz, que no WhatsApp não tem legenda. `null` = tudo certo.
+ * sai como voz, que no WhatsApp não tem legenda: texto só com áudios se perderia.
+ * `null` = tudo certo.
  */
-export function motivoDoConteudoInvalido(body: string, midia?: MidiaDoAgendamento | null): string | null {
-  if (!body.trim() && !midia) return "mensagem_vazia";
-  if (midia?.tipo === "audio" && body.trim()) return "audio_sem_texto";
+export function motivoDoConteudoInvalido(body: string, anexos: ReadonlyArray<Pick<MidiaDoAgendamento, "tipo">>): string | null {
+  if (!body.trim() && anexos.length === 0) return "mensagem_vazia";
+  if (body.trim() && anexos.length > 0 && indiceComLegenda(anexos) < 0) return "audio_sem_texto";
   return null;
+}
+
+/**
+ * A lista de anexos do corpo. `midia` (um só) é a forma da tela anterior, que uma
+ * aba aberta desde antes da atualização ainda manda. `undefined` = a tela não
+ * mexeu nos anexos; lista vazia = tirou todos.
+ */
+export function anexosDoCorpo(v: {
+  midia?: MidiaDoAgendamento | null;
+  midias?: MidiaDoAgendamento[];
+}): MidiaDoAgendamento[] | undefined {
+  if (v.midias) return v.midias;
+  if (v.midia === undefined) return undefined;
+  return v.midia ? [v.midia] : [];
 }
 
 const dataLocal = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "data_local_invalida");
@@ -53,6 +69,7 @@ export const editarAgendamentoSchema = z
     // Pode ficar vazio quando há anexo: quem confere é `motivoDoConteudoInvalido`.
     body: z.string().trim().max(4096).default(""),
     midia: midiaDoAgendamentoSchema.nullable().optional(),
+    midias: z.array(midiaDoAgendamentoSchema).max(MAX_ANEXOS).optional(),
     recorrencia: z.enum(RECORRENCIAS).default("nenhuma"),
     intervalo_dias: z.number().int().min(1).max(365).optional().nullable(),
     inicio_local: dataLocal,

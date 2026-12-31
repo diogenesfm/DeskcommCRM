@@ -8,6 +8,12 @@
  * `{marcadores}` DEPOIS da tradução.
  */
 export const TEXTOS_AVISOS_DA_CENTRAL = {
+  "Mensagem agendada não entregue": { es: "Mensaje programado no entregado" },
+  "A mensagem agendada para {quando} não foi entregue, nem nas 2 novas tentativas. Abra a conversa para ver o motivo e reenviar.": { es: "El mensaje programado para {quando} no se entregó, ni en los 2 nuevos intentos. Abre la conversación para ver el motivo y reenviarlo." },
+  "A mensagem agendada para {quando} não teve a entrega confirmada. Ela pode ter chegado, por isso não foi enviada de novo. Confira na conversa antes de reenviar.": { es: "El mensaje programado para {quando} no tuvo confirmación de entrega. Puede haber llegado, por eso no se envió de nuevo. Revisa la conversación antes de reenviarlo." },
+  "A mensagem agendada para {quando} não foi entregue, e tentar de novo não resolveria. Abra a conversa para ver o motivo.": { es: "El mensaje programado para {quando} no se entregó, y volver a intentarlo no lo resolvería. Abre la conversación para ver el motivo." },
+  "A mensagem agendada para {quando} não foi enviada: o número estava desconectado na hora.": { es: "El mensaje programado para {quando} no se envió: el número estaba desconectado en ese momento." },
+  "A mensagem agendada para {quando} não foi enviada: quem agendou não pode mais responder por este número.": { es: "El mensaje programado para {quando} no se envió: quien lo programó ya no puede responder por este número." },
   "Este canal está em modo de teste — a IA não responde ninguém": { es: "Este canal está en modo de prueba — la IA no le responde a nadie" },
   "Este canal está em modo de teste e não tem nenhum número autorizado, então a IA não responde a ninguém nele — as mensagens chegam no Inbox e ficam sem resposta automática. Em Conexões, autorize os números de teste ou abra o canal ao público.": { es: "Este canal está en modo de prueba y no tiene ningún número autorizado, así que la IA no le responde a nadie en él — los mensajes llegan al Inbox y se quedan sin respuesta automática. En Conexiones, autoriza los números de prueba o abre el canal al público." },
   "O canal «{canal}» está em modo de teste — a IA não responde ninguém nele": { es: "El canal «{canal}» está en modo de prueba — la IA no le responde a nadie en él" },

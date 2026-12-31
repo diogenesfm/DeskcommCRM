@@ -8,7 +8,6 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({ data: { ...contagem, fila: 151, unassigned: 151, mine: 0, all: 0 } }),
 }));
 
-import { somarNaoLidas } from "@/app/api/v1/conversations/counts/route";
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { sidebarGroups } from "@/lib/navigation/registry";
 
@@ -28,17 +27,6 @@ describe("contador de mensagens não lidas no menu", () => {
     expect(render(<ContadorDaFila compacto={false} />).container.innerHTML).toBe("");
     delete contagem.mensagens_nao_lidas;
     expect(render(<ContadorDaFila compacto={false} />).container.innerHTML).toBe("");
-  });
-
-  it("a soma é de mensagens, com os grupos à parte", () => {
-    expect(
-      somarNaoLidas([
-        { is_group: false, unread_count_for_assignee: 2 },
-        { is_group: true, unread_count_for_assignee: 40 },
-        { is_group: false, unread_count_for_assignee: null },
-      ]),
-    ).toEqual({ total: 42, grupos: 40 });
-    expect(somarNaoLidas(null)).toEqual({ total: 0, grupos: 0 });
   });
 
   it("Inbox está no menu com o contador declarado", () => {

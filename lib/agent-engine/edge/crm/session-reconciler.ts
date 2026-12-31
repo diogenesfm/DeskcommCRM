@@ -700,6 +700,11 @@ export async function redriveQueued(
        -- é o que fez este defeito durar.
        and s.waha_session_name is not null
        and m.created_at < now() - make_interval(secs => $1 / 1000.0)
+       -- Mensagem AGENDADA só entra aqui se parou na fila com motivo, e se é texto.
+       -- Sem motivo ela está em voo (a nova tentativa reusa uma linha antiga, então
+       -- a idade não protege), e este resgate manda só o texto: o anexo se perderia.
+       and (m.metadata->>'source' is distinct from 'scheduled_message'
+            or (m.type = 'text' and m.metadata ? 'queued_reason'))
      order by m.created_at
      limit $2`,
     [cfg.redriveMinAgeMs, cfg.redriveBatchSize],

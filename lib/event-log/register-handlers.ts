@@ -41,6 +41,7 @@ import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agend
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
 import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
 import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
+import { agendadaNovaTentativaHandler } from "@/lib/agendamento-mensagem/nova-tentativa.handler";
 import { reenvioDesaceleradoHandler } from "@/lib/messaging/reenvio-desacelerado.handler";
 import { filaAoReconectarHandler } from "@/lib/messaging/fila-ao-reconectar.handler";
 import { numeroDaReconexaoHandler } from "@/lib/channels/numero-da-reconexao.handler";
@@ -129,6 +130,9 @@ export function ensureHandlersRegistered(): void {
   // A mensagem que o canal mandou desacelerar sai de novo, na mesma linha: rede
   // de terceiro, e consome um evento só dela.
   registerHandler(reenvioDesaceleradoHandler);
+  // A mensagem agendada que falhou: até 2 novas tentativas e, por fim, o aviso.
+  // Também fala para fora; o motor de automação consome o mesmo evento antes.
+  registerHandler(agendadaNovaTentativaHandler);
   // A conexão voltou: pede o reenvio do que a pessoa escreveu com ela caída. Só
   // escreve pedidos no event_log (quem fala para fora é o de cima), mas consome
   // um evento só dele — a posição não atrasa ninguém.

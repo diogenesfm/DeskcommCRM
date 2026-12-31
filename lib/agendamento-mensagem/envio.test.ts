@@ -50,6 +50,11 @@ function admin() {
         };
         return query;
       }
+      if (table === "messages") {
+        // Nenhuma mensagem de rodada anterior.
+        const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: null, error: null }) };
+        return query;
+      }
       if (table === "user_organizations" || table === "channel_sessions") {
         const query = {
           select: () => query,
@@ -93,6 +98,8 @@ function admin() {
             const claiming = typeof patch.claimed_until === "string";
             if (
               claiming &&
+              // Renovar a própria trava, antes de cada mensagem, sempre passa.
+              filters.claimed_until !== appointment.claimed_until &&
               appointment.claimed_until &&
               new Date(String(appointment.claimed_until)) >= new Date()
             ) {

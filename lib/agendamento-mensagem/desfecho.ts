@@ -27,6 +27,14 @@ export function podeReenviarAgendamento(a: AgendamentoComMensagem): boolean {
   return a.status !== "agendada" && desfechoDoAgendamento(a).desfecho === "falhou";
 }
 
+/**
+ * Dá para cancelar o que ainda vai sair: o agendamento pendente e o que falhou e
+ * está esperando a nova tentativa. A mesma régua na tela e na rota.
+ */
+export function podeCancelarAgendamento(a: { status: AgendamentoComMensagem["status"]; nova_tentativa_em?: string | null }): boolean {
+  return a.status === "agendada" || (a.status !== "cancelada" && Boolean(a.nova_tentativa_em));
+}
+
 export function desfechoDoAgendamento(a: AgendamentoComMensagem): { desfecho: Desfecho; tom: TomDoDesfecho } {
   if (a.status === "cancelada") return { desfecho: "cancelada", tom: "neutral" };
   if (a.status === "falhou" || a.mensagem?.status === "failed") return { desfecho: "falhou", tom: "error" };

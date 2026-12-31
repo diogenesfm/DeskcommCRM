@@ -12,6 +12,7 @@ const st = vi.hoisted(() => ({
   acesso: { data: [{ can_reply: true }], error: null } as { data: unknown; error: unknown },
   agendamento: null as Record<string, unknown> | null,
   mensagem: null as Record<string, unknown> | null,
+  outras: [] as Array<{ id: string; metadata: Record<string, unknown> }>,
   lidas: [] as Array<{ tabela: string; eqs: unknown[][] }>,
   escritas: [] as Array<{ tabela: string; payload: Record<string, unknown>; eqs: unknown[][] }>,
   retry: vi.fn(async (_req: unknown, _ctx: { params: Promise<{ id: string }> }) => Response.json({ data: { status: "sent" } })),
@@ -49,6 +50,11 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (tabela: string) => ({
+      // A busca por outro anexo do mesmo envio ainda em falha.
+      select: () => {
+        const q = { eq: () => q, neq: async () => ({ data: st.outras, error: null }) };
+        return q;
+      },
       update: (payload: Record<string, unknown>) => {
         const c = { tabela, payload, eqs: [] as unknown[][] };
         st.escritas.push(c);
@@ -88,6 +94,7 @@ beforeEach(() => {
   st.acesso = { data: [{ can_reply: true }], error: null };
   st.agendamento = ag();
   st.mensagem = null;
+  st.outras = [];
   st.lidas.length = 0;
   st.escritas.length = 0;
   st.retry.mockClear();
@@ -117,6 +124,14 @@ describe("POST /mensagens-agendadas/[id]/reenviar", () => {
     expect(st.escritas[0]!.payload).toMatchObject({ status: "agendada", motivo: null, created_by_user_id: "eu" });
     expect(st.escritas[0]!.eqs).toContainEqual(["organization_id", "org-1"]);
     expect(st.escritas[0]!.eqs).toContainEqual(["status", "cancelada"]);
+  });
+
+  it("⭐ parou no meio dos anexos: volta com a mesma data, para não repetir o que já saiu", async () => {
+    st.agendamento = ag({ status: "falhou", message_id: null, recorrencia: "diaria" });
+    st.mensagem = { id: "primeira", status: "sent" };
+    expect((await chamar()).status).toBe(200);
+    expect(st.retry).not.toHaveBeenCalled();
+    expect(st.escritas[0]!.payload).toMatchObject({ status: "agendada", scheduled_at: "2026-12-28T23:30:00+00:00" });
   });
 
   it.each([
@@ -164,6 +179,12 @@ describe("registrarReenvioDoAgendamento", () => {
     expect(st.escritas.map((e) => e.tabela)).toEqual(["mensagens_agendadas"]);
     expect(st.escritas[0]!.payload).toMatchObject({ status: "encaminhada", message_id: "m-1", motivo: null });
     expect(st.escritas[0]!.eqs).toContainEqual(["status", "falhou"]);
+  });
+
+  it("⭐ outro anexo ainda em falha: continua falhou e passa a apontar para ele", async () => {
+    st.outras = [{ id: "m-2", metadata: {} }];
+    await registrarReenvioDoAgendamento("org-1", { id: "m-1", sent_via: "automation", metadata: { ...meta, idempotency_key: `scheduled:${ID}` } });
+    expect(st.escritas[0]!.payload).toMatchObject({ status: "falhou", message_id: "m-2" });
   });
 
   it("série: corrige só a ocorrência que falhou", async () => {

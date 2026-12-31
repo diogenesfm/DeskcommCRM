@@ -80,11 +80,43 @@ describe("a anonimização de LGPD alcança as mensagens agendadas do contato", 
     expect(linha(ALVO, false)).toBe("Saiu|Oi Maria Silva, obrigado|encaminhada");
   });
 
+  it("os anexos extras são uma lista de até 9, e só existem depois do primeiro anexo", () => {
+    const tentar = (extras: string, caminho: string) =>
+      sql(`do $t$ begin
+             update public.mensagens_agendadas
+                set midia_path = ${caminho}, midia_tipo = case when ${caminho} is null then null else 'image' end,
+                    midia_mime = case when ${caminho} is null then null else 'image/png' end, anexos_extras = ${extras}
+              where contact_id = '${VIZINHO}' and scheduled_at > now();
+             raise exception 'ACEITOU';
+           exception when check_violation then raise notice 'recusado'; when raise_exception then
+             perform set_config('teste.r', sqlerrm, false);
+           end $t$;
+           select coalesce(nullif(current_setting('teste.r', true), ''), 'recusado');`)
+        .split("\n")
+        .pop();
+    const um = `'[{"nome":"x"}]'::jsonb`;
+    const dez = "(select jsonb_agg(n) from generate_series(1, 10) n)";
+    const caminho = `'${ORG}/avisos/a.png'`;
+    expect(tentar(um, caminho)).toBe("ACEITOU");
+    expect(tentar(um, "null")).toBe("recusado");
+    expect(tentar(dez, caminho)).toBe("recusado");
+    expect(tentar("'{}'::jsonb", caminho)).toBe("recusado");
+  });
+
   it("anonimizar pela cascata real apaga o texto e cancela o que ainda não saiu", () => {
     // A FUNÇÃO REAL da cascata, não um `update is_anonymized` à mão: é por onde a
     // anonimização passa, e o gatilho dispara dentro da transação dela.
+    sql(`update public.mensagens_agendadas
+            set midia_path = '${ORG}/avisos/a.pdf', midia_tipo = 'document', midia_mime = 'application/pdf', midia_nome = 'exame-maria.pdf',
+                anexos_extras = '[{"nome":"foto-maria.png"}]'::jsonb, nova_tentativa_em = now()
+          where contact_id = '${ALVO}' and scheduled_at > now();`);
     sql(`select public.fn_lgpd_cascade_redact_contact('${ORG}', '${ALVO}', gen_random_uuid());`);
     expect(linha(ALVO, true)).toBe("<null>|[redigido]|cancelada");
+    // O nome do arquivo costuma trazer o nome da pessoa.
+    expect(
+      sql(`select count(*) from public.mensagens_agendadas
+            where contact_id = '${ALVO}' and (midia_nome is not null or anexos_extras <> '[]'::jsonb or nova_tentativa_em is not null);`),
+    ).toBe("0");
     expect(sql(`select motivo from public.mensagens_agendadas where contact_id = '${ALVO}' and status = 'cancelada';`)).toBe(
       "contato_anonimizado",
     );

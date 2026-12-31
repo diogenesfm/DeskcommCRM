@@ -63,6 +63,7 @@ import { mediaPersistHandler } from "@/workers/media-persist-worker.handler";
 import { ragIndexerHandler } from "@/workers/rag-indexer.handler";
 import { parceirosFilaHandler } from "@/lib/integracoes/parceiros/fila.handler";
 import { parceirosAvisosDeEtapaHandler } from "@/lib/integracoes/parceiros/eventos.handler";
+import { agendadaNovaTentativaHandler } from "@/lib/agendamento-mensagem/nova-tentativa.handler";
 import { numeroDaReconexaoHandler } from "@/lib/channels/numero-da-reconexao.handler";
 
 const RODA: EventHandler[] = [
@@ -116,6 +117,8 @@ const PULA: EventHandler[] = [
   pinoReintentoHandler,
   // Reenviar a mensagem que o canal mandou desacelerar é falar com o cliente.
   reenvioDesaceleradoHandler,
+  // Tentar de novo a mensagem agendada que falhou é falar com o cliente.
+  agendadaNovaTentativaHandler,
   // A conexão voltou: pedir o reenvio da fila da pessoa é falar com o cliente.
   filaAoReconectarHandler,
   // Retomar ao devolver: o desfecho é um turno que fala com o cliente.

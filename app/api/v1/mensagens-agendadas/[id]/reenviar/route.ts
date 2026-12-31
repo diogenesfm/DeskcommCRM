@@ -78,7 +78,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     return fail("reenvio_indisponivel", "Este agendamento não pode ser reenviado.", 409, { requestId });
   }
 
-  if (mensagem) return reenviarMensagem(req, { params: Promise.resolve({ id: mensagem.id as string }) });
+  // Vários anexos e o envio parou no meio: o primeiro já chegou e os outros nem viraram
+  // mensagem. Volta para a fila com a MESMA data, que identifica a ocorrência: o que já
+  // saiu é reconhecido pelo id e não sai de novo.
+  const parouNoMeio = ag.status === "falhou" && !ag.message_id && mensagem !== null && mensagem.status !== "failed";
+  if (mensagem && !parouNoMeio) return reenviarMensagem(req, { params: Promise.resolve({ id: mensagem.id as string }) });
 
   // Daqui em diante a escrita é do service role: as duas regras que o reenvio de
   // mensagem já aplica (de quem é, e se pode responder pela conexão) valem aqui.
@@ -93,9 +97,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     .from("mensagens_agendadas")
     .update({
       status: "agendada",
-      scheduled_at: agora,
+      scheduled_at: parouNoMeio ? ag.scheduled_at : agora,
       motivo: null,
       claimed_until: null,
+      tentativas: 0,
+      nova_tentativa_em: null,
       created_by_user_id: auth.user.id,
       updated_at: agora,
     })

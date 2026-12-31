@@ -26,6 +26,7 @@ import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { orgTemAutomatico } from "@/lib/ai/agents/org-tem-automatico";
+import { lerContagemDeNaoLidas, somarNaoLidas } from "@/lib/inbox/contagem-de-nao-lidas";
 import { comandosDaFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
 import { soQuemAguardaResposta } from "@/lib/inbox/respondida-pelo-celular";
 import { aplicarMarcadores, aplicarSemEtiqueta, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
@@ -149,20 +150,6 @@ export function placarDasLinhas(resposta: {
   };
 }
 
-/** Soma as mensagens por ler das conversas, separando o que é de grupo. */
-export function somarNaoLidas(
-  linhas: ReadonlyArray<{ is_group?: boolean | null; unread_count_for_assignee?: number | null }> | null,
-): { total: number; grupos: number } {
-  let total = 0;
-  let grupos = 0;
-  for (const l of linhas ?? []) {
-    const n = l.unread_count_for_assignee ?? 0;
-    total += n;
-    if (l.is_group) grupos += n;
-  }
-  return { total, grupos };
-}
-
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const supabase = await createClient();
@@ -189,6 +176,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   const org = activeOrg.orgId;
+  /** O que ESTA pessoa quer no número vermelho (Configurações > Notificações). */
+  const contagem = lerContagemDeNaoLidas(user.user_metadata);
   const sp = req.nextUrl.searchParams;
   const auxiliares = filtrosAuxiliaresDaContagem(sp);
   const soNaoLidas = contagemSoNaoLidas(sp);
@@ -240,7 +229,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   ) => {
     let q = supabase
       .from("conversations")
-      .select("id, is_group, unread_count_for_assignee", selecao)
+      .select("id, is_group, unread_count_for_assignee, categoria_do_contato, status", selecao)
       .eq("organization_id", org);
     if (idsDesativados.length > 0) q = q.not("channel_session_id", "in", `(${idsDesativados.join(",")})`);
     for (const [coluna, valor] of filtrosDaAba) q = q.eq(coluna, valor);
@@ -407,7 +396,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     // O TOTAL DE MENSAGENS NÃO LIDAS (o número vermelho do menu): soma das linhas
     // que a aba "Todas" mostra com algo por ler. Poucas linhas por natureza; o
     // teto é o do PostgREST.
-    consultaCom({})
+    // Com o spam ligado na escolha da pessoa, o corte padrão de spam sai daqui.
+    consultaCom({}, auxiliares, undefined, contagem.spam ? null : SEM_SPAM)
       .gt("unread_count_for_assignee", 0)
       .limit(1000),
   ]);
@@ -502,7 +492,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       spam: spam.count ?? 0,
       parceiros: parceiros.count ?? 0,
       /** MENSAGENS (não conversas) por ler, separadas em individuais e de grupo. */
-      mensagens_nao_lidas: somarNaoLidas(comNaoLidas.data),
+      mensagens_nao_lidas: somarNaoLidas(comNaoLidas.data, contagem),
       /**
        * Quantas conversas ESPERAM gente em cada fila (#3876), por id de setor.
        * Vem vazio quando a organização não tem fila — e é o que o seletor do
