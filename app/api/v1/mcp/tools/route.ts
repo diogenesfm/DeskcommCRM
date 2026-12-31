@@ -55,7 +55,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
   // Módulo opcional desligado na instalação: a capacidade não existe aqui, e a
   // tela não a oferece para marcar (doc 37).
   const admin = createAdminClient();
-  const ligados = await modulosLigados(admin);
+  const ligados = await modulosLigados(admin, activeOrg.orgId);
   const capacidades = await capacidadesDaOrganizacao(admin, activeOrg.orgId);
   const schemaPorNome = new Map(allTools.map((t) => [t.name, t.inputSchema]));
   const tools = servidas

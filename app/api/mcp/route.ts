@@ -106,7 +106,7 @@ async function handle(req: NextRequest): Promise<Response> {
   const server = createMcpServer(
     auth,
     requestId,
-    await modulosLigados(admin),
+    await modulosLigados(admin, auth.organizationId),
     await capacidadesDaOrganizacao(admin, auth.organizationId),
     idempotencyKey ?? undefined,
   );

@@ -14,13 +14,14 @@
 export const MODULOS_DE_NEGOCIO = ["gestao_clinica", "assistencia_tecnica"] as const;
 export type ModuloDeNegocio = (typeof MODULOS_DE_NEGOCIO)[number];
 
-export const FUNCOES_DE_NEGOCIO = ["agenda_da_clinica", "fornecedores_da_clinica", "renovacoes"] as const;
+export const FUNCOES_DE_NEGOCIO = ["agenda_da_clinica", "fornecedores_da_clinica", "renovacoes", "programas"] as const;
 export type FuncaoDeNegocio = (typeof FUNCOES_DE_NEGOCIO)[number];
 
 export const MODULO_DA_FUNCAO: Record<FuncaoDeNegocio, ModuloDeNegocio> = {
   agenda_da_clinica: "gestao_clinica",
   fornecedores_da_clinica: "gestao_clinica",
   renovacoes: "assistencia_tecnica",
+  programas: "assistencia_tecnica",
 };
 
 export interface LinhaDeModulo {

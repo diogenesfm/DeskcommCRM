@@ -113,6 +113,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_rollback_ai_agent": { tokens: 235, motivo: EDITAR_ASSISTENTES },
   "crm_list_contact_orders": { tokens: 234, motivo: BASE },
   "crm_search_products": { tokens: 362, motivo: BASE },
+  "crm_search_programs": { tokens: 81, motivo: "lista de programas (função de negócio `programas`): só é oferecida com a Assistência Técnica ligada; medida na criação (2026-12-27)" },
   "crm_get_honorarios_contrato": { tokens: 253, motivo: BASE },
   "crm_list_honorarios_parcelas": { tokens: 222, motivo: BASE },
   "crm_preparar_proposta": { tokens: 132, motivo: BASE },
@@ -308,7 +309,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // main de 2026-12-19 (`6322b961f`, que tinha 48844): 49393.
 // +157 de `crm_daily_conversation_stats` (conversas diárias, fork). MEDIDO sobre a main de
 // 2026-12-24 (`c38fc59f35`, que tinha 49393): 49550.
-const TETO_TOTAL = 49591;
+const TETO_TOTAL = 49672;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

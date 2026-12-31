@@ -1593,6 +1593,7 @@ jobs:
         permissoes-por-cargo.spec.ts
         mensagens-agendadas-tela.spec.ts
         renovacoes-busca-e-status.spec.ts
+        lista-de-programas.spec.ts
         exportar-contatos-e-empresas.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
