@@ -25,6 +25,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { abreNoNavegadorSemRisco } from "@/lib/messaging/media/tipo-que-abre";
 import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   const { data: nota, error } = await supabase
     .from("conversation_notes")
-    .select("id, conversation_id, media_storage_path")
+    .select("id, conversation_id, media_storage_path, media_mime")
     .eq("id", noteId)
     .eq("conversation_id", conversationId)
     .eq("organization_id", org.orgId)
@@ -90,7 +91,12 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const admin = createAdminClient();
   const { data: signed, error: signErr } = await admin.storage
     .from("internal-media")
-    .createSignedUrl(nota.media_storage_path, SIGNED_URL_TTL_S);
+    .createSignedUrl(
+      nota.media_storage_path,
+      SIGNED_URL_TTL_S,
+      // XML e afins só baixam: abertos aqui, rodariam com a sessão de quem clicou.
+      ...(abreNoNavegadorSemRisco(nota.media_mime) ? [] : [{ download: true }]),
+    );
   if (signErr || !signed?.signedUrl) {
     console.error("[conversations.notes.media] createSignedUrl failed", signErr?.message);
     return fail("internal_error", t("Erro ao abrir o arquivo."), 500, { requestId });

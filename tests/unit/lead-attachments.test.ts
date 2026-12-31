@@ -239,6 +239,16 @@ describe("GET da mídia do anexo", () => {
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(h.assinar).toHaveBeenCalledWith(CAMINHO, 60);
   });
+
+  it("XML anexado só baixa: aberto no endereço do CRM, poderia executar", async () => {
+    const id = "99999999-9999-4999-8999-999999999999";
+    h.db.crm_lead_attachments?.push({ ...anexo(id, ORG, LEAD, CAMINHO), file_name: "nota.xml", mime_type: "text/xml" });
+    const res = await GET_MIDIA(new NextRequest("http://localhost/x"), {
+      params: Promise.resolve({ id: LEAD, attachmentId: id }),
+    });
+    expect(res.status).toBe(302);
+    expect(h.assinar).toHaveBeenCalledWith(CAMINHO, 60, { download: "nota.xml" });
+  });
 });
 
 describe("POST do anexo", () => {

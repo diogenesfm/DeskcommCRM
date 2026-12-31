@@ -28,6 +28,7 @@ import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { logger } from "@/lib/logger";
 import { cabecalhoDeDownload, urlAssinadaParaDownload } from "@/lib/messaging/media/download-com-nome";
 import { VALIDADE_DO_LINK_DE_MIDIA_S } from "@/lib/messaging/media/link-temporario";
+import { abreNoNavegadorSemRisco, tipoParaServir } from "@/lib/messaging/media/tipo-que-abre";
 import { nomeOriginalDaMensagem } from "@/lib/messaging/media/nome-de-arquivo";
 import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { ConversorOcupado, TETO_REPRODUCAO_BYTES, paraReproducaoAac } from "@/lib/messaging/media/voice-transcode";
@@ -201,19 +202,21 @@ async function responder(
   // áudio da API oficial chegam sem nome), `nomeParaBaixar` monta um com tipo,
   // data e hora. Antes, sem nome não havia `Content-Disposition`, e o
   // "baixar" de uma foto só a abria no navegador.
-  const nomeOriginal = baixar ? nomeOriginalDaMensagem(msg.metadata) : null;
-  const nomeDoArquivo = !baixar
-    ? null
-    : nomeParaBaixar(
-        {
-          id: msg.id,
-          nomeOriginal,
-          media_mime: msg.media_mime,
-          media_storage_path: msg.media_storage_path,
-          sent_at: (msg as { sent_at?: string | null }).sent_at ?? null,
-        },
-        nomeOriginal ? "UTC" : await fusoDaOrganizacao(db, organizationId),
-      );
+  const nomear = async () =>
+    nomeParaBaixar(
+      {
+        id: msg.id,
+        nomeOriginal: nomeOriginalDaMensagem(msg.metadata),
+        media_mime: msg.media_mime,
+        media_storage_path: msg.media_storage_path,
+        sent_at: (msg as { sent_at?: string | null }).sent_at ?? null,
+      },
+      nomeOriginalDaMensagem(msg.metadata) ? "UTC" : await fusoDaOrganizacao(db, organizationId),
+    );
+  // Tipo que executa no navegador (HTML, SVG, XML) baixa mesmo no clique comum:
+  // aberto aqui, rodaria com a sessão de quem clicou (`tipo-que-abre.ts`).
+  const guardadoSoBaixa = !!msg.media_storage_path && !abreNoNavegadorSemRisco(msg.media_mime);
+  const nomeDoArquivo = baixar || guardadoSoBaixa ? await nomear() : null;
   // Bloqueada pelo antivírus (docs/specs/antivirus-na-midia.md): nada é servido,
   // nem por um endereço que tenha sobrado na linha. Antes da conferência de "sem
   // mídia": a linha bloqueada já não tem caminho nem endereço, e 410 diz a verdade.
@@ -298,16 +301,19 @@ async function responder(
         // verdade ("não há o que servir"); 502 acusaria uma falha inexistente.
         return fail("not_found", t("Mensagem sem mídia."), 404, { requestId });
       }
+      // Quem decide é o tipo dos BYTES que vieram, não o da linha: os dois podem divergir.
+      const nomeNoProxy = nomeDoArquivo ?? (abreNoNavegadorSemRisco(media.mime) ? null : await nomear());
       return comIdDaRequisicao(new Response(new Uint8Array(media.buffer), {
         status: 200,
         headers: {
-          "Content-Type": media.mime,
+          "Content-Type": tipoParaServir(media.mime),
+          "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, max-age=60",
           // Mesmo nome do caminho persistido, pelo cabeçalho: aqui os bytes
           // saem da NOSSA resposta (o worker ainda não subiu pro Storage), e
           // sem isto o download desta janela perderia o nome mesmo tendo sido
           // pedido com `?baixar=1`.
-          ...(nomeDoArquivo ? { "Content-Disposition": cabecalhoDeDownload(nomeDoArquivo) } : {}),
+          ...(nomeNoProxy ? { "Content-Disposition": cabecalhoDeDownload(nomeNoProxy) } : {}),
           "X-Request-Id": requestId,
         },
       }), requestId);
