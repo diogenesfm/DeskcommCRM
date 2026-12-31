@@ -1,6 +1,7 @@
 /**
- * A montagem do tema "Elemental Clinic" no menu lateral: um módulo aberto por
- * vez, contador visível no módulo fechado e recolher no pé. E o contrário:
+ * A montagem do tema "Elemental Clinic" no menu lateral: todos os módulos
+ * abertos como nos outros temas, o da tela atual em destaque, contador visível
+ * no módulo fechado e recolher no pé. E o contrário:
  * sem o tema, o menu é o de fábrica.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -64,6 +65,7 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
   rota.atual = "/app/inbox";
+  window.localStorage.clear();
 });
 
 function menu(collapsed = false) {
@@ -80,45 +82,53 @@ const abertos = () =>
     .filter((b) => b.getAttribute("aria-expanded") === "true")
     .map((b) => b.querySelector("span")?.textContent ?? b.textContent);
 
+const destacados = () =>
+  [...document.querySelectorAll('[data-casca-modulo="atual"]')].map((b) => b.querySelector("span")?.textContent);
+
 describe("Sidebar com o tema Elemental Clinic", () => {
-  it("abre só o módulo da tela atual", () => {
+  it("todos os módulos abertos, com as mesmas opções de quem não usa o tema", () => {
+    const opcoes = () => screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+    comoPapel("admin");
+    render(<Sidebar collapsed={false} />);
+    const deFabrica = opcoes();
+    cleanup();
+    for (const caminho of ["/app/inbox", "/app/settings/aparencia"]) {
+      rota.atual = caminho;
+      menu();
+      expect(abertos()).toHaveLength(5);
+      expect(opcoes()).toEqual(deFabrica);
+      cleanup();
+    }
+  });
+
+  it("clicar fecha só aquele módulo, e a escolha fica guardada", () => {
     menu();
-    expect(abertos()).toEqual(["Atendimento"]);
-    expect(screen.getByRole("link", { name: /Inbox/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^CRM/ }));
+    expect(abertos()).toHaveLength(4);
     expect(screen.queryByRole("link", { name: /Contatos/ })).toBeNull();
-  });
-
-  it("clicar em outro módulo mostra os itens dele e fecha o anterior; clicar de novo fecha", () => {
+    cleanup();
     menu();
+    expect(abertos()).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: /^CRM/ }));
-    expect(abertos()).toEqual(["CRM"]);
     expect(screen.getByRole("link", { name: /Contatos/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^CRM/ }));
-    expect(abertos()).toEqual([]);
   });
 
-  it("ao mudar de tela, volta a abrir o módulo dela", () => {
+  it("o módulo da tela atual é o destacado, e acompanha a mudança de tela", () => {
     const { rerender } = menu();
-    fireEvent.click(screen.getByRole("button", { name: /^CRM/ }));
+    expect(destacados()).toEqual(["Atendimento"]);
     rota.atual = "/app/ai/agents";
     rerender(
       <ProvedorDoTemplateDaCasca template={TEMPLATE_ELEMENTAL}>
         <Sidebar collapsed={false} />
       </ProvedorDoTemplateDaCasca>,
     );
-    expect(abertos()).toEqual(["Agente de IA"]);
-  });
-
-  it("tela fora do menu: nenhum módulo aberto, todos alcançáveis", () => {
-    rota.atual = "/app/perfil";
-    menu();
-    expect(abertos()).toEqual([]);
-    expect(screen.getAllByRole("heading")).toHaveLength(5);
+    expect(destacados()).toEqual(["Agente de IA"]);
   });
 
   it("o contador aparece uma vez: no módulo fechado ou no item do módulo aberto", () => {
     menu();
     const crm = screen.getByRole("button", { name: /^CRM/ });
+    fireEvent.click(crm);
     expect(within(crm).getByTestId("marcador-tarefas")).toBeTruthy();
     expect(screen.getAllByTestId("marcador-fila")).toHaveLength(1);
     fireEvent.click(crm);
@@ -140,11 +150,12 @@ describe("Sidebar com o tema Elemental Clinic", () => {
     marcador.setAttribute("data-marca-org", "");
     document.body.append(marcador);
     menu();
-    expect(abertos()).toHaveLength(5);
+    expect(destacados()).toEqual([]);
     await act(async () => {
       marcador.setAttribute("data-aparencia", TEMPLATE_ELEMENTAL);
       await Promise.resolve();
     });
-    expect(abertos()).toEqual(["Atendimento"]);
+    expect(abertos()).toHaveLength(5);
+    expect(destacados()).toEqual(["Atendimento"]);
   });
 });

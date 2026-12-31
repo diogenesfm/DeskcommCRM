@@ -86,7 +86,7 @@ export const TEXTOS_APARENCIA = {
   "Elementus": { es: "Elementus" },
   "Elemental Clinic": { es: "Elemental Clinic" },
   "Sistema da clínica": { es: "Sistema de la clínica" },
-  "A mesma cara do Elemental Clinic: topo e menu brancos, um grupo do menu aberto por vez, azul petróleo nas ações e cartões de borda fina.": { es: "El mismo aspecto de Elemental Clinic: barra superior y menú blancos, un grupo del menú abierto a la vez, azul petróleo en las acciones y tarjetas de borde fino." },
+  "A mesma cara do Elemental Clinic: topo e menu brancos, grupos do menu com ícone, azul petróleo nas ações e cartões de borda fina.": { es: "El mismo aspecto de Elemental Clinic: barra superior y menú blancos, grupos del menú con icono, azul petróleo en las acciones y tarjetas de borde fino." },
   "Recolher menu": { es: "Contraer menú" },
   "Marca Elementus": { es: "Marca Elementus" },
   "Menu marinho profundo, azul petróleo nos destaques e cantos retos, como no site da clínica. A identidade da Clínica Elementus no CRM.": { es: "Menú azul marino profundo, azul petróleo en los detalles y esquinas rectas, como en el sitio de la clínica. La identidad de la Clínica Elementus en el CRM." },

@@ -184,24 +184,33 @@ test.describe("Configurações › Aparência", () => {
     }
   });
 
-  test("Elemental Clinic: um grupo do menu por vez, recolher no pé, e o padrão volta inteiro", async ({ page }) => {
+  test("Elemental Clinic: as mesmas opções no menu, recolher no pé, e o padrão volta inteiro", async ({ page }) => {
     const menu = page.locator('[data-casca-lugar="lateral"]');
     const abertos = menu.locator('h2 button[aria-expanded="true"]');
     const deFabrica = await abertos.count();
     expect(deFabrica).toBeGreaterThan(1);
 
+    const opcoes = menu.locator("nav a");
+    const opcoesDeFabrica = await opcoes.count();
+
     // A prévia já troca a montagem, sem gravar; descartar devolve a de fábrica.
     await page.getByRole("button", { name: "Visualizar Elemental Clinic", exact: true }).click();
-    await expect(abertos).toHaveCount(0);
-    await page.getByRole("button", { name: "Descartar" }).click();
+    await expect(menu.getByText("Recolher menu")).toBeVisible();
     await expect(abertos).toHaveCount(deFabrica);
+    await expect(opcoes).toHaveCount(opcoesDeFabrica);
+    await page.getByRole("button", { name: "Descartar" }).click();
+    await expect(menu.getByText("Recolher menu")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Aplicar Elemental Clinic", exact: true }).click();
     await expect(page.getByText("Aparência salva para toda a equipe.")).toBeVisible();
     await page.goto("/app/contacts");
-    await expect(abertos).toHaveText(["CRM"]);
+    await expect(menu.locator('[data-casca-modulo="atual"]')).toHaveText(["CRM"]);
+    // O menu inteiro cabe em 1280x900 sem rolar, como no visual de fábrica.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const sobra = await menu.locator("nav").evaluate((n) => n.scrollHeight - n.clientHeight);
+    expect(sobra).toBeLessThanOrEqual(1);
     await menu.getByRole("button", { name: /^Análise/ }).click();
-    await expect(abertos).toHaveText(["Análise"]);
+    await expect(abertos).toHaveCount(deFabrica - 1);
     expect(page.url()).toContain("/app/contacts");
     await expect(menu.getByText("Recolher menu")).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/onest/i);

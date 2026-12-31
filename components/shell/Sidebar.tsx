@@ -43,7 +43,7 @@ interface SidebarContentProps {
 }
 
 /** Item dentro de um módulo aberto, nas medidas do Elemental Clinic. */
-const CLASSE_DO_SUBITEM = "gap-2 px-2 py-1.5 text-[13px] leading-5";
+const CLASSE_DO_SUBITEM = "gap-2 px-2 py-1 text-[13px] leading-5";
 
 /** O que um destino avisa no menu: saúde da conexão e contadores. */
 function SinaisDoItem({
@@ -150,19 +150,18 @@ export function SidebarContent({
   }
 
   /**
-   * MONTAGEM DO ELEMENTAL CLINIC (tema `elemental-clinic`): um grupo aberto por
-   * vez, o da tela atual. Clicar em outro mostra os itens dele sem sair da tela;
-   * a escolha vale só enquanto a tela não muda, e por isso guarda o caminho em
-   * vez de precisar de um efeito para limpá-la.
+   * MONTAGEM DO ELEMENTAL CLINIC (tema `elemental-clinic`): os grupos abrem e
+   * fecham como nos outros temas, com a mesma preferência salva; o que muda é o
+   * desenho, e o grupo da tela atual em destaque. Já foi um grupo aberto por vez,
+   * como no sistema da clínica: em Configurações, que mora no rodapé, nenhum
+   * abria, e o menu parecia ter perdido as opções.
    */
   const elemental = useMontagemElemental();
-  const [escolha, setEscolha] = useState<{ caminho: string; id: string | null } | null>(null);
   const dentroDe = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const grupoDaTela =
     grupos.find((g) => g.items.some((i) => dentroDe(i.href)))?.group.id ??
     grupos.find((g) => g.group.hub && dentroDe(g.group.hub.href))?.group.id ??
     null;
-  const moduloAberto = escolha?.caminho === pathname ? escolha.id : grupoDaTela;
 
   const brand = useMarcaDaInstalacao();
   /**
@@ -391,7 +390,7 @@ export function SidebarContent({
       <nav
         className={cn(
           "flex-1 overflow-y-auto",
-          elemental && !collapsed ? "space-y-0.5 px-2.5 py-3" : "space-y-2 px-2 py-1",
+          elemental && !collapsed ? "space-y-0.5 px-2.5 py-1" : "space-y-2 px-2 py-1",
         )}
         aria-label={t("Navegação principal")}
       >
@@ -399,7 +398,8 @@ export function SidebarContent({
           const tituloId = `nav-grupo-${group.id}`;
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
-          const aberto = collapsed || (elemental ? moduloAberto === group.id : !gruposFechados.has(group.id));
+          const aberto = collapsed || !gruposFechados.has(group.id);
+          const daTela = grupoDaTela === group.id;
           const IconeDoModulo = ICONE_DO_MODULO[group.id] ?? PuzzlePiece;
           return (
             // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
@@ -416,18 +416,14 @@ export function SidebarContent({
                 <h2 id={tituloId}>
                   <button
                     type="button"
-                    onClick={() =>
-                      elemental
-                        ? setEscolha({ caminho: pathname, id: aberto ? null : group.id })
-                        : toggleGrupo(group.id)
-                    }
+                    onClick={() => toggleGrupo(group.id)}
                     aria-expanded={aberto}
-                    data-casca-modulo={elemental ? (aberto ? "aberto" : "fechado") : undefined}
+                    data-casca-modulo={elemental ? (daTela ? "atual" : "outro") : undefined}
                     className={
                       elemental
                         ? cn(
-                            "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors",
-                            aberto ? "font-semibold" : "font-normal",
+                            "flex h-7 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors",
+                            daTela ? "font-semibold" : "font-normal",
                           )
                         : "flex w-full items-center justify-between rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
                     }
@@ -442,15 +438,16 @@ export function SidebarContent({
                         ))}
                       </span>
                     )}
-                    {!elemental && <CaretDown
+                    <CaretDown
                       size={12}
                       weight="bold"
                       className={cn(
                         "shrink-0 text-text-subtle transition-transform",
+                        elemental && aberto && "ml-auto",
                         !aberto && "-rotate-90",
                       )}
                       aria-hidden
-                    />}
+                    />
                   </button>
                 </h2>
               )}
@@ -460,7 +457,7 @@ export function SidebarContent({
                   aria-label={collapsed ? t(group.label) : undefined}
                   className={cn(
                     "space-y-1",
-                    elemental && !collapsed && "mb-2 ml-[19px] space-y-0.5 border-l pl-2.5",
+                    elemental && !collapsed && "mb-0.5 ml-[19px] space-y-0.5 border-l pl-2.5",
                   )}
                 >
                   {items.map((item) => {
@@ -642,6 +639,7 @@ function BotaoDeRecolher({
       className={cn(
         "flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground",
         (collapsed || soIcone) && "justify-center px-2",
+        noPe && "py-1",
       )}
       aria-label={rotulo}
       title={collapsed || soIcone ? rotulo : undefined}

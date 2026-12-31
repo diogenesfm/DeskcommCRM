@@ -41,14 +41,14 @@ body:has([data-marca-org][data-aparencia="elemental-clinic"]) {
     backdrop-filter: none;
   }
 
-  /* A cor de cada linha do menu: item comum, módulo aberto e ícone. */
-  & [data-casca="menu"] [data-casca-modulo="aberto"] {
+  /* A cor de cada linha do menu: item comum, grupo da tela atual e ícone. */
+  & [data-casca="menu"] [data-casca-modulo="atual"] {
     color: var(--color-text-forte);
   }
-  & [data-casca="menu"] [data-casca-modulo="aberto"] svg {
+  & [data-casca="menu"] [data-casca-modulo="atual"] svg:first-child {
     color: var(--aparencia-menu-ativo-texto);
   }
-  & [data-casca="menu"] :is(a:not([aria-current="page"]), [data-casca-modulo="fechado"]):hover {
+  & [data-casca="menu"] :is(a:not([aria-current="page"]), [data-casca-modulo]):hover {
     background: var(--color-surface-elevated);
     color: var(--color-text-forte);
   }
