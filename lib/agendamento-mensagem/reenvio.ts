@@ -22,7 +22,7 @@ export async function registrarReenvioDoAgendamento(
     const desfecho = { status: "encaminhada", message_id: mensagem.id, motivo: null };
     let linha = admin
       .from("mensagens_agendadas")
-      .update({ ...desfecho, updated_at: new Date().toISOString() })
+      .update({ ...desfecho, nova_tentativa_em: null, updated_at: new Date().toISOString() })
       .eq("id", origem.agendamentoId)
       .eq("organization_id", organizationId)
       .eq("status", "falhou");

@@ -28,6 +28,8 @@
  * Puro e sem I/O.
  */
 
+import { envioNaoChegouAoCanal } from "@/lib/channels/envio-nao-chegou";
+
 export type NaturezaDaFalha = "permanente" | "transitoria";
 
 /**
@@ -96,11 +98,17 @@ export const CHAVE_DA_FALHA_DE_ENVIO = "falha_de_envio";
 export interface RegistroDaFalhaDeEnvio {
   natureza: NaturezaDaFalha;
   status_http?: number;
+  /** O pedido não chegou ao transporte: dá para afirmar que nada saiu. */
+  nao_chegou?: true;
 }
 
 export function registroDaFalhaDeEnvio(err: unknown): RegistroDaFalhaDeEnvio {
   const { natureza, statusHttp } = naturezaDaFalhaDeEnvio(err);
-  return statusHttp === undefined ? { natureza } : { natureza, status_http: statusHttp };
+  return {
+    natureza,
+    ...(statusHttp === undefined ? {} : { status_http: statusHttp }),
+    ...(envioNaoChegouAoCanal(err) ? { nao_chegou: true as const } : {}),
+  };
 }
 
 /** A linha `failed` registrou recusa definitiva? Ausente/ilegível = não (o de sempre). */

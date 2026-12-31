@@ -8,6 +8,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { colunasDosAnexos } from "@/lib/agendamento-mensagem/anexos";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -19,6 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   editarAgendamentoSchema,
   midiaDoAgendamentoDaEmpresa,
+  anexosDoCorpo,
   motivoDoConteudoInvalido,
   motivoRegraInvalida,
   proximoScheduledAtDaEdicao,
@@ -65,11 +67,12 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     });
   }
   const v = parsed.data;
-  const conteudoInvalido = motivoDoConteudoInvalido(v.body, v.midia);
+  const anexos = anexosDoCorpo(v);
+  const conteudoInvalido = motivoDoConteudoInvalido(v.body, anexos ?? []);
   if (conteudoInvalido) {
     return fail("validation_failed", "Escreva a mensagem ou anexe um arquivo.", 422, { requestId, details: { motivo: conteudoInvalido } });
   }
-  if (v.midia && !midiaDoAgendamentoDaEmpresa(v.midia.path, auth.org.orgId)) {
+  if (anexos?.some((a) => !midiaDoAgendamentoDaEmpresa(a.path, auth.org.orgId))) {
     return fail("validation_failed", "Anexo inválido.", 422, { requestId, details: { motivo: "midia_fora_da_empresa" } });
   }
   const regra = regraDoCorpo(v);
@@ -111,16 +114,11 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       termino_local: v.termino_local ?? null,
       tz: v.tz,
       se_desconectado: v.se_desconectado,
-      // `undefined` = a tela não mexeu no anexo; `null` = tirou.
-      ...(v.midia !== undefined
-        ? {
-            midia_path: v.midia?.path ?? null,
-            midia_tipo: v.midia?.tipo ?? null,
-            midia_mime: v.midia?.mime ?? null,
-            midia_nome: v.midia?.nome ?? null,
-            midia_tamanho: v.midia?.tamanho ?? null,
-          }
-        : {}),
+      // `undefined` = a tela não mexeu nos anexos; lista vazia = tirou.
+      ...(anexos ? colunasDosAnexos(anexos) : {}),
+      // Conteúdo e horário novos: a contagem de tentativas do anterior não vale mais.
+      tentativas: 0,
+      nova_tentativa_em: null,
       // Quem escreveu por último responde pelo envio: a autoria e a conferência de
       // acesso na hora de enviar seguem essa pessoa, não quem criou.
       created_by_user_id: auth.user.id,

@@ -1,8 +1,8 @@
 "use client";
 /**
  * Mantém o número de conversas com mensagens não lidas no ícone do app
- * (barra de tarefas). Não desenha nada. A régua é a mesma do filtro
- * "Não lidos" da Inbox: conversas com `unread_count_for_assignee > 0`.
+ * (barra de tarefas). Não desenha nada. Conta as MESMAS conversas do número
+ * vermelho do menu, com o que a pessoa escolheu contar em Notificações.
  *
  * Desligado, ou sem sessão e cliente de consultas, não monta nada que dependa deles:
  * a casca continua igual nesses casos.
@@ -36,8 +36,8 @@ export function EmblemaDeNaoLidas() {
 }
 
 function ContadorDoEmblema({ orgId }: { orgId: string }) {
-  const { data } = useConversationCounts(orgId, { unread: true });
-  const naoLidas = data?.all ?? 0;
+  const { data } = useConversationCounts(orgId);
+  const naoLidas = data?.mensagens_nao_lidas?.conversas ?? 0;
 
   useEffect(() => {
     aplicarEmblema(naoLidas, true);

@@ -96,6 +96,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       scheduled_at: agora,
       motivo: null,
       claimed_until: null,
+      tentativas: 0,
+      nova_tentativa_em: null,
       created_by_user_id: auth.user.id,
       updated_at: agora,
     })

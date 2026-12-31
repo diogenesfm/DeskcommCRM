@@ -28,18 +28,20 @@ import { createClient } from "@/lib/supabase/server";
 import {
   criarAgendamentoSchema,
   midiaDoAgendamentoDaEmpresa,
+  anexosDoCorpo,
   motivoDoConteudoInvalido,
   horarioNoFuturo,
   motivoRegraInvalida,
   primeiraOcorrenciaIso,
   regraDoCorpo,
 } from "@/lib/agendamento-mensagem/schema";
+import { colunasDosAnexos } from "@/lib/agendamento-mensagem/anexos";
 import { filtrosDaConsulta, listarAgendamentosVisiveis, paginaDaConsulta, temMaisPagina } from "@/lib/agendamento-mensagem/lista";
 
 export const dynamic = "force-dynamic";
 
 const COLUNAS =
-  "id, conversation_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, mensagem:messages(status)";
+  "id, conversation_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, anexos_extras, nova_tentativa_em, mensagem:messages(status)";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -102,11 +104,12 @@ export async function POST(req: NextRequest): Promise<Response> {
     });
   }
   const v = parsed.data;
-  const conteudoInvalido = motivoDoConteudoInvalido(v.body, v.midia);
+  const anexos = anexosDoCorpo(v);
+  const conteudoInvalido = motivoDoConteudoInvalido(v.body, anexos ?? []);
   if (conteudoInvalido) {
     return fail("validation_failed", "Escreva a mensagem ou anexe um arquivo.", 422, { requestId, details: { motivo: conteudoInvalido } });
   }
-  if (v.midia && !midiaDoAgendamentoDaEmpresa(v.midia.path, auth.org.orgId)) {
+  if (anexos?.some((a) => !midiaDoAgendamentoDaEmpresa(a.path, auth.org.orgId))) {
     return fail("validation_failed", "Anexo inválido.", 422, { requestId, details: { motivo: "midia_fora_da_empresa" } });
   }
   const regra = regraDoCorpo(v);
@@ -151,11 +154,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       termino_local: v.termino_local ?? null,
       tz: v.tz,
       se_desconectado: v.se_desconectado,
-      midia_path: v.midia?.path ?? null,
-      midia_tipo: v.midia?.tipo ?? null,
-      midia_mime: v.midia?.mime ?? null,
-      midia_nome: v.midia?.nome ?? null,
-      midia_tamanho: v.midia?.tamanho ?? null,
+      ...colunasDosAnexos(anexos ?? []),
       created_by_user_id: auth.user.id,
     })
     .select("id, scheduled_at, status")

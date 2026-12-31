@@ -24463,8 +24463,35 @@ export const DICIONARIO: Traducoes = {
   "Áudio sai como mensagem de voz, sem texto. Apague o texto ou troque o anexo.": {
     es: "El audio sale como mensaje de voz, sin texto. Borre el texto o cambie el adjunto.",
   },
-  "Anexar imagem ou arquivo": {
-    es: "Adjuntar imagen o archivo",
+  "sem confirmação de entrega, pode ter chegado": {
+    es: "sin confirmación de entrega, puede haber llegado",
+  },
+  "{n} anexos": {
+    es: "{n} adjuntos",
+  },
+  "não saiu, tentando de novo às {hora}": {
+    es: "no salió, nuevo intento a las {hora}",
+  },
+  "São no máximo {n} anexos por mensagem.": {
+    es: "Son como máximo {n} adjuntos por mensaje.",
+  },
+  "Anexar imagens ou arquivos": {
+    es: "Adjuntar imágenes o archivos",
+  },
+  "O que conta no número vermelho": {
+    es: "Qué cuenta en el número rojo",
+  },
+  "Escolha quais mensagens não lidas entram no número do menu e no do ícone do app. Vale só para você. As conversas continuam na lista, com o próprio número.": {
+    es: "Elija qué mensajes no leídos entran en el número del menú y en el del icono de la app. Vale solo para usted. Las conversaciones siguen en la lista, con su propio número.",
+  },
+  "Fornecedores": {
+    es: "Proveedores",
+  },
+  "Conversas fechadas e arquivadas": {
+    es: "Conversaciones cerradas y archivadas",
+  },
+  "Não foi possível carregar a sua escolha. Recarregue a página.": {
+    es: "No fue posible cargar su elección. Recargue la página.",
   },
   "Enviando o arquivo…": {
     es: "Enviando el archivo…",

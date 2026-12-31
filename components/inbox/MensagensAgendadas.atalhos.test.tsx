@@ -122,3 +122,39 @@ describe("barra de formatação do agendamento", () => {
     expect(screen.getByRole("toolbar", { name: "Formatação da mensagem" })).toBeTruthy();
   });
 });
+
+describe("anexos no agendamento", () => {
+  const subida = vi.fn(async (_url: string, opcoes: { body: FormData }) => {
+    const arquivo = opcoes.body.get("file") as File;
+    return Response.json({ data: { path: `org/avisos/${arquivo.name}`, tipo: arquivo.type.startsWith("audio") ? "audio" : "image", mime: arquivo.type, nome: arquivo.name, tamanho: 3 } });
+  });
+  const arquivo = (nome: string, type = "image/png") => new File(["abc"], nome, { type });
+  const escolher = (...files: File[]) => fireEvent.change(screen.getByTestId("ag-arquivo"), { target: { files } });
+  const criar = () => fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+
+  beforeEach(() => {
+    post.mockClear();
+    subida.mockClear();
+    vi.stubGlobal("fetch", subida);
+    abrirFormulario();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima semana" }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("vários de uma vez, na ordem; tira um e agenda os outros, mesmo sem texto", async () => {
+    escolher(arquivo("a.png"), arquivo("b.png"), arquivo("c.png"));
+    await vi.waitFor(() => expect(screen.getAllByTestId("ag-anexo")).toHaveLength(3));
+    fireEvent.click(screen.getByRole("button", { name: "Remover anexo: b.png" }));
+    criar();
+    await vi.waitFor(() => expect(post).toHaveBeenCalledOnce());
+    const corpo = post.mock.calls[0]![1] as { body: string; midias: Array<{ nome: string }> };
+    expect(corpo.midias.map((m) => m.nome)).toEqual(["a.png", "c.png"]);
+  });
+
+  it("passa de 10: sobem só os que cabem e o botão fecha", async () => {
+    escolher(...Array.from({ length: 12 }, (_, i) => arquivo(`${i}.png`)));
+    await vi.waitFor(() => expect(screen.getAllByTestId("ag-anexo")).toHaveLength(10));
+    expect(subida).toHaveBeenCalledTimes(10);
+    expect((screen.getByTestId("ag-anexar") as HTMLButtonElement).disabled).toBe(true);
+  });
+});

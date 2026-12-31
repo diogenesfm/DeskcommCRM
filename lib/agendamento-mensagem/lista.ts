@@ -14,6 +14,7 @@
  * Quem chama passa o cliente de sessão, nunca o `service_role`: o admin ignora a
  * RLS e devolveria a empresa inteira.
  */
+import type { AnexoAgendado } from "@/lib/agendamento-mensagem/anexos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -26,7 +27,7 @@ export const LIMITE_MAXIMO = 50;
  * para "11:00" não dizem de quem são. O embed segue a FK `contact_id`.
  */
 export const COLUNAS_DA_LISTA =
-  "id, conversation_id, contact_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, channel_session_id, created_by_user_id, mensagem:messages(status), contato:contacts(name, display_name, address_book_name, phone_number)";
+  "id, conversation_id, contact_id, title, body, scheduled_at, status, se_desconectado, motivo, created_at, recorrencia, intervalo_dias, inicio_local, termino_local, tz, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, anexos_extras, nova_tentativa_em, channel_session_id, created_by_user_id, mensagem:messages(status), contato:contacts(name, display_name, address_book_name, phone_number)";
 
 export interface AgendamentoDaLista {
   id: string;
@@ -49,6 +50,9 @@ export interface AgendamentoDaLista {
   midia_mime?: string | null;
   midia_nome?: string | null;
   midia_tamanho?: number | null;
+  anexos_extras?: AnexoAgendado[] | null;
+  /** Falhou e o CRM vai tentar de novo nesta hora. */
+  nova_tentativa_em?: string | null;
   channel_session_id?: string | null;
   created_by_user_id?: string | null;
   mensagem: { status: string } | null;

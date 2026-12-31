@@ -14,6 +14,11 @@
  *      Série nunca cancela por desconexão.
  *      Quem agendou não pode responder pela conexão ESCOLHIDA → `cancelada` (`sem_acesso`).
  *   5. encaminha; `encaminhada` com o `message_id`, ou `falhou`.
+ *   6. falhou: até 2 novas tentativas, 3 minutos entre elas, e depois o aviso a quem
+ *      agendou. Se a mensagem chegou a existir, quem repete é
+ *      `lib/agendamento-mensagem/nova-tentativa.handler.ts`, na mesma linha. Se nem
+ *      chegou a existir, a linha espera aqui em `nova_tentativa_em`, com o
+ *      `scheduled_at` intocado (ele identifica a ocorrência).
  *
  * ── Por que a fila ordena por `updated_at` e não só por `scheduled_at` (#5060)
  *
@@ -46,6 +51,9 @@ import {
   type AgendamentoParaEnvio,
   type DesfechoDoEnvio,
 } from "@/lib/agendamento-mensagem/envio";
+import { avisarAgendadaNaoEntregue } from "@/lib/agendamento-mensagem/aviso-de-falha";
+import { ESPERA_DA_NOVA_TENTATIVA_MS, MAX_NOVAS_TENTATIVAS } from "@/lib/agendamento-mensagem/nova-tentativa";
+import { tratarFalhaDaAgendada } from "@/lib/agendamento-mensagem/nova-tentativa.handler";
 import { autorPodeResponder } from "@/lib/agendamento-mensagem/permissao-do-autor";
 import { resolverConversaConectada } from "@/lib/agendamento-mensagem/sessao-do-contato";
 import { proximoDaSerie } from "@/lib/agendamento-mensagem/serie";
@@ -56,7 +64,7 @@ export const dynamic = "force-dynamic";
 
 const LOTE = 50;
 const COLUNAS =
-  "id, organization_id, conversation_id, contact_id, channel_session_id, created_by_user_id, body, scheduled_at, se_desconectado, recorrencia, intervalo_dias, inicio_local, termino_local, tz, variacao_min, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, como_voz";
+  "id, organization_id, conversation_id, contact_id, channel_session_id, created_by_user_id, body, scheduled_at, se_desconectado, recorrencia, intervalo_dias, inicio_local, termino_local, tz, variacao_min, midia_path, midia_tipo, midia_mime, midia_nome, midia_tamanho, anexos_extras, como_voz, tentativas";
 const TRAVA_S = 300;
 
 interface LinhaDevida extends AgendamentoParaEnvio {
@@ -69,6 +77,8 @@ interface LinhaDevida extends AgendamentoParaEnvio {
   termino_local: string | null;
   tz: string;
   variacao_min: number | null;
+  /** Novas tentativas já feitas de um envio que nem chegou a virar mensagem. */
+  tentativas: number | null;
 }
 
 /** A regra da linha, para a régua de `serie.ts`. Só faz sentido com série (recorrência ≠ nenhuma). */
@@ -84,7 +94,7 @@ function regraDaLinha(ag: LinhaDevida): RegraDeRecorrencia {
 
 type Final =
   | { status: "encaminhada"; message_id: string }
-  | { status: "falhou" | "cancelada"; motivo: string };
+  | { status: "falhou" | "cancelada"; motivo: string; message_id?: string };
 
 async function handle(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -99,6 +109,7 @@ async function handle(req: NextRequest): Promise<Response> {
     // Exclude paused organizations before applying the batch limit.
     .eq("organizations.status", STATUS_OPERANTE)
     .lte("scheduled_at", agora.toISOString())
+    .or(`nova_tentativa_em.is.null,nova_tentativa_em.lte.${agora.toISOString()}`)
     // Menos recentemente tentada primeiro: a linha que acabou de ser solta
     // (updated_at = agora) vai para o fim e cede a vaga a quem ainda não foi
     // encostado. `scheduled_at` desempata as nunca tentadas na ordem devida.
@@ -107,7 +118,7 @@ async function handle(req: NextRequest): Promise<Response> {
     .limit(LOTE);
   if (error) return fail("internal_error", "Erro ao ler as mensagens devidas.", 500, { requestId });
 
-  const resumo = { processadas: 0, encaminhadas: 0, falhas: 0, canceladas: 0, esperando: 0 };
+  const resumo = { processadas: 0, encaminhadas: 0, falhas: 0, canceladas: 0, esperando: 0, tentando: 0 };
 
   // Soltar = devolver ao lote E registrar a tentativa: sem o carimbo, a linha
   // reordenada continuaria sendo a mais antiga e voltaria a travar as 50 vagas.
@@ -200,8 +211,26 @@ async function handle(req: NextRequest): Promise<Response> {
             ? { status: "encaminhada", message_id: desfecho.message_id }
             : desfecho.desfecho === "sem_acesso"
               ? { status: "cancelada", motivo: "sem_acesso" }
-              : { status: "falhou", motivo: desfecho.motivo };
+              : { status: "falhou", motivo: desfecho.motivo, message_id: desfecho.message_id };
       }
+    }
+
+    const feitas = ag.tentativas ?? 0;
+    if (final.status === "falhou" && !final.message_id && feitas < MAX_NOVAS_TENTATIVAS) {
+      const { error: esperaErr } = await admin
+        .from("mensagens_agendadas")
+        .update({
+          tentativas: feitas + 1,
+          nova_tentativa_em: new Date(Date.now() + ESPERA_DA_NOVA_TENTATIVA_MS).toISOString(),
+          claimed_until: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", ag.id)
+        .eq("organization_id", ag.organization_id)
+        .eq("status", "agendada");
+      if (esperaErr) logger.error("[mensagens-agendadas] nova tentativa não gravada", { agendamento: ag.id, erro: esperaErr.message });
+      resumo.tentando++;
+      continue;
     }
 
     const motivoDaOcorrencia = final.status === "encaminhada" ? null : final.motivo;
@@ -223,13 +252,17 @@ async function handle(req: NextRequest): Promise<Response> {
               message_id: null,
               motivo: null,
               claimed_until: null,
+              tentativas: 0,
+              nova_tentativa_em: null,
               updated_at: agoraIso,
             }
           : {
               status: final.status,
-              message_id: final.status === "encaminhada" ? final.message_id : null,
+              message_id: final.message_id ?? null,
               motivo: motivoDaOcorrencia,
               claimed_until: null,
+              tentativas: 0,
+              nova_tentativa_em: null,
               updated_at: agoraIso,
             },
       )
@@ -247,7 +280,7 @@ async function handle(req: NextRequest): Promise<Response> {
         prevista_para: ag.scheduled_at,
         status: final.status,
         motivo: motivoDaOcorrencia,
-        message_id: final.status === "encaminhada" ? final.message_id : null,
+        message_id: final.message_id ?? null,
       });
       // 23505: outra rodada já registrou esta ocorrência (envio que passou da trava). Nada a fazer.
       if (histErr && histErr.code !== "23505") logger.error("[mensagens-agendadas] ocorrência não gravada no histórico", { agendamento: ag.id, erro: histErr.message });
@@ -258,6 +291,21 @@ async function handle(req: NextRequest): Promise<Response> {
       if (final.status === "encaminhada") resumo.encaminhadas++;
       else if (final.status === "falhou") resumo.falhas++;
       else resumo.canceladas++;
+
+      // Falhou com mensagem: anota a próxima tentativa ou, se insistir não adianta,
+      // avisa já. Parou sem mensagem: o aviso sai daqui.
+      if (final.status === "falhou" && final.message_id) {
+        await tratarFalhaDaAgendada(ag.organization_id, final.message_id, { admin });
+      } else if (final.status !== "encaminhada") {
+        await avisarAgendadaNaoEntregue(admin, {
+          organizationId: ag.organization_id,
+          conversationId: ag.conversation_id,
+          autorId: ag.created_by_user_id,
+          previstaPara: ag.scheduled_at,
+          tz: ag.tz,
+          motivo: final.motivo === "numero_desconectado" || final.motivo === "sem_acesso" ? final.motivo : "esgotou",
+        });
+      }
 
       void audit({
         action:

@@ -94,9 +94,10 @@ vi.mock("@/lib/supabase/admin", () => {
       expressao.split(",").some((condicao) => {
         const [coluna, operador, ...resto] = condicao.split(".");
         const alvo = resto.join(".");
-        if (coluna !== "claimed_until") return false;
-        if (operador === "is" && alvo === "null") return linha.claimed_until == null;
-        if (operador === "lt") return linha.claimed_until != null && texto(linha.claimed_until) < alvo;
+        const valor = linha[coluna!];
+        if (operador === "is" && alvo === "null") return valor == null;
+        if (operador === "lt") return valor != null && texto(valor) < alvo;
+        if (operador === "lte") return valor != null && texto(valor) <= alvo;
         return false;
       });
 

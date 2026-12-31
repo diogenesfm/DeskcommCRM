@@ -110,4 +110,35 @@ describe("mensagem agendada com anexo", () => {
     expect(r).toEqual({ desfecho: "falhou", motivo: "midia_indisponivel" });
     expect(copias).toEqual([]);
   });
+
+  it("⭐ vários anexos: uma mensagem por arquivo, texto só no primeiro que aceita, ids que se repetem na nova rodada", async () => {
+    const extra = (nome: string, tipo: "image" | "document") => ({ path: `${ORG}/avisos/${nome}`, tipo, mime: "x/y", nome, tamanho: 9 });
+    const ag: AgendamentoParaEnvio = {
+      ...base,
+      midia_path: `${ORG}/avisos/v.ogg`,
+      midia_tipo: "audio",
+      midia_mime: "audio/ogg",
+      anexos_extras: [extra("a.jpg", "image"), extra("b.pdf", "document")],
+    };
+    await encaminharAgendamento(admin(), ag);
+    await encaminharAgendamento(admin(), ag);
+    const chamadas = vi.mocked(sendMessageHandler).mock.calls;
+    expect(chamadas.slice(0, 3).map((c) => [c[2].type, c[2].body])).toEqual([["audio", undefined], ["image", "Olá, Ana!"], ["document", undefined]]);
+    const ids = chamadas.map((c) => c[1].internalMessageId);
+    expect(new Set(ids.slice(0, 3)).size).toBe(3);
+    expect(ids[0]).toBe("ag-1");
+    expect(ids.slice(3)).toEqual(ids.slice(0, 3));
+  });
+
+  it("um dos arquivos sumiu: nada sai, para o cliente não receber metade", async () => {
+    erroDaCopia = { message: "Object not found" };
+    const r = await encaminharAgendamento(admin(), {
+      ...base,
+      midia_path: `${ORG}/avisos/a.jpg`,
+      midia_tipo: "image",
+      anexos_extras: [{ path: "outra-org/avisos/b.jpg", tipo: "image", mime: "image/jpeg", tamanho: 1 }],
+    });
+    expect(r).toEqual({ desfecho: "falhou", motivo: "midia_indisponivel" });
+    expect(sendMessageHandler).not.toHaveBeenCalled();
+  });
 });

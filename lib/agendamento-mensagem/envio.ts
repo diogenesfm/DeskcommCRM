@@ -19,7 +19,9 @@ import { roleAtLeast } from "@/lib/auth/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
 import type { SendMessageInput } from "@/lib/schemas";
 import { caminhoNaConversa } from "@/lib/avisos-equipe/lote";
+import { anexosDaLinha, indiceComLegenda, type AnexoAgendado } from "@/lib/agendamento-mensagem/anexos";
 import { ORIGEM_AGENDADA } from "@/lib/agendamento-mensagem/origem";
+import { midiaDoAgendamentoDaEmpresa } from "@/lib/agendamento-mensagem/schema";
 
 export interface AgendamentoParaEnvio {
   id: string;
@@ -48,6 +50,8 @@ export interface AgendamentoParaEnvio {
   midia_mime?: string | null;
   midia_nome?: string | null;
   midia_tamanho?: number | null;
+  /** Do 2º anexo em diante (migration 9659). Cada anexo sai como uma mensagem. */
+  anexos_extras?: AnexoAgendado[] | null;
   como_voz?: boolean | null;
   /** Só para série: a ocorrência é identificada pela data prevista, não só pelo agendamento. */
   recorrencia?: string | null;
@@ -64,9 +68,15 @@ export function idDaOcorrencia(agendamentoId: string, previstaPara: string): str
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/** O 1º anexo usa o id da ocorrência; os outros derivam dele, também determinísticos. */
+export function idDoAnexo(idDaMensagem: string, indice: number): string {
+  return indice === 0 ? idDaMensagem : idDaOcorrencia(idDaMensagem, `anexo|${indice}`);
+}
+
 export type DesfechoDoEnvio =
   | { desfecho: "encaminhada"; message_id: string }
-  | { desfecho: "falhou"; motivo: string }
+  /** Com `message_id`, a mensagem existe e falhou; sem ele, nem chegou a existir. */
+  | { desfecho: "falhou"; motivo: string; message_id?: string }
   /** Org suspensa, redigida ou arquivada no meio do envio: nada é gravado; o envio espera. */
   | { desfecho: "org_parada" };
 
@@ -103,15 +113,11 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
     const serie = Boolean(ag.recorrencia) && ag.recorrencia !== "nenhuma" && Boolean(ag.scheduled_at);
     const idDaMensagem = serie ? idDaOcorrencia(ag.id, ag.scheduled_at as string) : ag.id;
     const chave = serie ? `scheduled:${ag.id}:${ag.scheduled_at}` : `scheduled:${ag.id}`;
-    const ctx: HandlerCtx = {
+    const ctxBase: HandlerCtx = {
       organization_id: ag.organization_id,
       ...(boundary ? { serviceBoundary: boundary } : {}),
       actor: { type: "webhook_source", id: chave },
       ...(ag.created_by_user_id ? { agendadoPorPessoa: ag.created_by_user_id } : {}),
-      // O id da mensagem é o da ocorrência: se a rodada cair depois do envio e
-      // antes de gravar o desfecho, a próxima reencontra a MESMA linha em vez de
-      // mandar de novo (o handler devolve a linha já enviada no 23505).
-      internalMessageId: idDaMensagem,
       requestId: chave,
     };
     const metadata = {
@@ -120,27 +126,39 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
       idempotency_key: chave,
       ...(ag.created_by_user_id ? { scheduled_by_user_id: ag.created_by_user_id } : {}),
     };
-    let input: SendMessageInput;
-    if (ag.midia_path && ag.midia_tipo) {
-      const naConversa = await copiarMidiaParaConversa(admin, ag, conversationId, idDaMensagem);
+    const anexos = anexosDaLinha(ag);
+    const comLegenda = indiceComLegenda(anexos);
+    const inputs: SendMessageInput[] = [];
+    // Todos os arquivos primeiro: um que sumiu para tudo ANTES de o cliente receber metade.
+    for (const [i, anexo] of anexos.entries()) {
+      const naConversa = await copiarMidiaParaConversa(admin, ag.organization_id, anexo.path, conversationId, idDoAnexo(idDaMensagem, i));
       if (!naConversa) return { desfecho: "falhou", motivo: "midia_indisponivel" };
-      input = {
+      inputs.push({
         conversation_id: conversationId,
-        type: ag.midia_tipo,
-        // Áudio sai como voz, sem legenda; nos outros, o texto vai como legenda.
-        ...(ag.midia_tipo === "audio" || !ag.body.trim() ? {} : { body: ag.body }),
+        type: anexo.tipo,
+        // Áudio sai como voz, sem legenda; o texto vai no primeiro dos outros.
+        ...(i === comLegenda && ag.body.trim() ? { body: ag.body } : {}),
         media_storage_path: naConversa,
-        ...(ag.midia_mime ? { media_mime: ag.midia_mime } : {}),
-        ...(ag.midia_nome ? { media_filename: ag.midia_nome } : {}),
-        ...(ag.midia_tamanho ? { media_size_bytes: ag.midia_tamanho } : {}),
+        media_mime: anexo.mime,
+        ...(anexo.nome ? { media_filename: anexo.nome } : {}),
+        ...(anexo.tamanho > 1 ? { media_size_bytes: anexo.tamanho } : {}),
         metadata,
-      };
-    } else {
-      input = { conversation_id: conversationId, type: "text", body: ag.body, metadata };
+      });
     }
-    const message = await sendMessageHandler(admin, ctx, input);
-    if (message.status === "failed") return { desfecho: "falhou", motivo: "envio_recusado" };
-    return { desfecho: "encaminhada", message_id: message.id };
+    if (inputs.length === 0) inputs.push({ conversation_id: conversationId, type: "text", body: ag.body, metadata });
+
+    let primeira: string | null = null;
+    let falhou: string | null = null;
+    for (const [i, input] of inputs.entries()) {
+      // O id de cada mensagem é determinístico: se a rodada cair no meio, a próxima
+      // reencontra as MESMAS linhas em vez de mandar de novo (o handler devolve a
+      // linha já enviada, ou já falha, no 23505).
+      const message = await sendMessageHandler(admin, { ...ctxBase, internalMessageId: idDoAnexo(idDaMensagem, i) }, input);
+      primeira ??= message.id;
+      if (message.status === "failed") falhou ??= message.id;
+    }
+    if (falhou) return { desfecho: "falhou", motivo: "envio_recusado", message_id: falhou };
+    return { desfecho: "encaminhada", message_id: primeira as string };
   } catch (err) {
     if (err instanceof OrgNaoOperanteError) return { desfecho: "org_parada" };
     // Só o CÓDIGO: a mensagem de erro pode citar o contato, e a linha fica legível na tela.
@@ -155,13 +173,13 @@ export async function encaminharAgendamento(admin: SupabaseClient, ag: Agendamen
  */
 async function copiarMidiaParaConversa(
   admin: SupabaseClient,
-  ag: AgendamentoParaEnvio,
+  organizationId: string,
+  origem: string,
   conversationId: string,
   idDaMensagem: string,
 ): Promise<string | null> {
-  const origem = ag.midia_path as string;
-  if (!origem.startsWith(`${ag.organization_id}/avisos/`)) return null;
-  const destino = caminhoNaConversa(ag.organization_id, conversationId, idDaMensagem, origem);
+  if (!midiaDoAgendamentoDaEmpresa(origem, organizationId)) return null;
+  const destino = caminhoNaConversa(organizationId, conversationId, idDaMensagem, origem);
   const { error } = await admin.storage.from("whatsapp-media").copy(origem, destino);
   if (!error) return destino;
   const jaExiste = /exist|duplicate|409/i.test(`${error.message} ${(error as { statusCode?: string }).statusCode ?? ""}`);
