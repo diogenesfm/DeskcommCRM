@@ -9,6 +9,7 @@
 | `gestao_clinica` | `agenda_da_clinica` | `/api/v1/integrations/elemental-clinic/agenda` |
 | `gestao_clinica` | `fornecedores_da_clinica` | O Elemental Clinic pergunta em `/api/v1/integrations/elemental-clinic/funcoes` antes de ler |
 | `assistencia_tecnica` | `renovacoes` | Menu, busca do topo, `/app/renovacoes` e `/api/v1/renovacoes` |
+| `assistencia_tecnica` | `programas` | Menu, busca do topo, `/app/programas`, `/api/v1/programas`, Procurar programa na conversa e `crm_search_programs` |
 
 **Estado.** `organization_modules` (9416), sem migration nova. Aqui a regra é a oposta da dos módulos opcionais: linha ausente = **desligado**, e não há teto da instalação. A função sem linha acompanha o módulo; `desligado` a tira. Desligar o módulo não mexe nas funções, então religar devolve as escolhas.
 

@@ -74,7 +74,7 @@ describe("por empresa", () => {
   it("ligar em uma empresa não liga na outra, nem na leitura sem empresa", async () => {
     deps.linhas = [linha("assistencia_tecnica", "ligado", OUTRA)];
     const db = cliente as never;
-    expect(await modulosLigados(db, OUTRA)).toEqual(["assistencia_tecnica", "renovacoes"]);
+    expect(await modulosLigados(db, OUTRA)).toEqual(["assistencia_tecnica", "renovacoes", "programas"]);
     expect(await modulosLigados(db, ORG)).toEqual([]);
     expect(await modulosLigados(db)).toEqual([]);
     expect(await funcaoLigada("renovacoes", ORG)).toBe(false);

@@ -489,6 +489,17 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // O que a empresa instala (docs/specs/lista-de-programas.md). Sem `sidebar`, pelo mesmo teto.
+    href: "/app/programas",
+    label: "Programas",
+    modulo: "programas",
+    description: "Os programas que a empresa instala, com versões e valor, e o que os clientes pediram e falta.",
+    icon: "Storefront",
+    group: "crm",
+    section: "Preparar a venda",
+    minRole: "agent",
+  },
+  {
     // Módulo opcional `catalogo_servicos` (doc 212, #3480): a porta só existe
     // depois que o administrador da instalação instala o módulo em
     // `/admin/modulos`. Ao lado de Produtos porque é o mesmo catálogo — o

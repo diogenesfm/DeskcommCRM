@@ -34,7 +34,7 @@ import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
 import { ChatThread } from "./ChatThread";
 import { Composer, type ComposerHandle } from "./Composer";
-import { juntarRascunhos, rascunhoTemConteudo, type RascunhoDoComposer } from "@/lib/inbox/rascunho-do-composer";
+import { juntarRascunhos, rascunhoTemConteudo, receberTextoPronto, type RascunhoDoComposer } from "@/lib/inbox/rascunho-do-composer";
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { RetentionNotice } from "./RetentionNotice";
@@ -771,6 +771,30 @@ function InboxNoEscopo({
     ultimoIdNaUrl.current = idNaUrl;
     trocarSelecao(idNaUrl);
   }, [idNaUrl, trocarSelecao]);
+
+  /**
+   * Texto pronto pedido DE DENTRO da conversa (Procurar programa): a Inbox já
+   * está montada, então o rascunho chega por prop nova, e não no primeiro render.
+   * Compara pelo id: atualizar a página traz outro objeto do mesmo rascunho.
+   */
+  const ultimoRascunho = useRef(rascunho);
+  useEffect(() => {
+    const anterior = ultimoRascunho.current;
+    if (!rascunho || rascunho.leitura.estado !== "sugerido" || rascunho.conversationId !== idNaUrl) return;
+    const { draftId, texto } = rascunho.leitura;
+    const pronto = anterior?.leitura.estado === "sugerido" ? anterior.leitura : null;
+    if (pronto?.draftId === draftId) return;
+    ultimoRascunho.current = rascunho;
+    const conversa = rascunho.conversationId;
+    const jaAberta = selectedId === conversa;
+    const escrito = jaAberta ? composerRef.current?.guardarRascunho?.() : null;
+    setEditor((e) => ({
+      versao: e.versao + 1,
+      id: conversa,
+      rascunho: receberTextoPronto(texto, jaAberta ? escrito : e.rascunho, pronto?.texto ?? null),
+    }));
+    setRascunhoVivo(rascunho);
+  }, [rascunho, idNaUrl, selectedId]);
 
   useLayoutEffect(() => {
     if (estado === "sessao-expirada") rascunhosPorConversa.current.clear();
@@ -1549,7 +1573,7 @@ function InboxNoEscopo({
             <Composer
               // Uma caixa por conversa: o id na chave garante que nenhum estado
               // (texto, anexo, menção, gravação) atravesse para outro contato.
-              key={rascunhoVivo ? `rascunho:${rascunhoVivo.conversationId}` : `composer:${conversaDoComposer}:${editor.versao}`}
+              key={rascunhoVivo ? `rascunho:${rascunhoVivo.conversationId}:${editor.versao}` : `composer:${conversaDoComposer}:${editor.versao}`}
               ref={composerRef}
               conversationId={conversaDoComposer}
               grupo={selectedConversation?.is_group === true}

@@ -124,6 +124,11 @@ const PROVA_PROPRIA: readonly Excecao[] = [
     razao:
       "tests/invariants/renovacoes.test.ts (migration 9653) — livro exclusivo do servidor: RLS ligada e nenhuma policy; o admin da própria organização com JWT authenticated recebe permission denied (controle positivo: a mesma sessão lê organizations). A tela lê pela rota, que exige gestor.",
   },
+  ...["programas", "programa_solicitacoes", "programa_pedidos", "programas_config"].map((tabela) => ({
+    tabela,
+    razao:
+      "tests/invariants/lista-de-programas.test.ts (migration 9657) — livro exclusivo do servidor: RLS ligada e nenhuma policy; o admin da própria organização com JWT authenticated recebe permission denied (controle positivo: a mesma sessão lê organizations). A tela lê pela rota, que confere cargo, módulo e a conversa.",
+  })),
   ...["followup_sequencias", "followup_sequencia_mensagens"].map((tabela) => ({
     tabela,
     razao:

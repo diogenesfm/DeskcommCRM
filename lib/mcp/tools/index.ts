@@ -65,6 +65,7 @@ import {
   crmSaveOrgMemory,
 } from "./evolucao";
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
+import { crmSearchPrograms } from "./programas";
 import { crmGetHonorariosContrato, crmListHonorariosParcelas } from "./honorarios";
 import { crmDescribeExternalData, crmQueryExternalData } from "./dados-externos";
 import { crmConsultarReceita } from "./receitas-externas";
@@ -131,6 +132,8 @@ import { crmSaveLeadDiagnosis } from "./diagnostico";
 export const allTools: ReadonlyArray<McpToolDefinition> = [
   // módulo opcional `amigo` — fora do catálogo quando desligado (`deModuloDesligado`)
   ...amigoTools,
+  // função de negócio `programas` (Assistência Técnica), com a mesma regra
+  crmSearchPrograms,
   // read
   crmListEventTypes,
   crmFindFreeSlots,

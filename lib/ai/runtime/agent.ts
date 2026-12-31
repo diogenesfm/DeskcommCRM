@@ -705,7 +705,7 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
       proposalAiDraftEnabled: (version as { proposal_ai_draft_enabled?: boolean }).proposal_ai_draft_enabled ?? true,
       // `?? []` — o clone sem a coluna 0125 nasce FECHADO.
       pipelineIds: (version as { pipeline_ids?: string[] }).pipeline_ids ?? [],
-      modulosLigados: await modulosLigados(admin),
+      modulosLigados: await modulosLigados(admin, run.organization_id),
       capacidadesLigadas: await capacidadesDaOrganizacao(admin, run.organization_id),
       handoffSignal,
       ...(servidorExterno ? { servidorMcpExterno: servidorExterno } : {}),

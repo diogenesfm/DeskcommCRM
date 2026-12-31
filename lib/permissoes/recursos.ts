@@ -65,6 +65,7 @@ const GERENCIA_MINIMA: Readonly<Record<string, Role>> = {
   "/app/campaigns": "manager",
   "/app/products": "manager",
   "/app/renovacoes": "manager",
+  "/app/programas": "manager",
   "/app/servicos": "manager",
   "/app/tasks/planos": "manager",
   "/app/metrics": "manager",
@@ -92,6 +93,8 @@ const API_DO_RECURSO: Readonly<Record<string, { api?: string[]; compartilhada?: 
   "/app/kanban": { compartilhada: v1("leads", "pipelines") },
   "/app/campaigns": { api: v1("campaigns", "campaign-templates", "campaign-suppressions", "settings/campanhas") },
   "/app/renovacoes": { api: v1("renovacoes") },
+  // Procurar e solicitar na conversa são de `conversations`: o atendente grava sem gerenciar a lista.
+  "/app/programas": { api: v1("programas") },
   "/app/contacts": { compartilhada: v1("contacts", "contact-tags") },
   "/app/companies": { api: v1("companies", "company-people") },
   "/app/people": { api: v1("people") },

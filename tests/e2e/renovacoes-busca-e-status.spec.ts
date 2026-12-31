@@ -82,8 +82,9 @@ test("o gestor importa a planilha sem as chaves e abre a conversa com o convite 
   await entrar(page, pessoas.manager);
   await page.goto("/app/renovacoes");
   await page.getByRole("button", { name: "Importar planilha" }).click();
-  const hoje = new Date();
-  const compra = `${String(hoje.getDate()).padStart(2, "0")}/${String(hoje.getMonth() + 1).padStart(2, "0")}/${hoje.getFullYear() - 1}`;
+  // O dia é o de São Paulo, como no sistema: em máquina com relógio UTC, das 21h à meia-noite já seria amanhã.
+  const [dia, mes, ano] = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date()).split("/");
+  const compra = `${dia}/${mes}/${Number(ano) - 1}`;
   await page.getByLabel("Conteúdo da planilha").fill(
     [
       ["Nome", "Número", "Data da compra", "Qnt", "Valor", "Produto", "Chave"],

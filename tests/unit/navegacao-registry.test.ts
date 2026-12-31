@@ -213,6 +213,8 @@ describe("hubSections", () => {
       "/app/integrations/amigo",
       "/app/cadencias",
       "/app/products",
+      // O que a empresa instala (docs/specs/lista-de-programas.md).
+      "/app/programas",
       // #3480 (fatia 2): o catálogo de serviços, ao lado de Produtos. Só com o módulo instalado.
       "/app/servicos",
       "/app/imports",

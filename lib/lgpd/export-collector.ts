@@ -973,6 +973,17 @@ export interface ExportPayload {
     observacao: string | null;
     situacao: string;
   }>;
+  /** Programas que o titular pediu (9657); o "para que usa" sai na anonimização. */
+  programas_pedidos?: Array<{
+    id: string;
+    programa: string | null;
+    versao: string | null;
+    sistema: string | null;
+    uso: string | null;
+    tem_licenca: boolean | null;
+    precisa_ate: string | null;
+    created_at: string;
+  }>;
   /** Rascunhos escritos PARA o titular por outro sistema (0419), apagados na
    *  anonimização. Opcional como `reply_drafts`: o tipo é montado à mão nos testes de PDF. */
   conversation_drafts?: Array<{
@@ -2558,6 +2569,32 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     renovacoes = (data ?? []) as typeof renovacoes;
   }
 
+  let programas_pedidos: NonNullable<ExportPayload["programas_pedidos"]> = [];
+  if (contactId) {
+    const { data, error } = await admin
+      .from("programa_pedidos")
+      .select("id, versao, sistema, uso, tem_licenca, precisa_ate, created_at, solicitacao_id")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(`programa_pedidos_load_failed: ${error.message}`);
+    conferirTeto("programas_pedidos", data ?? [], 500);
+    const pedidos = (data ?? []) as Array<Omit<(typeof programas_pedidos)[number], "programa"> & { solicitacao_id: string }>;
+    const ids = [...new Set(pedidos.map((p) => p.solicitacao_id))];
+    const nomes = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data: lote, error: erroDoNome } = await admin
+        .from("programa_solicitacoes")
+        .select("id, programa")
+        .eq("organization_id", organizationId)
+        .in("id", ids.slice(i, i + 100));
+      if (erroDoNome) throw new Error(`programa_solicitacoes_load_failed: ${erroDoNome.message}`);
+      for (const s of (lote ?? []) as Array<{ id: string; programa: string }>) nomes.set(s.id, s.programa);
+    }
+    programas_pedidos = pedidos.map(({ solicitacao_id, ...p }) => ({ ...p, programa: nomes.get(solicitacao_id) ?? null }));
+  }
+
   const conversation_drafts: NonNullable<ExportPayload["conversation_drafts"]> = [];
   const conversation_notes: NonNullable<ExportPayload["conversation_notes"]> = [];
   if (contactId) {
@@ -2919,6 +2956,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     conversation_drafts,
     followup_sequencias,
     renovacoes,
+    programas_pedidos,
     conversation_notes,
     contact_field_proposals,
     lead_attachments,

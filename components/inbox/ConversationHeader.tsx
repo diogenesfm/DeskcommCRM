@@ -41,6 +41,7 @@ import {
 import { ROLE_RANK } from "@/lib/auth/types";
 import { AcoesExtrasDaConversa, SeloDaAssinaturaTemporaria } from "@/components/inbox/AcoesExtrasDaConversa";
 import { ConfirmarBloqueio } from "@/components/inbox/ConfirmarBloqueio";
+import { ProgramasDaConversa } from "@/components/programas/ProgramasDaConversa";
 import { SoComQueryClient } from "@/components/inbox/SoComQueryClient";
 import {
   useArchiveConversation,
@@ -184,6 +185,8 @@ export function ConversationHeader({
   // menu, pelo mesmo motivo do convite acima.
   const [filaAberta, setFilaAberta] = useState(false);
   const [tarefaAberta, setTarefaAberta] = useState(false);
+  const [programasAberto, setProgramasAberto] = useState(false);
+  const temProgramas = activeOrg?.modulos_ligados?.includes("programas") ?? false;
 
   const c = conversation.contacts ?? null;
   const podeCriarTarefa = Boolean(
@@ -774,6 +777,13 @@ export function ConversationHeader({
                 {t("Criar tarefa")}
               </DropdownMenuItem>
             )}
+            {/* A MESMA régua de criar tarefa (agent+): solicitar um programa cria uma. */}
+            {temProgramas && !conversation.is_group && c?.id && podeCriarTarefa && (
+              <DropdownMenuItem data-testid="acao-procurar-programa" onSelect={() => setProgramasAberto(true)}>
+                <MagnifyingGlass size={16} aria-hidden className="mr-2" />
+                {t("Procurar programa")}
+              </DropdownMenuItem>
+            )}
             {podeReservar && <ItemReservarServico onSelect={() => setReservaAberta(true)} />}
             {/* Vídeo: sem JITSI_SERVER_URL o componente devolve `null` e o item
                 não existe — o menu não promete o que a instalação não tem. */}
@@ -1170,6 +1180,7 @@ export function ConversationHeader({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {programasAberto && <ProgramasDaConversa conversaId={conversation.id} aoFechar={() => setProgramasAberto(false)} />}
       {tarefaAberta && c?.id && (
         <NovaTarefaDaConversa
           contactId={c.id}

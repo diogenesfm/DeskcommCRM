@@ -28,6 +28,18 @@ export const TOOLS_COMERCIO = declararTools([
     pacotes: ["vender", "atender"],
   },
   {
+    name: "crm_search_programs",
+    category: "read",
+    rotulo: "Procurar programa que a empresa instala",
+    explicacao:
+      "Consulta a lista de programas da empresa, com versões e valor da instalação, para o assistente não prometer um programa que não está nela.",
+    oQueToca: "Lista de programas",
+    risco: "seguro",
+    // Fora de "atender": o pacote já ocupa o teto de ferramentas por agente. Lá se liga à mão.
+    pacotes: ["vender"],
+    modulo: "programas",
+  },
+  {
     name: "crm_draft_proposal",
     category: "write",
     rotulo: "Rascunhar proposta comercial",

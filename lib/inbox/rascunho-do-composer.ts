@@ -18,6 +18,24 @@ export function rascunhoTemConteudo(r: RascunhoDoComposer): boolean {
 }
 
 /**
+ * Chegou um texto pronto na conversa que já está aberta. O que a pessoa escreveu
+ * fica, depois dele; o texto pronto anterior, intocado, dá lugar ao novo.
+ * `null`: não havia nada a preservar.
+ */
+export function receberTextoPronto(
+  textoNovo: string,
+  escrito: RascunhoDoComposer | null | undefined,
+  textoProntoAnterior: string | null,
+): RascunhoDoComposer | null {
+  if (!escrito || (!escrito.texto && !escrito.arquivos.length)) return null;
+  if (!escrito.arquivos.length && escrito.texto === textoProntoAnterior) return null;
+  const novo: RascunhoDoComposer = {
+    texto: textoNovo, arquivos: [], legenda: null, modo: "reply", modoDosArquivos: "reply", mencoes: [], cursor: textoNovo.length, sugestaoUsada: false,
+  };
+  return juntarRascunhos(novo, { ...escrito, sugestaoUsada: false });
+}
+
+/**
  * Junta o que não saiu com o que já está escrito na MESMA conversa.
  * Se um dos dois é nota interna, o resultado é nota: texto interno nunca pode
  * cair no campo que vai para o cliente.

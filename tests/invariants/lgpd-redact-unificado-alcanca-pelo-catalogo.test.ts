@@ -377,6 +377,11 @@ const DECISOES: Record<string, Decisao> = {
     caminho: "gatilho",
     razao: "9652: fn_followup_sequencias_contato_anonimizado troca o texto por '[redigido]' e cancela o que falta, na virada de is_anonymized — a mensagem é escrita PARA a pessoa e costuma nomeá-la. Ordem, prazo e quem enviou ficam: são a trilha do que a empresa mandou. Efeito provado em tests/invariants/followup-com-sequencia.test.ts.",
   },
+  programa_pedidos: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "9657: fn_programa_pedidos_contato_anonimizado apaga o texto livre `uso` na virada de is_anonymized. Versão, sistema e datas ficam: são a contagem do que os clientes pedem. Efeito provado em tests/invariants/lista-de-programas.test.ts.",
+  },
   renovacoes: {
     decidida: "redigir",
     caminho: "gatilho",
