@@ -96,17 +96,18 @@ describe("a anonimização de LGPD alcança as mensagens agendadas do contato", 
         .pop();
     const um = `'[{"nome":"x"}]'::jsonb`;
     const dez = "(select jsonb_agg(n) from generate_series(1, 10) n)";
-    expect(tentar(um, "'org/avisos/a.png'")).toBe("ACEITOU");
+    const caminho = `'${ORG}/avisos/a.png'`;
+    expect(tentar(um, caminho)).toBe("ACEITOU");
     expect(tentar(um, "null")).toBe("recusado");
-    expect(tentar(dez, "'org/avisos/a.png'")).toBe("recusado");
-    expect(tentar("'{}'::jsonb", "'org/avisos/a.png'")).toBe("recusado");
+    expect(tentar(dez, caminho)).toBe("recusado");
+    expect(tentar("'{}'::jsonb", caminho)).toBe("recusado");
   });
 
   it("anonimizar pela cascata real apaga o texto e cancela o que ainda não saiu", () => {
     // A FUNÇÃO REAL da cascata, não um `update is_anonymized` à mão: é por onde a
     // anonimização passa, e o gatilho dispara dentro da transação dela.
     sql(`update public.mensagens_agendadas
-            set midia_path = 'org/avisos/a.pdf', midia_tipo = 'document', midia_mime = 'application/pdf', midia_nome = 'exame-maria.pdf',
+            set midia_path = '${ORG}/avisos/a.pdf', midia_tipo = 'document', midia_mime = 'application/pdf', midia_nome = 'exame-maria.pdf',
                 anexos_extras = '[{"nome":"foto-maria.png"}]'::jsonb, nova_tentativa_em = now()
           where contact_id = '${ALVO}' and scheduled_at > now();`);
     sql(`select public.fn_lgpd_cascade_redact_contact('${ORG}', '${ALVO}', gen_random_uuid());`);

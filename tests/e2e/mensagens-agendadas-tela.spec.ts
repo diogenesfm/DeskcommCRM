@@ -363,7 +363,7 @@ test.describe("anexos e novas tentativas", () => {
           agendada_tentativas: tentativas,
         },
       });
-      const { error } = await db.rpc("emit_event", {
+      const { data: evento, error } = await db.rpc("emit_event", {
         p_event_type: "message.failed",
         p_entity_kind: "message",
         p_entity_id: id,
@@ -372,6 +372,9 @@ test.describe("anexos e novas tentativas", () => {
         p_organization_id: org,
       });
       expect(error?.message).toBeUndefined();
+      // Na frente da fila: num banco reusado, a rotina levaria dezenas de rodadas nos eventos antigos.
+      const frente = await db.from("event_log").update({ created_at: "2020-01-01T00:00:00Z" }).eq("id", evento as string).select("id");
+      expect(frente.data).toHaveLength(1);
       return { id, agendamento };
     };
     const volta = await falhou("Lembrete que volta", 0);
