@@ -1,0 +1,199 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   TEMA "ELEMENTAL CLINIC" — as medidas que os tokens não alcançam.
+
+   Tudo vive dentro de UM seletor, o do template: organização que não o
+   escolheu não casa nada daqui. Os valores vêm do design system do Elemental
+   Clinic; cores e raios comuns estão em `lib/aparencia/catalogo.ts`, e a
+   montagem do menu e do topo em `Sidebar.tsx` e `UserMenu.tsx`.
+
+   As regras de componente citam também a classe de FÁBRICA que corrigem
+   (`.bg-transparent`, `.border-border`…): quando uma tela troca essa classe
+   de propósito, a regra deixa de casar e a escolha da tela continua valendo.
+   ───────────────────────────────────────────────────────────────────────── */
+
+body:has([data-marca-org][data-aparencia="elemental-clinic"]) {
+  /* O menu redefine `--color-text`; este guarda a tinta da página. */
+  --color-text-forte: var(--color-text);
+  scrollbar-color: var(--color-border-strong) transparent;
+
+  & ::selection {
+    background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface));
+    color: var(--color-text);
+  }
+
+  /* ── Casca ─────────────────────────────────────────────────────────────── */
+
+  /* O topo do Elemental Clinic vai de ponta a ponta: a linha do logo é parte
+     dele, então a divisa do menu só começa abaixo dos 56px. */
+  & [data-casca-lugar="lateral"] {
+    border-right-width: 0;
+  }
+  & [data-casca-lugar="lateral"]::after {
+    content: "";
+    position: absolute;
+    inset: 56px 0 0 auto;
+    width: 1px;
+    background: var(--aparencia-menu-borda);
+    pointer-events: none;
+  }
+  & [data-casca="topo"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* A cor de cada linha do menu: item comum, módulo aberto e ícone. */
+  & [data-casca="menu"] [data-casca-modulo="aberto"] {
+    color: var(--color-text-forte);
+  }
+  & [data-casca="menu"] [data-casca-modulo="aberto"] svg {
+    color: var(--aparencia-menu-ativo-texto);
+  }
+  & [data-casca="menu"] :is(a:not([aria-current="page"]), [data-casca-modulo="fechado"]):hover {
+    background: var(--color-surface-elevated);
+    color: var(--color-text-forte);
+  }
+
+  /* Busca: larga e à direita, com cara de campo. */
+  & [data-casca="busca"] {
+    justify-content: flex-end;
+    max-width: none;
+  }
+  & [data-casca="busca"] > [data-ui="botao"][data-variante="outline"].bg-transparent.border-border {
+    background: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-weight: 400;
+    box-shadow: none;
+  }
+  & [data-casca="empresa"] {
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  /* Iniciais de quem usa, no tom suave do destaque. */
+  & [data-casca="topo"] .rounded-full.bg-muted {
+    background: var(--aparencia-menu-ativo-fundo);
+    color: var(--aparencia-menu-ativo-texto);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  @media (min-width: 1024px) {
+    & [data-casca="busca"] > button {
+      width: 20rem;
+      height: 36px;
+      justify-content: flex-start;
+    }
+    & [data-casca="busca"] kbd {
+      margin-left: auto;
+    }
+  }
+
+  /* O atendimento é uma folha branca, como as listas do Elemental Clinic. */
+  & [data-ui="painel"] {
+    background: var(--color-surface);
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+  & [data-ui="painel"] > div:first-child {
+    border-radius: 12px 0 0 12px;
+  }
+  & [data-ui="painel"] > aside.bg-background,
+  & [data-ui="painel"] > div:first-child > div.bg-background {
+    background: transparent;
+  }
+
+  & [data-ui="painel"] aside.bg-background {
+    border-radius: 0 12px 12px 0;
+  }
+  & [data-ui="painel"] aside.bg-background > .sticky:first-child {
+    border-top-right-radius: 12px;
+  }
+  /* Janelas são brancas, sobre o véu escuro. */
+  & :is([role="dialog"], [role="alertdialog"]).bg-background {
+    background: var(--color-surface);
+  }
+
+  /* ── Títulos ───────────────────────────────────────────────────────────── */
+
+  & main h1.text-xl {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+  & [data-ui="cartao-titulo"].text-base {
+    font-size: 15px;
+  }
+
+  /* ── Botões ────────────────────────────────────────────────────────────── */
+
+  & [data-ui="botao"]:is([data-variante="outline"], [data-variante="secondary"]):is(.bg-transparent, .bg-surface-elevated).border-border {
+    background: var(--color-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+    box-shadow: 0 1px 1px rgb(17 24 39 / 0.04);
+  }
+  & [data-ui="botao"]:is([data-variante="outline"], [data-variante="secondary"]):is(.bg-transparent, .bg-surface-elevated).border-border:hover {
+    background: var(--color-bg);
+    border-color: var(--color-text-subtle);
+  }
+  & [data-ui="botao"][data-variante="ghost"].bg-transparent:hover {
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+  }
+
+  /* ── Campos ────────────────────────────────────────────────────────────── */
+
+  & [data-ui="campo"].bg-bg {
+    background: var(--color-surface);
+  }
+  /* Só o recuo de fábrica: campo com ícone (`pl-9`) mantém o dele. */
+  & [data-ui="campo"].px-4:not([class*="pl-"], [class*="pr-"]) {
+    padding-inline: 12px;
+  }
+  & [data-ui="campo"].border-border:not(:focus, :disabled, [aria-invalid="true"]) {
+    border-color: var(--color-border-strong);
+  }
+  & [data-ui="campo"].border-border:not(:focus, :disabled, [aria-invalid="true"]):hover {
+    border-color: var(--color-text-subtle);
+  }
+  & :is(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--color-accent);
+  }
+
+  & [data-ui="escolha"]:not(.border-transparent, .border-0, .rounded-full) {
+    background: var(--color-surface);
+    border-color: var(--color-border-strong);
+  }
+  /* No menor raio do produto (8px), a caixa de seleção de 16px viraria um
+     círculo e passaria por opção única. */
+  & :is(input[type="checkbox"], [role="checkbox"], .h-4.w-4, .size-4).rounded-sm {
+    border-radius: 4px;
+  }
+
+  /* ── Abas, etiquetas e tabelas ─────────────────────────────────────────── */
+
+  & [data-ui="abas"].bg-muted {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    min-height: 42px;
+  }
+  & [data-ui="aba"][data-state="active"] {
+    background: var(--aparencia-menu-ativo-fundo);
+    color: var(--aparencia-menu-ativo-texto);
+    box-shadow: none;
+  }
+  & [data-ui="etiqueta"].rounded-full {
+    border-radius: 6px;
+    padding-inline: 8px;
+  }
+  & [data-ui="etiqueta"].border-border.bg-surface-elevated {
+    border-color: transparent;
+  }
+  & [data-ui="tabela"] {
+    font-variant-numeric: tabular-nums;
+  }
+  & [data-ui="tabela"] th {
+    font-size: 12px;
+    font-weight: 500;
+  }
+}

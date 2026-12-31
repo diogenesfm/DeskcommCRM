@@ -177,6 +177,18 @@ describe("persistMessageMedia", () => {
     });
   });
 
+  it("página HTML do cliente é guardada como bytes, e a linha mantém o tipo de verdade", async () => {
+    vi.mocked(fetchWahaMedia).mockResolvedValue({ buffer: Buffer.from([1, 2, 3]), mime: "text/html" });
+    const result = await persistMessageMedia(eventRow());
+    expect(result.status).toBe("ok");
+    expect(uploadMock).toHaveBeenCalledWith(
+      "org1/conv1/msg1.bin",
+      expect.any(Buffer),
+      expect.objectContaining({ contentType: "application/octet-stream" }),
+    );
+    expect(updateEqMock).toHaveBeenCalledWith(expect.objectContaining({ media_mime: "text/html" }));
+  });
+
   it("baixa, sobe pro bucket e atualiza a mensagem", async () => {
     const result = await persistMessageMedia(eventRow());
     expect(result.status).toBe("ok");

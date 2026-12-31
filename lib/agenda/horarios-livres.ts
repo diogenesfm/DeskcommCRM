@@ -21,7 +21,8 @@
  * 3. A grade nasce no início da janela e NÃO SE MOVE, de `intervaloMin` em
  *    `intervaloMin`.
  * 4. Menos os ocupados. Compromisso, evento do Google e bloqueio por exceção
- *    são a MESMA coisa aqui (DECISÃO 12), com o buffer inflando o slot.
+ *    são a MESMA coisa aqui (DECISÃO 12), com o buffer inflando o slot. Do
+ *    bloqueio, só vale o pedaço dentro do expediente.
  * 5. Menos o que começa antes de `agora + avisoMinimo`.
  * 6. Menos o que passa de `agora + janelaDias`.
  *
@@ -278,6 +279,16 @@ function janelasDoDia(
   return unirFaixas(base);
 }
 
+/** Os pedaços de um bloqueio que caem dentro das janelas de trabalho do dia. */
+function dentroDasJanelas(bloqueio: ExcecaoDeData, janelas: FaixaEmMinutos[]): FaixaEmMinutos[] {
+  return janelas
+    .map((j) => ({
+      inicio: Math.max(j.inicio, bloqueio.inicioMinuto),
+      fim: Math.min(j.fim, bloqueio.fimMinuto),
+    }))
+    .filter((f) => f.fim > f.inicio);
+}
+
 /**
  * O slot inflado pelos buffers — e é o SLOT que infla, não o compromisso.
  *
@@ -366,14 +377,10 @@ export function horariosLivres(entrada: EntradaDeHorariosLivres): Slot[] {
     const dow = diaDaSemanaLocal(meioDia, fuso);
 
     const excecoesDoDia = excecoesPorData.get(dataISO) ?? [];
-    const emInstantes = (f: FaixaEmMinutos | ExcecaoDeData): FaixaEmInstantes => {
-      const inicio = "inicio" in f ? f.inicio : f.inicioMinuto;
-      const fim = "inicio" in f ? f.fim : f.fimMinuto;
-      return {
-        inicio: instanteDe(paredeDeMinutos(ano, mes, dia, inicio), fuso).getTime(),
-        fim: instanteDe(paredeDeMinutos(ano, mes, dia, fim), fuso).getTime(),
-      };
-    };
+    const emInstantes = (f: FaixaEmMinutos): FaixaEmInstantes => ({
+      inicio: instanteDe(paredeDeMinutos(ano, mes, dia, f.inicio), fuso).getTime(),
+      fim: instanteDe(paredeDeMinutos(ano, mes, dia, f.fim), fuso).getTime(),
+    });
 
     // ⚠️ O BLOQUEIO POR EXCEÇÃO CONTA COMO OCUPADO PARA EFEITO DE BUFFER.
     //
@@ -398,12 +405,21 @@ export function horariosLivres(entrada: EntradaDeHorariosLivres): Slot[] {
     // volta a divergir no caso que ninguém previu; ser o mesmo caminho não tem
     // como divergir. O buffer passa a valer contra bloqueio de graça, pela
     // mesma razão.
+    //
+    // Só conta o pedaço do bloqueio que cai DENTRO do expediente. Fora dele o
+    // bloqueio repete o que a jornada já diz, e a borda da jornada não pede
+    // folga. Sem o recorte, um "fechado" das 18h às 24h tirava o 17:30 de quem
+    // atende até as 18h. Compromisso não é recortado: é gente marcada.
+    const janelas = janelasDoDia(jornada, excecoesDoDia, dow);
     const bloqueiosDoDia = [
       ...compromissos,
-      ...excecoesDoDia.filter((e) => e.indisponivel).map(emInstantes),
+      ...excecoesDoDia
+        .filter((e) => e.indisponivel)
+        .flatMap((e) => dentroDasJanelas(e, janelas))
+        .map(emInstantes),
     ];
 
-    for (const faixa of janelasDoDia(jornada, excecoesDoDia, dow)) {
+    for (const faixa of janelas) {
       const fimDaFaixa = instanteDe(paredeDeMinutos(ano, mes, dia, faixa.fim), fuso).getTime();
 
       for (let minuto = faixa.inicio; ; minuto += passo) {

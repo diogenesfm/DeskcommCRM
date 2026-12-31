@@ -218,13 +218,15 @@ export type OpcoesDoCss = {
   readonly escopo: EscopoDaAparencia;
   /** `false` quando a organização tem cor própria na tela Marca. */
   readonly incluirAcento?: boolean;
+  /** A cor da tela Marca, para reconhecer quando ela é a própria do template. */
+  readonly corDaEmpresa?: string | null;
 };
 
 /**
  * O CSS do template, ou `null` — nunca uma string parcial. Um valor fora da
  * régua derruba o bloco inteiro: meio template aplicado é pior que nenhum.
  */
-export function cssDoTemplate(t: Template | null, { escopo, incluirAcento = true }: OpcoesDoCss): string | null {
+export function cssDoTemplate(t: Template | null, { escopo, incluirAcento = true, corDaEmpresa = null }: OpcoesDoCss): string | null {
   if (!t) return null;
   const blocos: string[] = [];
   for (const [seletor, tema] of escopo) {
@@ -235,6 +237,21 @@ export function cssDoTemplate(t: Template | null, { escopo, incluirAcento = true
   if (incluirAcento) {
     const acento = cssDoAcento(t, escopo);
     if (acento) blocos.push(acento);
+  }
+  for (const [seletor, tema] of escopo) {
+    const exata = t.cores[tema].acaoExata;
+    // Empresa que gravou na Marca a MESMA cor do template quer a cor exata, e
+    // não o degrau que a rampa escureceria. Qualquer outra continua vencendo.
+    if (!exata || !(incluirAcento || corDaEmpresa?.toLowerCase() === exata.cor)) continue;
+    // Preso ao modo claro: sem isto venceria a cor do escuro da empresa.
+    const b = bloco(seletor.startsWith("body") ? `[data-theme="light"] ${seletor}` : seletor, [
+      ["--color-accent", exata.cor],
+      ["--color-accent-hover", exata.passar],
+      ["--color-accent-soft", exata.suave],
+      ["--color-accent-fg", "#ffffff"],
+    ]);
+    if (b === null) return null;
+    blocos.push(b);
   }
   const logo = regrasDoLogo(t, escopo);
   if (logo) blocos.push(logo);
@@ -249,11 +266,15 @@ export function cssDoTemplate(t: Template | null, { escopo, incluirAcento = true
  * em todas as telas, inclusive na Aparência, onde se desfaria a escolha. Falha
  * vira "sem template", com aviso no log.
  */
-export function cssDaAparenciaDaOrganizacao(a: Aparencia, temCorPropria: boolean): string | null {
+export function cssDaAparenciaDaOrganizacao(
+  a: Aparencia,
+  temCorPropria: boolean,
+  corDaEmpresa: string | null = null,
+): string | null {
   try {
     const t = templatePorId(a.template);
     const partes = [
-      t ? cssDoTemplate(t, { escopo: escopoDoTemplate(t.id), incluirAcento: !temCorPropria }) : null,
+      t ? cssDoTemplate(t, { escopo: escopoDoTemplate(t.id), incluirAcento: !temCorPropria, corDaEmpresa }) : null,
       cssDaCorSecundaria(a.cor_secundaria),
     ].filter((p): p is string => Boolean(p));
     return partes.length > 0 ? partes.join("\n") : null;

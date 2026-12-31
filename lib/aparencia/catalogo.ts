@@ -35,6 +35,7 @@
  */
 
 import type { ChaveDeFonte } from "./fontes";
+import { TEMPLATE_ELEMENTAL } from "./montagem";
 
 export type CoresDoMenu = {
   readonly fundo: string;
@@ -60,6 +61,13 @@ export type CoresDoModo = {
   readonly bordaForte: string;
   /** Semente da cor de ação — a rampa sai do gerador da marca. */
   readonly acento: string;
+  /**
+   * A cor de ação EXATA, quando o template copia a de outro sistema. A rampa
+   * escurece a semente até ela servir de texto em qualquer fundo; aqui o
+   * template assume a conta (conferida em `aparencia.test.ts`). Vale só com a
+   * cor do template: a da tela Marca continua vencendo.
+   */
+  readonly acaoExata?: { readonly cor: string; readonly passar: string; readonly suave: string };
   /** O fundo da casca, atrás do menu e do conteúdo. Pode ser gradiente. */
   readonly casca: string;
   /** O mesmo fundo com a intensidade "sutil". */
@@ -119,6 +127,12 @@ function sombras(rgb: string, forca: number): CoresDoModo["sombras"] {
     `0 12px 32px -6px ${a(0.12)}, 0 4px 12px -2px ${a(0.06)}`,
     `0 24px 48px -12px ${a(0.18)}, 0 8px 16px -4px ${a(0.08)}`,
   ];
+}
+
+/** Cartões e casca sem sombra; ela só aparece no que flutua (menus, janelas). */
+function sombrasSoNoQueFlutua(rgb: string, forca: number): CoresDoModo["sombras"] {
+  const flutua = `0 1px 2px rgb(${rgb} / ${(0.04 * forca).toFixed(2)}), 0 8px 24px rgb(${rgb} / ${(0.1 * forca).toFixed(2)})`;
+  return ["0 0 0 0 transparent", `0 1px 2px rgb(${rgb} / ${(0.08 * forca).toFixed(2)})`, flutua, flutua, flutua];
 }
 
 const sec = (padrao: string) => `var(--aparencia-secundaria, ${padrao})`;
@@ -683,6 +697,53 @@ export const TEMPLATES: readonly Template[] = [
           borda: "rgb(255 255 255 / 0.06)",
           ativoFundo: "rgb(43 184 240 / 0.16)", ativoFundoSolido: "#0e2a55", ativoTexto: "#ffffff",
           brilho: "none", indicador: sec("#2bb8f0"),
+        },
+      },
+    },
+  },
+  {
+    id: TEMPLATE_ELEMENTAL,
+    nome: "Elemental Clinic",
+    categoria: "Sistema da clínica",
+    descricao:
+      "A mesma cara do Elemental Clinic: topo e menu brancos, um grupo do menu aberto por vez, azul petróleo nas ações e cartões de borda fina.",
+    fonteTexto: "onest",
+    fonteTitulo: "onest",
+    forma: {
+      ...SEM_RESPIRO,
+      // Botão e campo usam o menor raio do produto; no Elemental Clinic ele é 8px.
+      raios: ["8px", "8px", "12px", "12px"],
+      menuRaioItem: "8px", menuDesfoque: "0px", indicadorLargura: "0px",
+      tituloPeso: "600", tituloEspaco: "-0.02em",
+    },
+    cores: {
+      claro: {
+        fundo: "#f6f7f9", superficie: "#ffffff", elevada: "#eef0f3",
+        texto: "#111827", textoSuave: "#5f6570", textoSutil: "#7c828c", borda: "#e5e7eb", bordaForte: "#d1d5db",
+        acento: "#007aa3",
+        acaoExata: { cor: "#007aa3", passar: "#00698c", suave: "#eff8fb" },
+        casca: "#f6f7f9", cascaSutil: "#f6f7f9",
+        conteudo: "transparent", conteudoSombra: "none", topo: "#ffffff",
+        sombras: sombrasSoNoQueFlutua("17 24 39", 1),
+        menu: {
+          fundo: "#ffffff", fundoSolido: "#ffffff", texto: "#585d68", textoSuave: "#646973", borda: "#e5e7eb",
+          // O azul de ação não dá 4,5:1 sobre o próprio tom suave; o texto usa o tom de "passar o mouse".
+          ativoFundo: "#e5f3f8", ativoFundoSolido: "#e5f3f8", ativoTexto: "#00698c",
+          brilho: "none", indicador: "transparent",
+        },
+      },
+      // O Elemental Clinic não tem modo escuro: este é o mesmo desenho, em cinza-azulado.
+      escuro: {
+        fundo: "#0e131b", superficie: "#161c26", elevada: "#1f2733",
+        texto: "#e7eaf0", textoSuave: "#a5adba", textoSutil: "#7f8898", borda: "#262f3c", bordaForte: "#3a4554",
+        acento: "#38b2dc",
+        casca: "#0e131b", cascaSutil: "#0e131b",
+        conteudo: "transparent", conteudoSombra: "none", topo: "#161c26",
+        sombras: sombrasSoNoQueFlutua("0 0 0", 4),
+        menu: {
+          fundo: "#161c26", fundoSolido: "#161c26", texto: "#b4bcc8", textoSuave: "#a5adba", borda: "#262f3c",
+          ativoFundo: "#12313f", ativoFundoSolido: "#12313f", ativoTexto: "#7fd0ec",
+          brilho: "none", indicador: "transparent",
         },
       },
     },

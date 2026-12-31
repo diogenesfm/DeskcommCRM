@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
+import { abreNoNavegadorSemRisco } from "@/lib/messaging/media/tipo-que-abre";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // Busca o anexo na tabela crm_lead_attachments
   const { data: anexo, error: anexoErr } = await supabase
     .from("crm_lead_attachments")
-    .select("id, storage_path")
+    .select("id, storage_path, file_name, mime_type")
     .eq("id", attachmentId)
     .eq("lead_id", leadId)
     .eq("organization_id", organizationId)
@@ -79,7 +80,12 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const admin = createAdminClient();
   const { data: signed, error: signErr } = await admin.storage
     .from(BUCKET)
-    .createSignedUrl(anexo.storage_path, SIGNED_URL_TTL_S);
+    .createSignedUrl(
+      anexo.storage_path,
+      SIGNED_URL_TTL_S,
+      // XML e afins só baixam: abertos aqui, rodariam com a sessão de quem clicou.
+      ...(abreNoNavegadorSemRisco(anexo.mime_type) ? [] : [{ download: anexo.file_name || true }]),
+    );
 
   if (signErr || !signed?.signedUrl) {
     return fail("internal_error", t("Erro ao gerar link do arquivo."), 500, { requestId });

@@ -28,6 +28,7 @@ export function TopBar() {
         <div
           className="flex min-w-0 flex-1 justify-center max-[359px]:min-w-11 md:max-w-md"
           data-testid="topo-busca"
+          data-casca="busca"
         >
           <SearchTrigger />
         </div>
